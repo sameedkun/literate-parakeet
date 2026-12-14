@@ -1,0 +1,26 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+.vite/
+.env
+.env.*
+!.env.example
+
+# Simulation failure output (CI uploads these as artifacts)
+sim-failures/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
