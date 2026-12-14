@@ -12,7 +12,7 @@ export interface EstatesView extends Omit<EstatesState, "rng" | "decks"> {
 }
 
 export function playerView(s: EstatesState, viewer: PlayerId | null): EstatesView {
-  const { rng: _rng, decks, ...rest } = s;
+  const { rng: _rng, decks, config, ...rest } = s;
   const publicDecks: EstatesView["decks"] = {};
   for (const [id, deck] of Object.entries(decks)) {
     publicDecks[id] = { remaining: deck.drawPile.length };
@@ -21,7 +21,7 @@ export function playerView(s: EstatesState, viewer: PlayerId | null): EstatesVie
   for (const p of s.players) worth[p.id] = netWorth(s, p.id);
   return {
     ...structuredClone(rest),
-    config: s.config,
+    config, // immutable; shared rather than copied
     viewer,
     decks: publicDecks,
     derived: { netWorth: worth },

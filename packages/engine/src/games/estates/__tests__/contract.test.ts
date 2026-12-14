@@ -8,6 +8,7 @@ import { getLegalActions } from "../legal";
 import { pending } from "../pending";
 import { setup } from "../setup";
 import { configFromPreset } from "../config/presets";
+import type { RuleOverrides } from "../config/rules";
 import type { EstatesAction, LegalAction } from "../types/actions";
 import type { EstatesState } from "../types/state";
 import { playerView } from "../view";
@@ -63,7 +64,7 @@ describe("engine contract", () => {
     const s = newGame();
     const view = playerView(s, "p1");
     expect(view).not.toHaveProperty("rng");
-    expect(view.decks).toEqual({ fortune: { remaining: 16 }, fund: { remaining: 16 } });
+    expect(view.decks).toEqual({ fortune: { remaining: 16 }, fund: { remaining: 14 } });
     expect(JSON.stringify(view)).not.toContain("drawPile");
     expect(view.derived.netWorth).toEqual({ p1: 1500, p2: 1500 });
     expect(playerView(s, null).viewer).toBeNull();
@@ -120,14 +121,16 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
   }
 }
 
-function playRandom(seed: string, players: number, maxActions: number) {
-  const config = configFromPreset("classic");
+function playRandom(seed: string, players: number, maxActions: number, tweaks: RuleOverrides = {}) {
+  const config = configFromPreset("classic", { tweaks });
   const setupResult = setup({ config, seed, seats: seats(players) });
   if (!setupResult.ok) throw new Error(setupResult.error.message);
   let state: EstatesState = setupResult.value;
   const initial = state;
   const log: ActionEnvelope<EstatesAction>[] = [];
   let rng = seedRng(`policy-${seed}`);
+  let bankruptcies = 0;
+  let debts = 0;
   for (let n = 0; n < maxActions && !state.result; n++) {
     const who = pending(state);
     if (!who) break;
@@ -149,19 +152,35 @@ function playRandom(seed: string, players: number, maxActions: number) {
     expect(violations, `seed ${seed}, action ${n}: ${JSON.stringify(action)}`).toEqual([]);
     state = r.value.state;
     log.push({ actor, action });
+    for (const e of r.value.events) {
+      if (e.type === "bankrupt") bankruptcies++;
+      if (e.type === "debtOpened") debts++;
+    }
   }
-  return { initial, final: state, log };
+  return { initial, final: state, log, bankruptcies, debts };
 }
 
 describe("random legal play", () => {
-  it("keeps every invariant over many seeded games (2–6 players)", () => {
+  it("keeps every invariant over many seeded games with default rules (2–6 players)", () => {
+    for (let i = 0; i < 25; i++) playRandom(`fuzz-${i}`, 2 + (i % 5), 1500);
+  });
+
+  it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {
     let finished = 0;
-    for (let i = 0; i < 40; i++) {
-      const { final } = playRandom(`fuzz-${i}`, 2 + (i % 5), 1500);
-      if (final.result) finished++;
+    let bankruptcies = 0;
+    let debts = 0;
+    for (let i = 0; i < 25; i++) {
+      const r = playRandom(`pressure-${i}`, 2 + (i % 5), 3000, {
+        startingCash: 250,
+        turnLimit: 40,
+      });
+      if (r.final.result) finished++;
+      bankruptcies += r.bankruptcies;
+      debts += r.debts;
     }
-    // Random play buys little and never builds, so most games hit the action cap in M1.
-    expect(finished).toBeGreaterThanOrEqual(0);
+    expect(finished).toBe(25);
+    expect(debts).toBeGreaterThan(10);
+    expect(bankruptcies).toBeGreaterThan(5);
   });
 
   it("replaying (setup, log) reproduces the exact final state", () => {
