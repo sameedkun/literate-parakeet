@@ -21,8 +21,8 @@ Newest entry first.
     pay or bankruptcy (to a player or the bank), last player standing, turn and time limits,
     host `timeout` defaults, `pending`, `playerView`.
   - `invariants.ts` (money conservation, cash ≥ 0, building supply, ownership, cards, turn owner).
-- Tests: 63 unit tests across RNG, maps, setup, turn flow, buying/auctions, rent/tax, jail,
-  debt, the engine contract, and a fuzz test (40 random-legal games, 2–6 players, invariants
+- Tests: 64 unit tests across RNG, maps, setup, turn flow, buying/auctions, rent/tax, jail,
+  debt, the engine contract, and fuzz tests (50 random-legal games, 2–6 players, invariants
   after every action, exact replay from `(setup, log)`).
 - Docs: `rules.md` and `maps.md` written for everything implemented; architecture updated.
 
@@ -30,6 +30,17 @@ Newest entry first.
 
 **Notes**
 
+- **Original economy fix:** a review found the first Classic prices and decks too close to the
+  standard game. The economy and decks were re-derived with a committed generator
+  (`scripts/gen-builtin-maps.ts`, see `decisions/0002` revision); CI checks the generated files
+  are up to date, which also runs tsx on Linux.
+- **Fuzz test:** default-rule games check invariants only. A second batch (starting cash 250,
+  40-round limit) must reach debts, bankruptcies and a finished game in every run, so those
+  paths are exercised.
+- **Known limits until later milestones:** a player short of cash can only pay or go bankrupt
+  (no selling or mortgaging until M3/M4). Card tiles do nothing yet (M2). The Quick preset turns
+  on `speedDie`, which is ignored until M2 (I-004). Setup accepts 2–8 players; the brief only
+  specified 2–6 for the simulation.
 - Milestone 1 also covers jail rules without cards and a basic debt phase, so games can finish
   and fuzz tests can run end to end. Milestone 4 completes debt: raising cash, bank auctions of a
   bankrupt player's properties, several creditors.

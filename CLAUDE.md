@@ -57,17 +57,19 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 
 ## Commands (PowerShell-friendly)
 
-| Command             | What                                                           |
-| ------------------- | -------------------------------------------------------------- |
-| `pnpm install`      | Install workspace deps                                         |
-| `pnpm dev`          | Start all apps in dev mode; prints Local + Network (LAN) URLs  |
-| `pnpm preview`      | Build web and serve the production build (PWA/offline testing) |
-| `pnpm typecheck`    | `tsc` in every package                                         |
-| `pnpm lint`         | ESLint (includes engine purity rules)                          |
-| `pnpm format:check` | Prettier check (`pnpm format` to fix)                          |
-| `pnpm test`         | All unit tests (Vitest)                                        |
-| `pnpm test:changed` | Only tests related to uncommitted changes                      |
-| `pnpm build`        | Build all apps                                                 |
+| Command                                     | What                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm install`                              | Install workspace deps                                              |
+| `pnpm dev`                                  | Start all apps in dev mode; prints Local + Network (LAN) URLs       |
+| `pnpm preview`                              | Build web and serve the production build (PWA/offline testing)      |
+| `pnpm typecheck`                            | `tsc` in every package                                              |
+| `pnpm lint`                                 | ESLint (includes engine purity rules)                               |
+| `pnpm format:check`                         | Prettier check (`pnpm format` to fix)                               |
+| `pnpm test`                                 | All unit tests (Vitest)                                             |
+| `pnpm test:changed`                         | Only tests related to uncommitted changes                           |
+| `pnpm build`                                | Build all apps                                                      |
+| `pnpm --filter @game/engine gen:maps`       | Regenerate the built-in map JSON from `scripts/gen-builtin-maps.ts` |
+| `pnpm --filter @game/engine gen:map-schema` | Regenerate `map.schema.json` after changing the map schema          |
 
 **Locally:** run only tests related to what you changed (`pnpm test:changed`, or
 `pnpm vitest run <path>`), plus a small simulation sample once it exists.
