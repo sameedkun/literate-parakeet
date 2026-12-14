@@ -1,7 +1,6 @@
 /**
- * @game/engine — pure game engine.
- *
- * Phase 1 replaces this placeholder with the real API:
- * createGame, applyAction, getLegalActions, playerView, isOver.
+ * @game/engine — pure, deterministic game engine shared by server, browser, desktop and bots.
  */
-export const ENGINE_API_VERSION = 0;
+export * from "./core";
+export * as estates from "./games/estates";
+export { estatesModule } from "./games/estates";
