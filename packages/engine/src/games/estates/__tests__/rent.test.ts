@@ -13,12 +13,12 @@ describe("rent", () => {
     let s = own(newGame(), "p2", "willow-walk");
     let r = landWith(s, 0, 1, 4);
     expect(transfers(r.events)).toEqual([
-      { type: "transfer", from: "p1", to: "p2", amount: 7, reason: "rent" },
+      { type: "transfer", from: "p1", to: "p2", amount: 5, reason: "rent" },
     ]);
 
     s = own(newGame(), "p2", "willow-walk", "ferry-road", "boathouse-row");
     r = landWith(s, 0, 1, 4);
-    expect(transfers(r.events)[0]?.amount).toBe(14);
+    expect(transfers(r.events)[0]?.amount).toBe(10);
 
     s = own(
       newGame({ rules: { doubleRentOnFullUnbuiltSet: false } }),
@@ -28,7 +28,7 @@ describe("rent", () => {
       "boathouse-row",
     );
     r = landWith(s, 0, 1, 4);
-    expect(transfers(r.events)[0]?.amount).toBe(7);
+    expect(transfers(r.events)[0]?.amount).toBe(5);
   });
 
   it("mortgaged lots: no rent on them; set bonus kept unless mortgagedBreaksSetBonus", () => {
@@ -39,7 +39,7 @@ describe("rent", () => {
       });
 
     let r = landWith(mortgageFerry(base), 0, 1, 4); // Willow Walk
-    expect(transfers(r.events)[0]?.amount).toBe(14);
+    expect(transfers(r.events)[0]?.amount).toBe(10);
 
     r = landWith(mortgageFerry(base), 0, 2, 4); // Ferry Road itself
     expect(transfers(r.events)).toEqual([]);
@@ -52,7 +52,7 @@ describe("rent", () => {
       "boathouse-row",
     );
     r = landWith(mortgageFerry(breaks), 0, 1, 4);
-    expect(transfers(r.events)[0]?.amount).toBe(7);
+    expect(transfers(r.events)[0]?.amount).toBe(5);
   });
 
   it("uses the building rent when built", () => {
@@ -61,7 +61,7 @@ describe("rent", () => {
       x.properties[tileIndex(x, "willow-walk")]!.buildings = 5;
     });
     const r = landWith(s, 0, 1, 4);
-    expect(transfers(r.events)[0]?.amount).toBe(635);
+    expect(transfers(r.events)[0]?.amount).toBe(480);
   });
 
   it("transit rent depends on how many the owner has", () => {
@@ -94,7 +94,7 @@ describe("tax and Free Parking", () => {
   it("tax goes to the bank by default", () => {
     const r = landWith(newGame(), 0, 3, 4);
     expect(transfers(r.events)).toEqual([
-      { type: "transfer", from: "p1", to: "bank", amount: 180, reason: "tax" },
+      { type: "transfer", from: "p1", to: "bank", amount: 160, reason: "tax" },
     ]);
   });
 
@@ -102,12 +102,12 @@ describe("tax and Free Parking", () => {
     let s = newGame({ rules: { freeParkingJackpot: true, freeParkingJackpotSeed: 50 } });
     expect(s.pot).toBe(50);
     s = landWith(s, 0, 3, 4).state;
-    expect(s.pot).toBe(230);
+    expect(s.pot).toBe(210);
     s = act(s, "p1", { type: "endTurn" }).state;
     s = placeAt(s, "p2", 15);
     rigDice(2, 3);
     const r = act(s, "p2", { type: "roll" });
-    expect(player(r.state, "p2").cash).toBe(1500 + 230);
+    expect(player(r.state, "p2").cash).toBe(1500 + 210);
     expect(r.state.pot).toBe(50);
   });
 });

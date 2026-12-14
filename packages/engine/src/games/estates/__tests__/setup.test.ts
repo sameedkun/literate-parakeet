@@ -65,7 +65,7 @@ describe("setup", () => {
     expect(s.turn).toMatchObject({ player: "p1", phase: { kind: "preRoll" } });
     expect(s.bank).toEqual({ houses: 32, hotels: 12 });
     expect(s.decks.fortune?.drawPile).toHaveLength(16);
-    expect(s.decks.fund?.drawPile).toHaveLength(16);
+    expect(s.decks.fund?.drawPile).toHaveLength(14);
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });
 

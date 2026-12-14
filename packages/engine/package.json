@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "gen:map-schema": "tsx scripts/gen-map-schema.ts"
+    "gen:map-schema": "tsx scripts/gen-map-schema.ts",
+    "gen:maps": "tsx scripts/gen-builtin-maps.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

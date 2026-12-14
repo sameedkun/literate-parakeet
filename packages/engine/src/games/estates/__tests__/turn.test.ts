@@ -9,7 +9,7 @@ describe("turn flow", () => {
     s = r.state;
     expect(player(s, "p1").position).toBe(7); // City Levy
     expect(r.events.find((e) => e.type === "diceRolled")).toMatchObject({ doubles: false });
-    expect(player(s, "p1").cash).toBe(1500 - 180);
+    expect(player(s, "p1").cash).toBe(1500 - 160);
     expect(s.turn.phase.kind).toBe("postRoll");
     expect(actError(s, "p1", { type: "roll" })).toBe("WRONG_PHASE");
     expect(actError(s, "p2", { type: "endTurn" })).toBe("NOT_YOUR_TURN");

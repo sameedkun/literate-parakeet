@@ -11,50 +11,50 @@
     {
       "id": "gilgit-baltistan",
       "name": "Gilgit-Baltistan",
-      "color": "#7a4b2a",
-      "houseCost": 40
+      "color": "#8a5a3c",
+      "houseCost": 35
     },
     {
       "id": "balochistan",
       "name": "Balochistan",
-      "color": "#5fb3d9",
-      "houseCost": 50
+      "color": "#6cc0c9",
+      "houseCost": 45
     },
     {
       "id": "interior-sindh",
       "name": "Interior Sindh",
-      "color": "#c2408f",
-      "houseCost": 90
+      "color": "#b04fa0",
+      "houseCost": 60
     },
     {
       "id": "khyber-pakhtunkhwa",
       "name": "Khyber Pakhtunkhwa",
-      "color": "#e8892b",
-      "houseCost": 100
+      "color": "#f08a3c",
+      "houseCost": 80
     },
     {
       "id": "south-punjab",
       "name": "South Punjab",
-      "color": "#d6303a",
-      "houseCost": 140
+      "color": "#cf3b3b",
+      "houseCost": 100
     },
     {
       "id": "central-punjab",
       "name": "Central Punjab",
-      "color": "#e9c41f",
-      "houseCost": 150
+      "color": "#e0b520",
+      "houseCost": 135
     },
     {
       "id": "potohar",
       "name": "Potohar",
-      "color": "#2f9e5b",
-      "houseCost": 190
+      "color": "#3a9a5b",
+      "houseCost": 180
     },
     {
       "id": "big-three",
       "name": "The Big Three",
-      "color": "#2b4fb3",
-      "houseCost": 210
+      "color": "#3557b7",
+      "houseCost": 225
     }
   ],
   "tiles": [
@@ -67,62 +67,102 @@
       "id": "skardu",
       "name": "Skardu",
       "group": "gilgit-baltistan",
-      "price": 70,
-      "rent": [5, 25, 70, 190, 320, 455]
+      "price": 55,
+      "rent": [
+        4,
+        20,
+        55,
+        150,
+        255,
+        360
+      ]
     },
     {
       "kind": "card",
-      "deck": "qismat",
-      "name": "Qismat"
+      "name": "Qismat",
+      "deck": "qismat"
     },
     {
       "kind": "property",
       "id": "gilgit",
       "name": "Gilgit",
       "group": "gilgit-baltistan",
-      "price": 80,
-      "rent": [6, 30, 80, 215, 365, 515]
+      "price": 65,
+      "rent": [
+        5,
+        25,
+        65,
+        175,
+        300,
+        420
+      ]
     },
     {
       "kind": "transit",
       "id": "karachi-cantt",
       "name": "Karachi Cantonment Station",
       "price": 180,
-      "rent": [20, 45, 90, 180]
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
     },
     {
       "kind": "property",
       "id": "turbat",
       "name": "Turbat",
       "group": "balochistan",
-      "price": 100,
-      "rent": [7, 35, 105, 275, 455, 635]
+      "price": 75,
+      "rent": [
+        5,
+        25,
+        75,
+        205,
+        345,
+        480
+      ]
     },
     {
       "kind": "property",
       "id": "gwadar",
       "name": "Gwadar",
       "group": "balochistan",
-      "price": 100,
-      "rent": [7, 35, 105, 275, 455, 635]
+      "price": 80,
+      "rent": [
+        6,
+        30,
+        80,
+        220,
+        365,
+        510
+      ]
     },
     {
       "kind": "tax",
       "name": "Income Tax",
-      "amount": 180
+      "amount": 160
     },
     {
       "kind": "property",
       "id": "quetta",
       "name": "Quetta",
       "group": "balochistan",
-      "price": 120,
-      "rent": [8, 45, 125, 335, 540, 750]
+      "price": 85,
+      "rent": [
+        6,
+        30,
+        85,
+        235,
+        385,
+        540
+      ]
     },
     {
       "kind": "card",
-      "deck": "baitul-maal",
-      "name": "Baitul Maal"
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
     },
     {
       "kind": "jail",
@@ -133,67 +173,117 @@
       "id": "larkana",
       "name": "Larkana",
       "group": "interior-sindh",
-      "price": 140,
-      "rent": [10, 50, 150, 395, 625, 860]
+      "price": 95,
+      "rent": [
+        7,
+        35,
+        100,
+        265,
+        430,
+        600
+      ]
     },
     {
       "kind": "property",
       "id": "sukkur",
       "name": "Sukkur",
       "group": "interior-sindh",
-      "price": 140,
-      "rent": [10, 50, 150, 395, 625, 860]
+      "price": 100,
+      "rent": [
+        7,
+        35,
+        105,
+        275,
+        455,
+        630
+      ]
     },
     {
       "kind": "utility",
       "id": "tarbela",
       "name": "Tarbela Hydropower",
-      "price": 140,
-      "diceMultiplier": [5, 12]
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
     },
     {
       "kind": "property",
       "id": "hyderabad",
       "name": "Hyderabad",
       "group": "interior-sindh",
-      "price": 160,
-      "rent": [11, 60, 175, 460, 710, 965]
+      "price": 110,
+      "rent": [
+        8,
+        40,
+        115,
+        305,
+        495,
+        685
+      ]
     },
     {
       "kind": "card",
-      "deck": "qismat",
-      "name": "Qismat"
+      "name": "Qismat",
+      "deck": "qismat"
     },
     {
       "kind": "property",
       "id": "mardan",
       "name": "Mardan",
       "group": "khyber-pakhtunkhwa",
-      "price": 180,
-      "rent": [13, 70, 200, 520, 790, 1070]
+      "price": 125,
+      "rent": [
+        9,
+        45,
+        135,
+        350,
+        560,
+        770
+      ]
     },
     {
       "kind": "property",
       "id": "abbottabad",
       "name": "Abbottabad",
       "group": "khyber-pakhtunkhwa",
-      "price": 180,
-      "rent": [13, 70, 200, 520, 790, 1070]
+      "price": 135,
+      "rent": [
+        9,
+        50,
+        145,
+        380,
+        605,
+        825
+      ]
     },
     {
       "kind": "transit",
       "id": "lahore-junction",
       "name": "Lahore Junction",
       "price": 180,
-      "rent": [20, 45, 90, 180]
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
     },
     {
       "kind": "property",
       "id": "peshawar",
       "name": "Peshawar",
       "group": "khyber-pakhtunkhwa",
-      "price": 200,
-      "rent": [14, 80, 230, 585, 875, 1165]
+      "price": 145,
+      "rent": [
+        10,
+        55,
+        160,
+        415,
+        645,
+        880
+      ]
     },
     {
       "kind": "freeParking",
@@ -204,67 +294,117 @@
       "id": "dera-ghazi-khan",
       "name": "Dera Ghazi Khan",
       "group": "south-punjab",
-      "price": 220,
-      "rent": [15, 85, 255, 655, 950, 1260]
+      "price": 165,
+      "rent": [
+        12,
+        65,
+        180,
+        475,
+        730,
+        990
+      ]
     },
     {
       "kind": "card",
-      "deck": "baitul-maal",
-      "name": "Baitul Maal"
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
     },
     {
       "kind": "property",
       "id": "bahawalpur",
       "name": "Bahawalpur",
       "group": "south-punjab",
-      "price": 220,
-      "rent": [15, 85, 255, 655, 950, 1260]
+      "price": 175,
+      "rent": [
+        12,
+        65,
+        195,
+        505,
+        770,
+        1040
+      ]
     },
     {
       "kind": "property",
       "id": "multan",
       "name": "Multan",
       "group": "south-punjab",
-      "price": 240,
-      "rent": [17, 95, 285, 720, 1030, 1350]
+      "price": 190,
+      "rent": [
+        13,
+        75,
+        215,
+        555,
+        830,
+        1115
+      ]
     },
     {
       "kind": "transit",
       "id": "rawalpindi-station",
       "name": "Rawalpindi Station",
       "price": 180,
-      "rent": [20, 45, 90, 180]
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
     },
     {
       "kind": "property",
       "id": "sialkot",
       "name": "Sialkot",
       "group": "central-punjab",
-      "price": 260,
-      "rent": [18, 105, 310, 790, 1105, 1435]
+      "price": 220,
+      "rent": [
+        15,
+        85,
+        255,
+        655,
+        950,
+        1260
+      ]
     },
     {
       "kind": "utility",
       "id": "indus-waterworks",
       "name": "Indus Waterworks",
-      "price": 140,
-      "diceMultiplier": [5, 12]
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
     },
     {
       "kind": "property",
       "id": "gujranwala",
       "name": "Gujranwala",
       "group": "central-punjab",
-      "price": 260,
-      "rent": [18, 105, 310, 790, 1105, 1435]
+      "price": 235,
+      "rent": [
+        16,
+        95,
+        275,
+        705,
+        1010,
+        1330
+      ]
     },
     {
       "kind": "property",
       "id": "faisalabad",
       "name": "Faisalabad",
       "group": "central-punjab",
-      "price": 280,
-      "rent": [20, 115, 340, 865, 1180, 1515]
+      "price": 255,
+      "rent": [
+        18,
+        105,
+        305,
+        770,
+        1090,
+        1420
+      ]
     },
     {
       "kind": "goToJail",
@@ -275,62 +415,102 @@
       "id": "murree",
       "name": "Murree",
       "group": "potohar",
-      "price": 300,
-      "rent": [21, 125, 375, 935, 1255, 1595]
+      "price": 290,
+      "rent": [
+        20,
+        120,
+        355,
+        895,
+        1220,
+        1570
+      ]
     },
     {
       "kind": "property",
       "id": "rawalpindi",
       "name": "Rawalpindi",
       "group": "potohar",
-      "price": 320,
-      "rent": [22, 135, 405, 1010, 1325, 1670]
+      "price": 335,
+      "rent": [
+        23,
+        145,
+        425,
+        1060,
+        1385,
+        1740
+      ]
     },
     {
       "kind": "card",
-      "deck": "baitul-maal",
-      "name": "Baitul Maal"
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
     },
     {
       "kind": "transit",
       "id": "allama-iqbal-airport",
       "name": "Allama Iqbal Airport",
       "price": 180,
-      "rent": [20, 45, 90, 180]
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
     },
     {
       "kind": "property",
       "id": "islamabad",
       "name": "Islamabad",
       "group": "big-three",
-      "price": 340,
-      "rent": [24, 145, 435, 1085, 1395, 1735]
+      "price": 360,
+      "rent": [
+        25,
+        155,
+        465,
+        1150,
+        1475,
+        1830
+      ]
     },
     {
       "kind": "tax",
       "name": "Motorway Toll",
-      "amount": 90
+      "amount": 80
     },
     {
       "kind": "property",
       "id": "lahore",
       "name": "Lahore",
       "group": "big-three",
-      "price": 370,
-      "rent": [26, 165, 490, 1200, 1500, 1835]
+      "price": 380,
+      "rent": [
+        27,
+        165,
+        500,
+        1230,
+        1545,
+        1895
+      ]
     },
     {
       "kind": "card",
-      "deck": "qismat",
-      "name": "Qismat"
+      "name": "Qismat",
+      "deck": "qismat"
     },
     {
       "kind": "property",
       "id": "karachi",
       "name": "Karachi",
       "group": "big-three",
-      "price": 400,
-      "rent": [28, 180, 540, 1320, 1600, 1920]
+      "price": 420,
+      "rent": [
+        29,
+        190,
+        565,
+        1385,
+        1680,
+        2015
+      ]
     }
   ],
   "decks": [
@@ -339,26 +519,8 @@
       "name": "Qismat",
       "cards": [
         {
-          "id": "advance-go",
-          "text": "Advance to Start. Collect your salary.",
-          "effect": {
-            "kind": "moveTo",
-            "tile": 0,
-            "collectGo": true
-          }
-        },
-        {
-          "id": "advance-top",
-          "text": "Business trip to the port city. Advance to Karachi.",
-          "effect": {
-            "kind": "moveTo",
-            "tile": 39,
-            "collectGo": true
-          }
-        },
-        {
-          "id": "advance-mid",
-          "text": "Mango season! Advance to Multan. If you pass Start, collect your salary.",
+          "id": "to-multan",
+          "text": "Mango season! Advance to Multan.",
           "effect": {
             "kind": "moveTo",
             "tile": 24,
@@ -366,103 +528,127 @@
           }
         },
         {
-          "id": "advance-low",
-          "text": "Visit the shrines. Advance to Larkana. If you pass Start, collect your salary.",
+          "id": "to-peshawar",
+          "text": "Craving chapli kebab. Advance to Peshawar.",
           "effect": {
             "kind": "moveTo",
-            "tile": 11,
+            "tile": 19,
             "collectGo": true
           }
         },
         {
-          "id": "advance-transit",
-          "text": "Catch the train at Karachi Cantonment Station. If you pass Start, collect your salary.",
+          "id": "to-lahore",
+          "text": "Basant weekend. Advance to Lahore.",
           "effect": {
             "kind": "moveTo",
-            "tile": 4,
+            "tile": 37,
             "collectGo": true
           }
         },
         {
-          "id": "nearest-transit",
-          "text": "Rush to the nearest station or airport. If it is owned, pay the owner double rent.",
+          "id": "to-lahore-junction",
+          "text": "Catch the Green Line at Lahore Junction.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 18,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "nearest-station",
+          "text": "Flight cancelled! Go to the nearest station or airport. If it is owned, pay the owner twice the rent.",
           "effect": {
             "kind": "moveToNearest",
             "tileKind": "transit",
             "rentMultiplier": 2
-          },
-          "copies": 2
+          }
         },
         {
           "id": "nearest-utility",
-          "text": "Load-shedding inspection. Go to the nearest utility. If it is owned, roll and pay the owner ten times the dice.",
+          "text": "Load-shedding inspection. Go to the nearest utility. If it is owned, roll and pay eight times the dice.",
           "effect": {
             "kind": "moveToNearest",
             "tileKind": "utility",
-            "fixedDiceMultiplier": 10
+            "fixedDiceMultiplier": 8
           }
         },
         {
-          "id": "back-three",
-          "text": "Stuck behind a wedding procession. Go back three spaces.",
+          "id": "motorway",
+          "text": "Empty motorway. Move forward four spaces.",
           "effect": {
             "kind": "moveBy",
-            "steps": -3
+            "steps": 4
           }
         },
         {
-          "id": "go-to-jail",
-          "text": "Caught overtaking on the motorway. Go directly to Jail.",
+          "id": "baraat",
+          "text": "Stuck behind a baraat procession. Move back four spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -4
+          }
+        },
+        {
+          "id": "challan",
+          "text": "Wrong-way driving. Go directly to Jail.",
           "effect": {
             "kind": "goToJail"
           }
         },
         {
-          "id": "jail-free",
-          "text": "Your cousin knows someone. Keep this card to get out of Jail free.",
+          "id": "sifarish",
+          "text": "A well-placed sifarish. Keep this card to leave Jail for free.",
           "effect": {
             "kind": "getOutOfJail"
           }
         },
         {
-          "id": "repairs",
-          "text": "Monsoon damage. Pay 25 per house and 100 per hotel you own.",
+          "id": "monsoon",
+          "text": "Monsoon damage: pay 30 per house and 90 per hotel.",
           "effect": {
             "kind": "repairs",
-            "perHouse": 25,
-            "perHotel": 100
+            "perHouse": 30,
+            "perHotel": 90
           }
         },
         {
-          "id": "collect-50",
-          "text": "You won the office cricket pool. Collect 50.",
+          "id": "cricket-pool",
+          "text": "You won the office cricket pool. Collect 75.",
           "effect": {
             "kind": "bank",
-            "amount": 50
+            "amount": 75
           }
         },
         {
-          "id": "collect-150",
-          "text": "Your truck-art business went viral. Collect 150.",
+          "id": "truck-art",
+          "text": "Your truck-art designs went viral. Collect 120.",
           "effect": {
             "kind": "bank",
-            "amount": 150
+            "amount": 120
           }
         },
         {
-          "id": "pay-15",
-          "text": "Rickshaw fare dispute. Pay 15.",
+          "id": "rickshaw",
+          "text": "Rickshaw fare dispute. Pay 30.",
           "effect": {
             "kind": "bank",
-            "amount": -15
+            "amount": -30
           }
         },
         {
-          "id": "pay-each-50",
-          "text": "You're hosting the family dinner. Pay each player 50.",
+          "id": "generator",
+          "text": "Generator repair. Pay 60.",
+          "effect": {
+            "kind": "bank",
+            "amount": -60
+          }
+        },
+        {
+          "id": "dinner",
+          "text": "You're hosting the family dinner. Pay every player 25.",
           "effect": {
             "kind": "eachPlayer",
-            "amount": -50
+            "amount": -25
           }
         }
       ]
@@ -472,8 +658,8 @@
       "name": "Baitul Maal",
       "cards": [
         {
-          "id": "advance-go",
-          "text": "Advance to Start. Collect your salary.",
+          "id": "to-start",
+          "text": "A fresh start. Advance to Start.",
           "effect": {
             "kind": "moveTo",
             "tile": 0,
@@ -481,122 +667,106 @@
           }
         },
         {
-          "id": "go-to-jail",
+          "id": "cnic",
+          "text": "Forgot your CNIC at home. Go back two spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -2
+          }
+        },
+        {
+          "id": "paperwork",
           "text": "Your paperwork went missing. Go directly to Jail.",
           "effect": {
             "kind": "goToJail"
           }
         },
         {
-          "id": "jail-free",
-          "text": "Released on a technicality. Keep this card to get out of Jail free.",
+          "id": "technicality",
+          "text": "Released on a technicality. Keep this card to leave Jail for free.",
           "effect": {
             "kind": "getOutOfJail"
           }
         },
         {
-          "id": "collect-200",
-          "text": "Bank error in your favour. Collect 200.",
+          "id": "prize-bond",
+          "text": "Your prize bond came up. Collect 150.",
           "effect": {
             "kind": "bank",
-            "amount": 200
+            "amount": 150
           }
         },
         {
-          "id": "collect-100a",
-          "text": "Your prize bond came up. Collect 100.",
+          "id": "eidi",
+          "text": "Eidi from your elders. Collect 80.",
           "effect": {
             "kind": "bank",
-            "amount": 100
+            "amount": 80
           }
         },
         {
-          "id": "collect-100b",
-          "text": "Eidi from your elders. Collect 100.",
+          "id": "tuition",
+          "text": "Evening tuition classes. Collect 60.",
           "effect": {
             "kind": "bank",
-            "amount": 100
+            "amount": 60
           }
         },
         {
-          "id": "collect-50",
-          "text": "You sold your old motorbike. Collect 50.",
+          "id": "motorbike",
+          "text": "You sold your old motorbike. Collect 40.",
           "effect": {
             "kind": "bank",
-            "amount": 50
+            "amount": 40
           }
         },
         {
-          "id": "collect-25",
-          "text": "Tuition fees from your students. Collect 25.",
+          "id": "street-cricket",
+          "text": "Man of the match in street cricket. Collect 30.",
           "effect": {
             "kind": "bank",
-            "amount": 25
+            "amount": 30
           }
         },
         {
-          "id": "collect-20",
-          "text": "Utility bill refund. Collect 20.",
+          "id": "hospital",
+          "text": "Hospital bill. Pay 120.",
           "effect": {
             "kind": "bank",
+            "amount": -120
+          }
+        },
+        {
+          "id": "wedding-gift",
+          "text": "Wedding gift for a distant cousin. Pay 80.",
+          "effect": {
+            "kind": "bank",
+            "amount": -80
+          }
+        },
+        {
+          "id": "water-tanker",
+          "text": "Water tanker delivery. Pay 40.",
+          "effect": {
+            "kind": "bank",
+            "amount": -40
+          }
+        },
+        {
+          "id": "nikah",
+          "text": "Your nikah! Collect 20 from every player.",
+          "effect": {
+            "kind": "eachPlayer",
             "amount": 20
           }
         },
         {
-          "id": "collect-10",
-          "text": "Second prize in the street cricket final. Collect 10.",
-          "effect": {
-            "kind": "bank",
-            "amount": 10
-          }
-        },
-        {
-          "id": "pay-100",
-          "text": "Hospital bill. Pay 100.",
-          "effect": {
-            "kind": "bank",
-            "amount": -100
-          }
-        },
-        {
-          "id": "pay-50a",
-          "text": "Generator repair. Pay 50.",
-          "effect": {
-            "kind": "bank",
-            "amount": -50
-          }
-        },
-        {
-          "id": "pay-50b",
-          "text": "Wedding gift for a distant cousin. Pay 50.",
-          "effect": {
-            "kind": "bank",
-            "amount": -50
-          }
-        },
-        {
-          "id": "collect-each-10",
-          "text": "Your nikah! Collect 10 from every player.",
-          "effect": {
-            "kind": "eachPlayer",
-            "amount": 10
-          }
-        },
-        {
-          "id": "repairs",
-          "text": "Road repair contribution. Pay 40 per house and 115 per hotel you own.",
+          "id": "road-repair",
+          "text": "Road repair contribution: pay 35 per house and 120 per hotel.",
           "effect": {
             "kind": "repairs",
-            "perHouse": 40,
-            "perHotel": 115
-          }
-        },
-        {
-          "id": "back-two",
-          "text": "Forgot your CNIC at home. Go back two spaces.",
-          "effect": {
-            "kind": "moveBy",
-            "steps": -2
+            "perHouse": 35,
+            "perHotel": 120
           }
         }
       ]

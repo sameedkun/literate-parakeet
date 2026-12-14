@@ -20,7 +20,7 @@ function owesRent(players = 2) {
   });
   s = setCash(placeAt(s, "p1", 0), "p1", 100);
   rigDice(1, 4);
-  return act(s, "p1", { type: "roll" }).state; // rent 455
+  return act(s, "p1", { type: "roll" }).state; // rent 345
 }
 
 describe("debt and bankruptcy (milestone 1 scope)", () => {
@@ -28,7 +28,7 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
     const s = owesRent();
     expect(s.turn.phase).toMatchObject({
       kind: "debt",
-      debts: [{ debtor: "p1", payments: [{ to: "p2", amount: 455 }], reason: "rent" }],
+      debts: [{ debtor: "p1", payments: [{ to: "p2", amount: 345 }], reason: "rent" }],
     });
     expect(player(s, "p1").cash).toBe(100); // nothing deducted yet; cash never goes negative
     expect(actError(s, "p1", { type: "payDebt" })).toBe("INSUFFICIENT_FUNDS");
@@ -39,8 +39,8 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
   it("paying the debt resumes the turn", () => {
     let s = setCash(owesRent(), "p1", 500);
     s = act(s, "p1", { type: "payDebt" }).state;
-    expect(player(s, "p1").cash).toBe(45);
-    expect(player(s, "p2").cash).toBe(1955);
+    expect(player(s, "p1").cash).toBe(155);
+    expect(player(s, "p2").cash).toBe(1845);
     expect(s.turn.phase.kind).toBe("postRoll");
   });
 
@@ -83,7 +83,7 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
       x.properties[tileIndex(x, "willow-walk")]!.buildings = 5;
       x.bank.hotels = 11;
     });
-    rigDice(3, 4); // City Levy 180
+    rigDice(3, 4); // City Levy 160
     s = act(s, "p1", { type: "roll" }).state;
     const r = act(s, "p1", { type: "declareBankruptcy" });
     s = r.state;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EstatesState } from "../types/state";
 import { act, actError, newGame, player, rigDice, setCash, tileIndex } from "./helpers";
 
-/** p1 rolls 1+4 onto North Station (tile 5? no: 0+5 = Willow Walk, price 100). */
+/** p1 rolls 1+4 onto Willow Walk (price 75). */
 function atBuyDecision(players = 3): EstatesState {
   rigDice(1, 4);
   return act(newGame({ players }), "p1", { type: "roll" }).state;
@@ -16,7 +16,7 @@ describe("buying", () => {
     const r = act(s, "p1", { type: "buy" });
     s = r.state;
     expect(s.properties[willow]?.owner).toBe("p1");
-    expect(player(s, "p1").cash).toBe(1400);
+    expect(player(s, "p1").cash).toBe(1425);
     expect(r.events).toContainEqual({
       type: "propertyAcquired",
       player: "p1",
@@ -28,7 +28,7 @@ describe("buying", () => {
 
   it("cannot buy without enough cash, but can decline", () => {
     let s = atBuyDecision();
-    s = setCash(s, "p1", 99);
+    s = setCash(s, "p1", 74);
     expect(actError(s, "p1", { type: "buy" })).toBe("INSUFFICIENT_FUNDS");
     expect(actError(s, "p2", { type: "buy" })).toBe("NOT_YOUR_TURN");
     s = act(s, "p1", { type: "decline" }).state;

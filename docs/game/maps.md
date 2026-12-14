@@ -6,6 +6,9 @@ groups, prices, rent tables, building costs and card decks. The types and valida
 with `"$schema": "./map.schema.json"`.
 
 Built-in maps: `classic` (original 40-tile board) and `pakistan` (40 tiles, cities by region).
+Both are **generated** by `packages/engine/scripts/gen-builtin-maps.ts` (price ladder, rent
+curve, decks): edit the script and run `pnpm --filter @game/engine gen:maps`, not the JSON. CI
+fails if the committed JSON is out of date. New community maps can be hand-written JSON.
 
 ## File format
 
@@ -89,7 +92,7 @@ Built-in maps are validated when the engine loads; a broken map fails every test
 
 1. Copy `pakistan.json` to `<country>.json` and change `id`, `name` and `currency`.
 2. Define 8 groups from cheapest to most expensive (regions or provinces), with colours and house
-   costs. Keep prices on the same scale as Classic (70–400) so the default rules (salary, fines,
+   costs. Keep prices on the same scale as Classic (55–420) so the default rules (salary, fines,
    taxes) stay balanced.
 3. Fill the tiles: cities as properties, major stations or airports as transit, themed utilities.
    Keep the corners at 0, 10, 20 and 30 on a 40-tile board.
