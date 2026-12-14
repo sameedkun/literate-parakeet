@@ -1,8 +1,8 @@
 # Proposal 0001 — Phase 1 engine types and schemas
 
-**Status:** awaiting approval. Nothing here is implemented yet. Once approved, the content moves
-into `docs/architecture.md`, `docs/game/rules.md` and `docs/game/maps.md`, and this file is
-deleted.
+**Status:** approved 2026-12-14 (decisions in §12). Implementation proceeds milestone by
+milestone. As each part lands, its content moves into `docs/architecture.md`,
+`docs/game/rules.md` and `docs/game/maps.md`. Once all of it has moved, this file is deleted.
 
 Game id: `estates` (working name). Every TypeScript snippet is the proposed public shape;
 internal helpers are omitted.
@@ -158,6 +158,7 @@ export interface RuleConfig {
 
   // Buying
   auctionOnDecline: boolean;               // true; false = declined property stays with the bank
+  auctionMode: "turnOrder";                // "turnOrder"; enum so "realtime" can be added later
   auctionMinIncrement: number;             // 10 (first bid can be any amount ≥ 1)
 
   // Rent
@@ -489,23 +490,37 @@ export type LegalAction =
 
 Key behaviours:
 
-- **Auctions are sequential:** bidders take turns, and each must raise by at least
-  `auctionMinIncrement` or pass for good. The last bidder left wins; if everyone passes with no
-  bid, the property stays with the bank. This is deterministic, network-friendly and easy for
-  bots and timers (`timeout` = pass). A real-time mode is logged as idea I-001.
-- **Trades:** the turn player (or the current debtor) may propose, one open offer at a time.
-  The recipient can accept, reject or counter while the game is in `preRoll`, `postRoll` or
-  `debt`, never mid-auction or mid-choice. All open offers are cancelled at the end of the
-  proposer's turn and whenever a player involved goes bankrupt. Accepting re-validates ownership
-  and cash. A trade is refused if a traded property's group has buildings, or if either side
-  can't pay, in cash, the interest on any mortgaged property it receives. So a trade never opens
-  a debt.
+- **Auctions (`auctionMode: "turnOrder"`, the only mode implemented):** bidders take turns in seat
+  order, starting with the player after the one who declined. Each bidder must raise by at least
+  `auctionMinIncrement` or pass, and **passing removes them from that auction permanently**. The
+  last bidder left wins; if everyone passes with no bid, the property stays with the bank. This is
+  deterministic, network-friendly, and easy for bots and timers (`timeout` = pass). `auctionMode`
+  is an enum, so a real-time mode can be added later without a schema change (I-001).
+- **Trades:**
+  - Only the active player (or the current debtor in a `debt` phase) may propose. Anyone
+    addressed can accept, reject or counter while the game is in `preRoll`, `postRoll` or
+    `debt`, never mid-auction or mid-choice. A counter replaces the original offer.
+  - **Max one open outgoing offer per player.**
+  - **Auto-cancel:** all open offers are cancelled when the turn ends, and any offer is cancelled
+    as soon as an asset in it changes hands (purchase, trade, bankruptcy) or a party goes
+    bankrupt.
+  - **Re-validated at acceptance:** an offer records each asset's state when it is made (tile
+    owner, mortgaged flag, building level, jail-card holder). Acceptance is rejected
+    (`TRADE_STALE`) if any of them changed, if a traded property's group has buildings, or if
+    either side can't pay its cash, or in cash the interest on any mortgaged property it
+    receives. So a trade never opens a debt.
 - **Debt:** an unaffordable payment opens a `debt` phase for that debtor. They can sell, mortgage
   or trade, then `payDebt`, or `declareBankruptcy`. Bankruptcy to a single player transfers cash,
   property (still mortgaged), and jail cards to them. Buildings are first sold back to the bank
   and the proceeds go to the creditor. Bankruptcy to the bank returns buildings to supply and
-  auctions the properties one after another; jail cards go back under their decks. Several
-  creditors at once: see open question 5.
+  auctions the properties one after another; jail cards go back under their decks.
+- **Bankruptcy to several creditors** (e.g. an unaffordable "pay each player" card): buildings
+  are sold back to the bank first. The debtor's remaining cash is split **in proportion to the
+  amount owed** to each creditor. The properties are then auctioned by the bank, and each sale's
+  proceeds also go to the creditors in proportion, until each has been paid what it is owed;
+  anything beyond that goes to the bank. Jail cards go back under their decks. Splits are whole
+  numbers: each creditor gets the floor of its share, and leftover units go one at a time in
+  seat order starting after the debtor.
 - **What `timeout` does** (sent by the host for the pending actor; a bot takes over a
   disconnected seat after the grace period, so timeouts are the fallback):
 
@@ -555,7 +570,7 @@ export interface ActionError {
     | "GAME_OVER" | "NOT_YOUR_TURN" | "WRONG_PHASE" | "SYSTEM_ONLY"
     | "INSUFFICIENT_FUNDS" | "NOT_OWNER" | "NOT_BUYABLE" | "ALREADY_MORTGAGED" | "NOT_MORTGAGED"
     | "INCOMPLETE_SET" | "UNEVEN_BUILD" | "NO_BUILDINGS_LEFT" | "MAX_LEVEL" | "HAS_BUILDINGS"
-    | "BID_TOO_LOW" | "INVALID_TRADE" | "TRADE_NOT_FOUND" | "NO_JAIL_CARD" | "INVALID_CHOICE";
+    | "BID_TOO_LOW" | "INVALID_TRADE" | "TRADE_NOT_FOUND" | "TRADE_STALE" | "TRADE_LIMIT" | "NO_JAIL_CARD" | "INVALID_CHOICE";
   message: string;
 }
 ```
@@ -590,15 +605,21 @@ On failure it writes `sim-failures/<seed>.json` = `{ setup: GameSetup, log: Acti
 the same `(setup, log)` shape that replays use.
 `pnpm replay <file>` re-runs it locally. CI uploads these as artifacts.
 
-## 12. Open questions for you
+**Balance report:** after each run the simulator prints, per map, the win rate by seat position,
+the average game length (rounds and actions), how games ended, and the money distribution at the
+end (mean, median, and spread of net worth), so maps can be compared (e.g. Pakistan vs Classic).
 
-1. **Auction style:** OK with sequential bidding for Phase 1 (real-time later as an option)?
-2. **Trades:** only the turn player (or a debtor) can _propose_, but anyone can respond. OK?
-3. **Pakistan groups:** OK with the 2-3-3-3-3-3-2-3 layout above (Karachi/Lahore/Islamabad as a
-   3-city top group), and with the transit/utility names?
-4. **Quick preset:** 2,500 starting cash, 2 dealt properties, 30-round limit, speed die on. OK?
-5. **Bankruptcy with several creditors** (e.g. you can't pay a "pay each player" card): I propose
-   splitting the remaining cash among the creditors and giving the properties to the bank, which
-   auctions them. The alternative is to give everything to the largest creditor. Which do you prefer?
-6. **Interface:** OK with `applyAction(state, { actor, action })` and the extra `pending(state)`
-   function (§2)?
+## 12. Decisions on the open questions (approved 2026-12-14)
+
+1. **Auctions:** turn order. Passing removes the player from that auction permanently.
+   `auctionMode` is an enum with only `"turnOrder"` implemented.
+2. **Trades:** only the active player (or a debtor) proposes; anyone answers. Max one open
+   outgoing offer per player. Auto-cancel at turn end or when an asset in the offer changes hands.
+   Every offer is re-validated at acceptance and rejected if any asset in it changed.
+3. **Pakistan map:** approved as proposed. Milestone 5's simulation reports, per map, the win rate
+   by seat, the average game length and the money distribution, so Pakistan's balance can be
+   compared against Classic.
+4. **Quick preset:** approved.
+5. **Several creditors:** cash and auction proceeds are split in proportion to the amount owed,
+   up to each creditor's claim; the remainder goes to the bank (§7).
+6. **Interface:** `applyAction(state, { actor, action })` and `pending(state)` approved.
