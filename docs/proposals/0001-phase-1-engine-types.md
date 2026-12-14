@@ -71,15 +71,37 @@ export interface Seat {
   isBot: boolean;
 }
 
+// Everything needed to start a game. Replays = GameSetup + ActionLog.
+export interface GameSetup<Config> {
+  config: Config;
+  seed: string;
+  seats: Seat[];
+}
+
+// The action as the engine receives it: who did what.
+export interface ActionEnvelope<Action> {
+  actor: Actor;
+  action: Action;
+}
+export type ActionLog<Action> = ActionEnvelope<Action>[];
+
 export interface GameModule<Config, State, Action, Event, View, Legal> {
   id: string;
-  setup(input: { config: Config; seed: string; seats: Seat[] }): Result<State, SetupError>;
-  apply(state: State, actor: Actor, action: Action): Result<{ state: State; events: Event[] }, ActionError>;
-  legalActions(state: State, playerId: PlayerId): Legal[];
-  pendingActors(state: State): PlayerId[]; // who the game is waiting on right now
+  setup(setup: GameSetup<Config>): Result<State, SetupError>;
+  applyAction(state: State, envelope: ActionEnvelope<Action>): Result<{ state: State; events: Event[] }, ActionError>;
+  getLegalActions(state: State, playerId: PlayerId): Legal[];
   playerView(state: State, viewer: PlayerId | null): View; // null = spectator
   isOver(state: State): GameResult | null;
+  // ADDITION to the 5-function interface (needs your OK): who the game waits on, and the
+  // timer that applies. Hosts need this for timers, bot takeover and "waiting for…" UI.
+  pending(state: State): Pending | null;
 }
+
+export interface Pending {
+  actors: PlayerId[];                        // who must act
+  timeout: { kind: TimeoutKind; seconds: number } | null; // null = no timer configured
+}
+export type TimeoutKind = "turn" | "bid" | "tradeResponse" | "debt" | "choice";
 
 export interface GameResult {
   reason: "lastPlayerStanding" | "turnLimit" | "timeLimit";
@@ -88,9 +110,23 @@ export interface GameResult {
 }
 ```
 
-`apply` never throws for bad input; it returns `{ ok: false, error: { code, message } }`.
+**Deviations from the architecture rules, for your sign-off:**
+
+- `applyAction(state, envelope)` takes `{ actor, action }` rather than a bare action. The engine
+  has to know who acted, since several players can act out of turn (bidding, answering trades,
+  paying debts), and `"system"` is the host's timeouts. Function names match the rules.
+- `pending(state)` is a sixth function on the interface (see the comment above).
+- Reproducibility is from `(GameSetup, ActionLog)`, i.e. `(config, seed, seats, [actor, action][])`.
+  The seats belong in the tuple because they set the player count and ids.
+
+`applyAction` never throws for bad input; it returns `{ ok: false, error: { code, message } }`.
 Client action IDs (for idempotent retries) are a **host** concern: the server dedupes them and
 stores `{ clientActionId, actor, action }` in its log. The engine never sees them.
+
+**Money is always an integer.** Map values must be integers (the validator enforces this).
+Derived amounts are rounded in the player's disfavour, so the bank never pays out fractions:
+mortgage value = `floor(price / 2)` unless set; interest = `ceil(mortgage × pct / 100)`;
+building sell-back = `floor(cost × rate)`.
 
 ## 3. Seeded RNG
 
@@ -150,6 +186,16 @@ export interface RuleConfig {
   // Ending
   turnLimit: number | null;                // null; counted in rounds (every live player has had a turn)
   timeLimitMinutes: number | null;         // null; enforced by the host, which sends {type:"endByTimeLimit"}
+
+  // Timers: data only. The engine reports them through pending(); the host runs the clock and
+  // sends {type:"timeout"}. null = no timer (offline / pass-and-play default).
+  timers: {
+    turnSeconds: number | null;            // 90 online (preRoll, postRoll, buyDecision, jail)
+    bidSeconds: number | null;             // 15
+    tradeResponseSeconds: number | null;   // 30
+    debtSeconds: number | null;            // 120
+    choiceSeconds: number | null;          // 20 (speed-die choices)
+  };
 }
 
 export const DEFAULT_RULES: RuleConfig = { /* the defaults above */ };
@@ -261,14 +307,14 @@ in milestone 1):
   "id": "classic",
   "name": "Classic",
   "currency": { "symbol": "$", "position": "prefix" },
-  "groups": [{ "id": "g1", "name": "Old Town", "color": "#7a4b2a", "houseCost": 50 }],
+  "groups": [{ "id": "g1", "name": "Old Town", "color": "#7a4b2a", "houseCost": 40 }],
   "tiles": [
     { "kind": "go", "name": "Start" },
-    { "kind": "property", "id": "mill-lane", "name": "Mill Lane", "group": "g1", "price": 60,
-      "rent": [4, 20, 60, 180, 320, 450] },
+    { "kind": "property", "id": "mill-lane", "name": "Mill Lane", "group": "g1", "price": 70,
+      "rent": [5, 25, 70, 190, 330, 470] },
     { "kind": "card", "name": "Community Fund", "deck": "fund" },
-    { "kind": "transit", "id": "north-station", "name": "North Station", "price": 200,
-      "rent": [25, 50, 100, 200] }
+    { "kind": "transit", "id": "north-station", "name": "North Station", "price": 180,
+      "rent": [20, 45, 90, 180] }
   ],
   "decks": [
     { "id": "fortune", "name": "Fortune", "cards": [
@@ -391,7 +437,7 @@ export interface TradeOffer {
 export interface TradeBundle { cash: number; tiles: number[]; jailCards: CardRef[] }
 ```
 
-`pendingActors(state)` derives who must act: the turn player, the next bidder, the current
+`pending(state)` derives who must act (and which timer applies): the turn player, the next bidder, the current
 debtor, or anyone holding an open trade offer addressed to them.
 
 ## 7. Actions
@@ -447,16 +493,33 @@ Key behaviours:
   `auctionMinIncrement` or pass for good. The last bidder left wins; if everyone passes with no
   bid, the property stays with the bank. This is deterministic, network-friendly and easy for
   bots and timers (`timeout` = pass). A real-time mode is logged as idea I-001.
-- **Trades:** the turn player (or the current debtor) may propose. The recipient can accept,
-  reject or counter at any time. All open offers are cancelled at the end of the proposer's turn
-  and whenever a player involved goes bankrupt. Accepting re-validates ownership, and a trade is
-  refused if a traded property's group has buildings. A received mortgaged property costs its
-  interest immediately (which can open a debt).
+- **Trades:** the turn player (or the current debtor) may propose, one open offer at a time.
+  The recipient can accept, reject or counter while the game is in `preRoll`, `postRoll` or
+  `debt`, never mid-auction or mid-choice. All open offers are cancelled at the end of the
+  proposer's turn and whenever a player involved goes bankrupt. Accepting re-validates ownership
+  and cash. A trade is refused if a traded property's group has buildings, or if either side
+  can't pay, in cash, the interest on any mortgaged property it receives. So a trade never opens
+  a debt.
 - **Debt:** an unaffordable payment opens a `debt` phase for that debtor. They can sell, mortgage
   or trade, then `payDebt`, or `declareBankruptcy`. Bankruptcy to a single player transfers cash,
-  property (still mortgaged) and jail cards to them. Bankruptcy to the bank (or to several
-  creditors) returns buildings to supply and auctions the properties one after another; jail
-  cards go back under their decks.
+  property (still mortgaged), and jail cards to them. Buildings are first sold back to the bank
+  and the proceeds go to the creditor. Bankruptcy to the bank returns buildings to supply and
+  auctions the properties one after another; jail cards go back under their decks. Several
+  creditors at once: see open question 5.
+- **What `timeout` does** (sent by the host for the pending actor; a bot takes over a
+  disconnected seat after the grace period, so timeouts are the fallback):
+
+  | Phase | Timeout result |
+  | ----- | -------------- |
+  | `preRoll` (free) | roll |
+  | `preRoll` (in jail) | roll for doubles; on the last allowed jail turn the fine is forced as usual |
+  | `buyDecision` | decline (→ auction if enabled) |
+  | `auction` | the pending bidder passes |
+  | `speedChoice` | shortcut: the sum of both dice; triple: stay on the current tile |
+  | `postRoll` | roll again if doubles allow it, otherwise end turn |
+  | `debt` | pay if cash now covers it, otherwise declare bankruptcy |
+  | open trade offer | rejected |
+
 - **Hotel break-down with limited supply:** selling a hotel needs 4 houses in the bank. If fewer
   are available, the hotel drops to as many houses as the bank has, and the even-build check is
   relaxed for that forced sale.
@@ -516,9 +579,15 @@ cycles through 2–6). After **every** action it checks:
    is built on transit/utility tiles; no buildings in a group that has a mortgaged lot.
 4. Every buyable tile has exactly one owner or none, and bankrupt players own nothing.
 5. Card conservation: every card is in its draw pile or held by exactly one player.
-6. Termination: game over within a cap (default 1,000 rounds). Hitting the cap fails the run.
+6. Termination: game over within 1,000 rounds **and** 50,000 actions (this catches stalling inside
+   a single turn, e.g. endless mortgage/unmortgage or trade loops). Bots also cap their own
+   management actions and trade proposals per turn; humans are bounded by server turn timers.
+7. Legal actions are real: every concrete action from `getLegalActions` (and sampled values from
+   each template, e.g. the min and max bid) applies without error, and an action outside that
+   set is rejected.
 
-On failure it writes `sim-failures/<seed>.json` (config, seed, action log, failing invariant).
+On failure it writes `sim-failures/<seed>.json` = `{ setup: GameSetup, log: ActionLog, failure }`,
+the same `(setup, log)` shape that replays use.
 `pnpm replay <file>` re-runs it locally. CI uploads these as artifacts.
 
 ## 12. Open questions for you
@@ -528,3 +597,8 @@ On failure it writes `sim-failures/<seed>.json` (config, seed, action log, faili
 3. **Pakistan groups:** OK with the 2-3-3-3-3-3-2-3 layout above (Karachi/Lahore/Islamabad as a
    3-city top group), and with the transit/utility names?
 4. **Quick preset:** 2,500 starting cash, 2 dealt properties, 30-round limit, speed die on. OK?
+5. **Bankruptcy with several creditors** (e.g. you can't pay a "pay each player" card): I propose
+   splitting the remaining cash among the creditors and giving the properties to the bank, which
+   auctions them. The alternative is to give everything to the largest creditor. Which do you prefer?
+6. **Interface:** OK with `applyAction(state, { actor, action })` and the extra `pending(state)`
+   function (§2)?

@@ -16,7 +16,13 @@ Newest entry first.
   (verified that they fire on `Math.random`, `Date` and `node:*` imports), Prettier, Vitest projects.
 - Docs: CLAUDE.md, roadmap, progress, issues, architecture, decisions 0001–0004, game rules/maps
   skeletons, README.
-- CI workflow: typecheck, lint, format check, tests, build.
+- CI workflow: typecheck, lint, format check, tests, build. Green on `main`. The 1,000-game
+  simulation job and the nightly 10,000-game workflow are deferred to Phase 1 milestone 5, when the
+  simulator exists.
+- Verified locally: `pnpm dev` and `pnpm preview` serve the page and print Local and Network URLs.
+- Phase 1 proposal written on branch `phase-1-engine` (draft PR #1) and revised after an
+  internal review: original Classic values, timers as data, `applyAction` envelope, integer money,
+  action cap, and a legal-action invariant.
 
 **Next**
 
