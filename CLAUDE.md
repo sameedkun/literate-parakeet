@@ -32,16 +32,17 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 ## Architecture rules (non-negotiable)
 
 - Game rules exist exactly once, in `packages/engine`.
-- The engine is pure: `applyAction(state, action)` → `{ state, events }` or a typed error.
+- The engine is pure: `applyAction(state, { actor, action })` → `{ state, events }` or a typed error.
   No I/O, no `Date`, no `Math.random()`, no timers. Randomness = seeded RNG whose state lives in
   game state. ESLint enforces this for `packages/engine/src`.
-- Game state is plain serializable JSON. Every game is reproducible from `(config, seed, actionLog)`.
+- Game state is plain serializable JSON. Every game is reproducible from
+  `(GameSetup = { config, seed, seats }, ActionLog = [{ actor, action }])`.
 - No Node-only or browser-only APIs in the engine (it runs on server, browser, Electron, bots).
-- Engine exposes `getLegalActions(state, playerId)` and `playerView(state, playerId)` (hides
-  private info such as RNG state and deck order).
+- `GameModule` interface: `setup`, `applyAction(state, { actor, action })`,
+  `getLegalActions(state, playerId)`, `playerView(state, viewer)` (hides RNG state and deck
+  order), `isOver`, and `pending(state)` (who must act + which timer applies).
 - The platform layer (rooms, lobby, chat, friends, profiles, stats) knows nothing about a specific
-  game. Games plug in via a small `GameModule` interface: setup, apply, legal actions, playerView,
-  isOver. Don't generalize further until game #2 exists.
+  game; it only uses the `GameModule` interface. Don't generalize further until game #2 exists.
 - Maps are JSON data (tiles, groups, prices, rent tables, building costs, card decks with typed
   effects; 32/40/48 tiles).
 - Rules are a typed config with defaults. Variant = named preset of map + rules. Custom room =
@@ -50,6 +51,9 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 - Networking: server-authoritative, small patches, full snapshot on reconnect, client action IDs
   for idempotent retries, all timers on the server, seat held for a grace period then a bot plays,
   clients animate locally from events.
+- **Actor trust:** on the server, `actor` always comes from the authenticated session, never from
+  client input, and clients can never send actions as `"system"` (only the host's timers and
+  time limits do).
 
 ## Commands (PowerShell-friendly)
 

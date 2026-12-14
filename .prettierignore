@@ -2,3 +2,4 @@ pnpm-lock.yaml
 **/dist
 **/dev-dist
 **/coverage
+docs/proposals
