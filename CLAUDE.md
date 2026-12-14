@@ -1,0 +1,77 @@
+# CLAUDE.md
+
+Web-first multiplayer board-game platform for playing with friends. Game #1 is an original
+property-trading game ("Estates", working name) with Monopoly-style _mechanics_ but original
+content (see `docs/decisions/0002-original-game-content.md`). More games come later.
+
+## Session workflow
+
+1. **Start of session:** read `docs/roadmap.md` (what's next) and `docs/progress.md` (last session,
+   open questions). Check `docs/issues.md` for known bugs.
+2. **End of session:** append a dated entry to `docs/progress.md`, update statuses in
+   `docs/roadmap.md`, and add/close items in `docs/issues.md`.
+3. Significant decisions get a short file in `docs/decisions/NNNN-title.md`.
+4. **Ask before installing anything on the user's machine** (global CLIs, Docker, runtimes, etc.).
+   Project dependencies inside the repo are fine.
+5. Never claim something works without running it. If only CI can verify it, say so and check
+   the run with `gh`.
+
+## Stack & layout
+
+pnpm workspace, TypeScript strict everywhere, Node 26 (`.nvmrc`), pnpm pinned via `packageManager`.
+
+```
+packages/engine   Pure game engine (rules, maps, bots, sim). Consumed as TS source.
+apps/web          React + Vite (debug viewer now; real UI + PWA in Phase 2)
+apps/server       Colyseus server            (Phase 3)
+apps/desktop      Electron + embedded server (Phase 6)
+apps/android      Capacitor                  (Phase 8)
+docs/             roadmap, progress, issues, architecture, decisions/, game/
+```
+
+## Architecture rules (non-negotiable)
+
+- Game rules exist exactly once, in `packages/engine`.
+- The engine is pure: `applyAction(state, action)` → `{ state, events }` or a typed error.
+  No I/O, no `Date`, no `Math.random()`, no timers. Randomness = seeded RNG whose state lives in
+  game state. ESLint enforces this for `packages/engine/src`.
+- Game state is plain serializable JSON. Every game is reproducible from `(config, seed, actionLog)`.
+- No Node-only or browser-only APIs in the engine (it runs on server, browser, Electron, bots).
+- Engine exposes `getLegalActions(state, playerId)` and `playerView(state, playerId)` (hides
+  private info such as RNG state and deck order).
+- The platform layer (rooms, lobby, chat, friends, profiles, stats) knows nothing about a specific
+  game. Games plug in via a small `GameModule` interface: setup, apply, legal actions, playerView,
+  isOver. Don't generalize further until game #2 exists.
+- Maps are JSON data (tiles, groups, prices, rent tables, building costs, card decks with typed
+  effects; 32/40/48 tiles).
+- Rules are a typed config with defaults. Variant = named preset of map + rules. Custom room =
+  preset + tweaks. New rules are config flags at clear branch points; no plugin system without a
+  decision doc.
+- Networking: server-authoritative, small patches, full snapshot on reconnect, client action IDs
+  for idempotent retries, all timers on the server, seat held for a grace period then a bot plays,
+  clients animate locally from events.
+
+## Commands (PowerShell-friendly)
+
+| Command             | What                                                           |
+| ------------------- | -------------------------------------------------------------- |
+| `pnpm install`      | Install workspace deps                                         |
+| `pnpm dev`          | Start all apps in dev mode; prints Local + Network (LAN) URLs  |
+| `pnpm preview`      | Build web and serve the production build (PWA/offline testing) |
+| `pnpm typecheck`    | `tsc` in every package                                         |
+| `pnpm lint`         | ESLint (includes engine purity rules)                          |
+| `pnpm format:check` | Prettier check (`pnpm format` to fix)                          |
+| `pnpm test`         | All unit tests (Vitest)                                        |
+| `pnpm test:changed` | Only tests related to uncommitted changes                      |
+| `pnpm build`        | Build all apps                                                 |
+
+**Locally:** run only tests related to what you changed (`pnpm test:changed`, or
+`pnpm vitest run <path>`), plus a small simulation sample once it exists.
+**CI (GitHub Actions):** typecheck, lint, format check, full unit tests, build on every PR and push
+to main; the 1,000-game simulation on PRs and the 10,000-game nightly run are added in Phase 1;
+Playwright e2e later. Heavy work belongs in CI, not on the user's machine.
+
+## Git workflow
+
+Small, reviewable commits. Work on a branch per phase/milestone and open a PR with `gh`; never
+commit straight to `main`. Never hardcode the repo name anywhere except the git remote.
