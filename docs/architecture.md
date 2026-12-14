@@ -1,7 +1,7 @@
 # Architecture
 
-Status: Phase 0. The detailed engine types are proposed in
-`docs/proposals/0001-phase-1-engine-types.md` and will be folded into this document once approved.
+Status: Phase 1, milestone 1 implemented. Parts not built yet are still specified in
+`docs/proposals/0001-phase-1-engine-types.md` (approved; decisions in `decisions/0005`).
 
 ## Big picture
 
@@ -24,22 +24,59 @@ or a view (it renders state and events).
 ## Engine contract
 
 ```ts
-apply(state, actor, action) -> Result<{ state, events }, ActionError>
-getLegalActions(state, playerId) -> LegalAction[]
-playerView(state, playerId | null) -> View   // hides RNG state, deck order, etc.
-isOver(state) -> GameResult | null
+setup({ config, seed, seats })                -> Result<State, SetupError>
+applyAction(state, { actor, action })         -> Result<{ state, events }, ActionError>
+getLegalActions(state, playerId)              -> LegalAction[]   // concrete actions + bounded templates
+playerView(state, playerId | null)            -> View            // hides RNG state and deck order
+isOver(state)                                 -> GameResult | null
+pending(state)                                -> { actors, timeout } | null
 ```
 
 - **Pure and deterministic.** No I/O, clock, `Math.random` or timers (lint-enforced). Randomness
   comes from a seeded RNG (sfc32) whose 4×uint32 state is stored in game state.
 - **Plain JSON state.** Structured-clone-safe and diffable. A game is fully reproducible from
-  `(config, seed, actionLog)`, which is what replays, reconnects, stats and sim failure
-  artifacts are built on.
-- **Events** describe what happened (dice, movement, money transfers, cards drawn) so clients
-  can animate locally without waiting on the network. All money moves as `transfer` events,
-  which makes money-conservation checks trivial.
-- **Time is data.** The engine records which actor is pending and which timeout policy applies.
-  Hosts own the clock and send a `timeout` system action when a deadline passes.
+  `(GameSetup = { config, seed, seats }, ActionLog = [{ actor, action }])`. Replays,
+  reconnects, stats and simulation failure artifacts are all built on this.
+- **`actor`** is a seat id or `"system"` (the host: `timeout`, `endByTimeLimit`). On the server,
+  `actor` always comes from the authenticated session, never from client input.
+- **Events** describe what happened (dice, movement, money transfers, cards drawn), so clients
+  can animate locally without waiting on the network. All money moves as `transfer` events
+  between `PlayerId | "bank" | "pot"`, which makes money-conservation checks trivial.
+- **Time is data.** Rules hold timer durations; `pending()` reports who must act and which timer
+  applies. Hosts own the clock and send `timeout`.
+- **Untrusted input.** `applyAction` validates the action's shape with zod before applying it.
+
+### Inside `applyAction`
+
+1. Validate the action shape; check the actor (system-only actions, bankrupt players).
+2. Copy the mutable parts of the state (`structuredClone`; the config, including the map, is
+   immutable and shared).
+3. Dispatch to the mechanic, which mutates the copy and pushes events. Rule violations throw a
+   `RuleViolation`, which becomes `{ ok: false, error }`; the input state is never touched.
+4. Increment `seq`; return the new state and events.
+
+The turn is a small state machine (`turn.phase`): `preRoll → (buyDecision → auction?) → postRoll`,
+with `debt` able to interrupt and resume via a `Continuation`, and `gameOver` as the terminal
+phase.
+
+### Engine layout
+
+```
+packages/engine/src/
+  core/                 rng, result, game-module (platform contract)
+  games/estates/
+    index.ts            estatesModule + public exports
+    setup.ts apply.ts legal.ts view.ts pending.ts
+    context.ts          Ctx (draft state + events), transfer(), helpers
+    board.ts            pure queries: rent, net worth, groups (shared with bots/UI)
+    invariants.ts       checks used by tests, the simulator and the debug viewer
+    mechanics/          turn, landing, purchase (incl. auctions), debt, endgame, cards…
+    config/             rules (RuleConfig, defaults, zod), presets
+    maps/               schema (types + zod + semantic validation), classic/pakistan JSON
+    types/              state, actions (+ zod schema), events, errors
+    __tests__/          per-mechanic tests, contract + fuzz tests
+  scripts/              Node-only tools (map JSON Schema generator; simulator in M5)
+```
 
 ## Platform ↔ game boundary
 

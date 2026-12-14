@@ -2,6 +2,42 @@
 
 Newest entry first.
 
+## 2026-12-14 — Session 1 (cont.): Phase 1 milestone 1 — engine core
+
+**Done**
+
+- Recorded the approved answers in the proposal (§12) and `decisions/0005`: `auctionMode` enum,
+  trade re-validation and auto-cancel rules, proportional splits between several creditors,
+  per-map balance report. Added the actor-trust rule to CLAUDE.md and I-003 (map caching in
+  snapshots). Merged PR #1.
+- Engine core on branch `phase-1/m1-engine-core`:
+  - `core/`: sfc32 RNG with JSON-serializable state, `Result`, the `GameModule` contract.
+  - Map schema (zod + semantic checks + generated JSON Schema), **Classic** (original names and
+    economy) and **Pakistan** maps with full decks; `RuleConfig` with every toggle, timers as
+    data, Classic and Quick presets.
+  - Mechanics: roll, doubles, three-doubles jail, GO salary and exact-landing bonus, buy/decline,
+    turn-order auctions, rent (full-set bonus, mortgage rules, transit, utilities), tax, Free
+    Parking jackpot, Go To Jail, jail (fine, doubles, forced fine with debt), debt phase with
+    pay or bankruptcy (to a player or the bank), last player standing, turn and time limits,
+    host `timeout` defaults, `pending`, `playerView`.
+  - `invariants.ts` (money conservation, cash ≥ 0, building supply, ownership, cards, turn owner).
+- Tests: 63 unit tests across RNG, maps, setup, turn flow, buying/auctions, rent/tax, jail,
+  debt, the engine contract, and a fuzz test (40 random-legal games, 2–6 players, invariants
+  after every action, exact replay from `(setup, log)`).
+- Docs: `rules.md` and `maps.md` written for everything implemented; architecture updated.
+
+**Next:** milestone 2 — cards (all effects, jail cards), the speed die, `useJailCard`.
+
+**Notes**
+
+- Milestone 1 also covers jail rules without cards and a basic debt phase, so games can finish
+  and fuzz tests can run end to end. Milestone 4 completes debt: raising cash, bank auctions of a
+  bankrupt player's properties, several creditors.
+- pnpm 12 fails installs on unapproved build scripts; esbuild's (pulled in by tsx) is explicitly
+  denied in `pnpm-workspace.yaml`. tsx works without it.
+
+**Open questions for the user:** none.
+
 ## 2026-12-14 — Session 1: scaffold
 
 **Done**

@@ -1,12 +1,104 @@
 # Maps and card decks
 
-Status: skeleton. The proposed JSON schema is in
-`docs/proposals/0001-phase-1-engine-types.md`. Once it is approved, this file will document:
+A map is one JSON file in `packages/engine/src/games/estates/maps/`. It holds the board, colour
+groups, prices, rent tables, building costs and card decks. The types and validator live in
+`maps/schema.ts`. `map.schema.json` (generated) gives editors autocompletion: each map file starts
+with `"$schema": "./map.schema.json"`.
 
-- The map file format: tiles, colour groups, prices, rent tables, building costs, decks.
-- Board sizes: 32, 40 and 48 tiles, plus the structural rules the validator enforces.
-- Card effects and their parameters.
-- **How to add a new country map**, step by step (copy a template, fill in cities, validate,
-  run the simulation against it).
+Built-in maps: `classic` (original 40-tile board) and `pakistan` (40 tiles, cities by region).
 
-Maps shipping in Phase 1: `classic` (original 40-tile board) and `pakistan` (40 tiles).
+## File format
+
+```jsonc
+{
+  "$schema": "./map.schema.json",
+  "schemaVersion": 1,
+  "id": "classic", // lowercase letters, digits, dashes
+  "name": "Classic",
+  "currency": { "symbol": "$", "position": "prefix" },
+  "groups": [
+    { "id": "old-town", "name": "Old Town", "color": "#7a4b2a", "houseCost": 40 },
+    // "hotelCost" is optional (defaults to houseCost)
+  ],
+  "tiles": [/* 32, 40 or 48 tiles; index 0 is GO */],
+  "decks": [/* card decks referenced by card tiles */],
+}
+```
+
+### Tiles
+
+| `kind`        | Fields                                                  | Notes                                                                    |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `go`          | `name`                                                  | Exactly one, at index 0.                                                 |
+| `property`    | `id`, `name`, `group`, `price`, `rent[6]`, `mortgage?`  | `rent` = base, 1–4 houses, hotel. Mortgage defaults to `floor(price/2)`. |
+| `transit`     | `id`, `name`, `price`, `rent[n]`, `mortgage?`           | One rent per transit tile on the board (rent by how many are owned).     |
+| `utility`     | `id`, `name`, `price`, `diceMultiplier[n]`, `mortgage?` | One multiplier per utility on the board.                                 |
+| `tax`         | `name`, `amount`                                        |                                                                          |
+| `card`        | `name`, `deck`                                          | `deck` = a deck id.                                                      |
+| `jail`        | `name`                                                  | Exactly one. Also "just visiting".                                       |
+| `goToJail`    | `name`                                                  | Exactly one.                                                             |
+| `freeParking` | `name`                                                  | Pays the pot when the jackpot rule is on.                                |
+
+All money values are whole numbers ≥ 0.
+
+### Decks and card effects
+
+```jsonc
+{
+  "id": "fortune",
+  "name": "Fortune",
+  "cards": [
+    {
+      "id": "nearest-transit",
+      "text": "…",
+      "effect": { "kind": "moveToNearest", "tileKind": "transit", "rentMultiplier": 2 },
+      "copies": 2,
+    },
+  ],
+}
+```
+
+| `effect.kind`   | Fields                                                                      | Meaning                                                         |
+| --------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `moveTo`        | `tile`, `collectGo`                                                         | Advance to a tile index (salary if passing GO and `collectGo`). |
+| `moveBy`        | `steps`                                                                     | Move by N (negative = backwards, no salary).                    |
+| `moveToNearest` | `tileKind` (`transit`/`utility`), `rentMultiplier?`, `fixedDiceMultiplier?` | Advance to the nearest one; modified rent if owned.             |
+| `bank`          | `amount`                                                                    | + collect from the bank, − pay the bank (or pot).               |
+| `eachPlayer`    | `amount`                                                                    | + collect from each player, − pay each player.                  |
+| `repairs`       | `perHouse`, `perHotel`                                                      | Pay per building you own.                                       |
+| `goToJail`      | —                                                                           | Go directly to jail.                                            |
+| `getOutOfJail`  | —                                                                           | Kept until used or traded; returns under the deck when used.    |
+
+`copies` (default 1) creates several instances of the same card (ids `id#1`, `id#2`, …).
+Card effects take effect in milestone 2.
+
+## Validation
+
+`parseMap(json)` checks the shape (unknown fields are rejected) and then the semantics:
+
+- 32, 40 or 48 tiles; exactly one `go` (index 0), `jail` and `goToJail`.
+- Unique group, tile, deck and card ids; every property's group exists.
+- Every group has 2–4 properties.
+- Transit rent and utility multipliers have one entry per tile of that kind.
+- Card tiles reference existing decks; `moveTo` targets are on the board; `moveToNearest` needs at
+  least one tile of that kind.
+
+Built-in maps are validated when the engine loads; a broken map fails every test.
+
+## Adding a country map
+
+1. Copy `pakistan.json` to `<country>.json` and change `id`, `name` and `currency`.
+2. Define 8 groups from cheapest to most expensive (regions or provinces), with colours and house
+   costs. Keep prices on the same scale as Classic (70–400) so the default rules (salary, fines,
+   taxes) stay balanced.
+3. Fill the tiles: cities as properties, major stations or airports as transit, themed utilities.
+   Keep the corners at 0, 10, 20 and 30 on a 40-tile board.
+4. Write the deck text in the country's flavour, keeping the same effects and fixing the `moveTo`
+   tile indices.
+5. Register the map in `maps/index.ts` (`BUILT_IN_MAPS`).
+6. Run `pnpm vitest run packages/engine` locally. Every built-in map is validated, and the
+   built-in map tests run against it. From milestone 5, also run the simulation, and compare its
+   balance report (win rate by seat, game length, money distribution) with Classic's.
+
+If you change `schema.ts`, regenerate the JSON Schema: `pnpm --filter @game/engine gen:map-schema`.
+A test fails if it's out of date.
