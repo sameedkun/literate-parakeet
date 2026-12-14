@@ -5,5 +5,6 @@ export default defineProject({
     name: "engine",
     environment: "node",
     include: ["src/**/*.test.ts"],
+    setupFiles: ["src/games/estates/__tests__/rig-dice.setup.ts"],
   },
 });

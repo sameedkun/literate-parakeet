@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { BUILT_IN_MAPS, parseMap, validateMapSemantics, type MapDefinition } from "../maps";
+import { buyableTileIndices } from "../board";
+import classicJson from "../maps/classic.json";
+
+const clone = (): MapDefinition => structuredClone(BUILT_IN_MAPS.classic!) as MapDefinition;
+
+describe("built-in maps", () => {
+  it.each(Object.keys(BUILT_IN_MAPS))(
+    "%s is valid with 40 tiles, 22 properties, 4 transit, 2 utilities",
+    (id) => {
+      const map = BUILT_IN_MAPS[id]!;
+      expect(validateMapSemantics(map)).toEqual([]);
+      expect(map.tiles).toHaveLength(40);
+      expect(map.tiles.filter((t) => t.kind === "property")).toHaveLength(22);
+      expect(map.tiles.filter((t) => t.kind === "transit")).toHaveLength(4);
+      expect(map.tiles.filter((t) => t.kind === "utility")).toHaveLength(2);
+      expect(buyableTileIndices(map)).toHaveLength(28);
+    },
+  );
+
+  it("Pakistan's most expensive group is Islamabad, Lahore and Karachi", () => {
+    const map = BUILT_IN_MAPS.pakistan!;
+    const props = map.tiles.filter((t) => t.kind === "property");
+    const top = props.filter((p) => p.group === "big-three").map((p) => p.name);
+    expect(top).toEqual(["Islamabad", "Lahore", "Karachi"]);
+    const maxPrice = Math.max(...props.map((p) => p.price));
+    expect(props.find((p) => p.price === maxPrice)?.name).toBe("Karachi");
+  });
+
+  it("rent tables increase with each building level", () => {
+    for (const map of Object.values(BUILT_IN_MAPS)) {
+      for (const t of map.tiles) {
+        if (t.kind !== "property") continue;
+        for (let i = 1; i < t.rent.length; i++) expect(t.rent[i]!).toBeGreaterThan(t.rent[i - 1]!);
+      }
+    }
+  });
+});
+
+describe("parseMap", () => {
+  it("accepts the built-in JSON", () => {
+    expect(parseMap(classicJson).ok).toBe(true);
+  });
+
+  it("rejects malformed shapes", () => {
+    const r = parseMap({ ...clone(), tiles: [{ kind: "property", id: "x" }] });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects unknown fields", () => {
+    const r = parseMap({ ...clone(), extra: true });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects bad board sizes and missing special tiles", () => {
+    const map = clone();
+    map.tiles = map.tiles.slice(0, 39);
+    const errors = validateMapSemantics(map).map((e) => e.message);
+    expect(errors.some((m) => m.includes("32, 40, 48"))).toBe(true);
+    expect(errors.some((m) => m.includes('"goToJail"'))).toBe(false);
+
+    const noJail = clone();
+    noJail.tiles[10] = { kind: "freeParking", name: "Oops" };
+    expect(validateMapSemantics(noJail).some((e) => e.message.includes('"jail"'))).toBe(true);
+  });
+
+  it("rejects duplicate ids, unknown groups and decks, and bad card targets", () => {
+    const map = clone();
+    const t1 = map.tiles[1];
+    const t3 = map.tiles[3];
+    if (t1?.kind !== "property" || t3?.kind !== "property") throw new Error("fixture");
+    t3.id = t1.id;
+    map.tiles[5] = { ...(map.tiles[5] as Extract<typeof t1, { kind: "property" }>), group: "nope" };
+    map.tiles[2] = { kind: "card", name: "X", deck: "missing" };
+    map.decks[0]!.cards[0]!.effect = { kind: "moveTo", tile: 99, collectGo: true };
+    const messages = validateMapSemantics(map).map((e) => e.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("duplicate tile id"),
+        expect.stringContaining('unknown group "nope"'),
+        expect.stringContaining('unknown deck "missing"'),
+        "tile out of range",
+      ]),
+    );
+  });
+
+  it("requires group sizes of 2–4 and transit rent per transit tile", () => {
+    const map = clone();
+    const t = map.tiles[4];
+    if (t?.kind !== "transit") throw new Error("fixture");
+    t.rent = [10, 20];
+    map.tiles[1] = { kind: "tax", name: "Tax", amount: 10 };
+    const messages = validateMapSemantics(map).map((e) => e.message);
+    expect(messages.some((m) => m.includes("group must have 2–4"))).toBe(true);
+    expect(messages.some((m) => m.includes("one rent per transit"))).toBe(true);
+  });
+});
+
+describe("map JSON schema", () => {
+  it("the committed map.schema.json is up to date (run pnpm --filter @game/engine gen:map-schema)", async () => {
+    const { mapJsonSchema } = await import("../maps/json-schema");
+    const committed = await import("../maps/map.schema.json");
+    expect(JSON.parse(JSON.stringify(mapJsonSchema()))).toEqual(
+      JSON.parse(JSON.stringify(committed.default)),
+    );
+  });
+});

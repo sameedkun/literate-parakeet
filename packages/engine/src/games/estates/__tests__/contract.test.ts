@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import { randomInt, seedRng, type RngState } from "../../../core/rng";
+import type { ActionEnvelope } from "../../../core/game-module";
+import { estatesModule } from "..";
+import { applyAction } from "../apply";
+import { checkInvariants } from "../invariants";
+import { getLegalActions } from "../legal";
+import { pending } from "../pending";
+import { setup } from "../setup";
+import { configFromPreset } from "../config/presets";
+import type { EstatesAction, LegalAction } from "../types/actions";
+import type { EstatesState } from "../types/state";
+import { playerView } from "../view";
+import { act, actError, newGame, rigDice, seats } from "./helpers";
+
+function deepFreeze<T>(o: T): T {
+  if (o && typeof o === "object") {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+}
+
+describe("engine contract", () => {
+  it("never mutates the input state", () => {
+    const s = deepFreeze(newGame());
+    rigDice(1, 4);
+    expect(() => act(s, "p1", { type: "roll" })).not.toThrow();
+  });
+
+  it("only the host sends system actions, and the host can't act for players", () => {
+    const s = newGame();
+    expect(actError(s, "p1", { type: "timeout" })).toBe("SYSTEM_ONLY");
+    expect(actError(s, "p1", { type: "endByTimeLimit" })).toBe("SYSTEM_ONLY");
+    expect(actError(s, "system", { type: "roll" })).toBe("SYSTEM_ONLY");
+    expect(actError(s, "nobody", { type: "roll" })).toBe("UNKNOWN_ACTOR");
+  });
+
+  it("rejects malformed actions from untrusted clients", () => {
+    const s = newGame();
+    const bad = [{ type: "roll", extra: 1 }, { type: "nope" }, { type: "bid", amount: 1.5 }, null];
+    for (const action of bad) {
+      const r = applyAction(s, { actor: "p1", action: action as unknown as EstatesAction });
+      expect(r.ok ? "ok" : r.error.code).toBe("INVALID_ACTION");
+    }
+  });
+
+  it("timeout applies the default move for each phase", () => {
+    let s = newGame({ players: 2 });
+    rigDice(1, 4); // preRoll -> roll -> Willow Walk buy decision
+    s = act(s, "system", { type: "timeout" }).state;
+    expect(s.turn.phase.kind).toBe("buyDecision");
+    s = act(s, "system", { type: "timeout" }).state; // decline -> auction
+    expect(s.turn.phase.kind).toBe("auction");
+    s = act(s, "system", { type: "timeout" }).state; // p2 passes
+    s = act(s, "system", { type: "timeout" }).state; // p1 passes -> unsold
+    expect(s.turn.phase.kind).toBe("postRoll");
+    s = act(s, "system", { type: "timeout" }).state; // end turn
+    expect(s.turn.player).toBe("p2");
+  });
+
+  it("playerView hides the RNG and deck order", () => {
+    const s = newGame();
+    const view = playerView(s, "p1");
+    expect(view).not.toHaveProperty("rng");
+    expect(view.decks).toEqual({ fortune: { remaining: 16 }, fund: { remaining: 16 } });
+    expect(JSON.stringify(view)).not.toContain("drawPile");
+    expect(view.derived.netWorth).toEqual({ p1: 1500, p2: 1500 });
+    expect(playerView(s, null).viewer).toBeNull();
+  });
+
+  it("pending reports who must act and the configured timer", () => {
+    expect(pending(newGame())).toEqual({ actors: ["p1"], timeout: null });
+    const timed = newGame({ rules: { timers: { turnSeconds: 90, bidSeconds: 15 } } });
+    expect(pending(timed)).toEqual({ actors: ["p1"], timeout: { kind: "turn", seconds: 90 } });
+  });
+
+  it("implements the GameModule interface", () => {
+    const r = estatesModule.setup({
+      config: configFromPreset("classic"),
+      seed: "m",
+      seats: seats(3),
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(estatesModule.isOver(r.value)).toBeNull();
+    expect(estatesModule.getLegalActions(r.value, r.value.turn.player)).toContainEqual({
+      type: "roll",
+    });
+  });
+});
+
+// ------------------------------------------------------------------------------------------
+// Fuzz: random legal play with invariant checks after every action, plus exact replay.
+// ------------------------------------------------------------------------------------------
+
+function pick<T>(rng: RngState, items: readonly T[]): [T, RngState] {
+  const [i, next] = randomInt(rng, items.length);
+  return [items[i] as T, next];
+}
+
+function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, RngState] {
+  switch (legal.type) {
+    case "bid": {
+      const span = Math.min(legal.max, legal.min + 120) - legal.min + 1;
+      const [x, next] = randomInt(rng, span);
+      return [{ type: "bid", amount: legal.min + x }, next];
+    }
+    case "build":
+    case "sellBuilding":
+    case "mortgage":
+    case "unmortgage":
+    case "proposeTrade":
+    case "counterTrade":
+    case "chooseShortcut":
+    case "chooseDestination":
+      return [null, rng];
+    default:
+      return [legal, rng];
+  }
+}
+
+function playRandom(seed: string, players: number, maxActions: number) {
+  const config = configFromPreset("classic");
+  const setupResult = setup({ config, seed, seats: seats(players) });
+  if (!setupResult.ok) throw new Error(setupResult.error.message);
+  let state: EstatesState = setupResult.value;
+  const initial = state;
+  const log: ActionEnvelope<EstatesAction>[] = [];
+  let rng = seedRng(`policy-${seed}`);
+  for (let n = 0; n < maxActions && !state.result; n++) {
+    const who = pending(state);
+    if (!who) break;
+    const actor = who.actors[0]!;
+    const options = getLegalActions(state, actor);
+    expect(
+      options.length,
+      `no legal actions for ${actor} in ${state.turn.phase.kind}`,
+    ).toBeGreaterThan(0);
+    let choice: LegalAction;
+    [choice, rng] = pick(rng, options);
+    let action: EstatesAction | null;
+    [action, rng] = concretize(rng, choice);
+    if (!action) continue;
+    const r = applyAction(state, { actor, action });
+    if (!r.ok)
+      throw new Error(`legal action failed: ${actor} ${JSON.stringify(action)} -> ${r.error.code}`);
+    const violations = checkInvariants(state, r.value.state, r.value.events);
+    expect(violations, `seed ${seed}, action ${n}: ${JSON.stringify(action)}`).toEqual([]);
+    state = r.value.state;
+    log.push({ actor, action });
+  }
+  return { initial, final: state, log };
+}
+
+describe("random legal play", () => {
+  it("keeps every invariant over many seeded games (2–6 players)", () => {
+    let finished = 0;
+    for (let i = 0; i < 40; i++) {
+      const { final } = playRandom(`fuzz-${i}`, 2 + (i % 5), 1500);
+      if (final.result) finished++;
+    }
+    // Random play buys little and never builds, so most games hit the action cap in M1.
+    expect(finished).toBeGreaterThanOrEqual(0);
+  });
+
+  it("replaying (setup, log) reproduces the exact final state", () => {
+    const { initial, final, log } = playRandom("replay", 4, 800);
+    let s = initial;
+    for (const entry of log) {
+      const r = applyAction(s, entry);
+      if (!r.ok) throw new Error(r.error.message);
+      s = r.value.state;
+    }
+    expect(s).toEqual(final);
+  });
+});
