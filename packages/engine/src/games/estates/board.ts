@@ -5,6 +5,9 @@ import type { PlayerId } from "../../core/game-module";
 import type { BuyableTile, ColorGroup, MapDefinition, TileDef } from "./maps/schema";
 import type { EstatesState } from "./types/state";
 
+/** The public parts of the state these queries need; both the state and a player view fit. */
+export type BoardState = Pick<EstatesState, "config" | "properties" | "players">;
+
 export function isBuyableTile(t: TileDef | undefined): t is BuyableTile {
   return t?.kind === "property" || t?.kind === "transit" || t?.kind === "utility";
 }
@@ -47,12 +50,12 @@ export function buildingCostOnTile(map: MapDefinition, tileIndex: number, level:
   return level === 5 ? 4 * g.houseCost + hotelCost(g) : level * g.houseCost;
 }
 
-export function ownsWholeGroup(s: EstatesState, owner: PlayerId, groupId: string): boolean {
+export function ownsWholeGroup(s: BoardState, owner: PlayerId, groupId: string): boolean {
   return groupTileIndices(s.config.map, groupId).every((i) => s.properties[i]?.owner === owner);
 }
 
 export function countOwnedOfKind(
-  s: EstatesState,
+  s: BoardState,
   owner: PlayerId,
   kind: "transit" | "utility",
 ): number {
@@ -73,7 +76,7 @@ export interface RentOptions {
 }
 
 /** Rent owed for landing on a tile, ignoring who lands (0 if unowned or mortgaged). */
-export function rentFor(s: EstatesState, tileIndex: number, opts: RentOptions): number {
+export function rentFor(s: BoardState, tileIndex: number, opts: RentOptions): number {
   const t = s.config.map.tiles[tileIndex];
   const ps = s.properties[tileIndex];
   if (!isBuyableTile(t) || !ps || ps.owner === null || ps.mortgaged) return 0;
@@ -111,7 +114,7 @@ export function rentFor(s: EstatesState, tileIndex: number, opts: RentOptions): 
  * Net worth: cash + property value (price, minus the mortgage value if mortgaged) + building
  * cost. Used for turn/time-limit winners.
  */
-export function netWorth(s: EstatesState, playerId: PlayerId): number {
+export function netWorth(s: BoardState, playerId: PlayerId): number {
   const p = s.players.find((x) => x.id === playerId);
   if (!p || p.status === "bankrupt") return 0;
   let total = p.cash;
