@@ -140,16 +140,25 @@ test("on a laptop screen the in-game chat and log fit on screen", async ({ brows
     }
     await page.getByRole("button", { name: "Start game" }).click();
     await expect(page.locator(".board")).toBeVisible();
-    const inView = async (selector: string) =>
+    // The box's top and bottom, and the window height, so a failure says by how much.
+    const where = (selector: string) =>
       page.locator(selector).evaluate((e) => {
         const r = e.getBoundingClientRect();
-        return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), window: innerHeight };
       });
-    expect(await inView(".rail-side .log-scroll")).toBe(true);
+    const inView = (selector: string) =>
+      expect(async () => {
+        const box = await where(selector);
+        expect(
+          box.bottom > box.top && box.top >= 0 && box.bottom <= box.window,
+          `${selector} at ${width}×${height}: ${JSON.stringify(box)}`,
+        ).toBe(true);
+      }).toPass({ timeout: 10_000 });
+    await inView(".rail-side .log-scroll");
     await page.getByRole("tab", { name: /Chat/ }).click();
     const message = page.getByRole("textbox", { name: "Message" });
     await expect(message).toBeVisible();
-    expect(await inView(".rail-side .side-chat")).toBe(true);
+    await inView(".rail-side .side-chat");
     await message.fill(`hello at ${width}×${height}`);
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.locator(".side-chat .chat-list")).toContainText(
