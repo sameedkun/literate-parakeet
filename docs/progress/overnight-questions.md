@@ -1,6 +1,12 @@
-# Overnight questions decided for you (2026-12-15)
+# Overnight questions (decided for the owner)
 
-Each entry: the question, what was decided, and how to change it.
+## Deploy checklist
+
+- **Cloudflare proxy on first deploy?** Decided: DNS only (grey cloud) first so Let's Encrypt works,
+  proxied + Full (strict) optional afterwards.
+- **Auto Deploy on push?** Decided: documented as optional and off for the first deploy.
+- **Backups:** documented a manual tar of the `game-data` volume, plus Dokploy Volume Backups as optional
+  (needs an S3 destination).
 
 ## Server protection limits
 
@@ -12,6 +18,7 @@ Each entry: the question, what was decided, and how to change it.
 2. **Matchmaking rate limit: a new knob or the existing one?** Decided: reuse `JOINS_PER_MINUTE`
    (30) and apply it to every matchmaking HTTP request, failed ones included, instead of only
    joins that reach a room. One setting, and it now also slows down invite-key guessing.
-3. **Cloudflare proxy (orange cloud):** if you turn it on, set `TRUSTED_PROXY_HOPS=3` (Cloudflare +
-   Traefik + nginx); otherwise leave the default 2. With the wrong value, friends behind one
+3. **Cloudflare proxy:** with a grey-cloud (DNS only) record, as the deploy checklist starts, keep
+   `TRUSTED_PROXY_HOPS=2`. If you later turn the orange cloud on, set `TRUSTED_PROXY_HOPS=3` (Cloudflare +
+   Traefik + nginx). With the wrong value, friends behind one
    address share limits (too low) or a forger can pick their address (too high).
