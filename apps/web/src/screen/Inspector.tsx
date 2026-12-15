@@ -1,6 +1,6 @@
 import { estates } from "@game/engine";
 import { deckName, money } from "../game/format";
-import { playerColor } from "./colors";
+import { playerColor } from "./theme";
 import "./inspector.css";
 
 /** Everything about one tile: what it costs, what it earns, who owns it. */

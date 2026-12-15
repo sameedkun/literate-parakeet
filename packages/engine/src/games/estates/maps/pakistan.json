@@ -45,14 +45,14 @@
       "houseCost": 135
     },
     {
-      "id": "potohar",
-      "name": "Potohar",
+      "id": "lahore-potohar",
+      "name": "Lahore & Potohar",
       "color": "#3a9a5b",
       "houseCost": 180
     },
     {
-      "id": "big-three",
-      "name": "The Big Three",
+      "id": "capitals",
+      "name": "The Capitals",
       "color": "#3557b7",
       "houseCost": 225
     }
@@ -79,8 +79,8 @@
     },
     {
       "kind": "card",
-      "name": "Qismat",
-      "deck": "qismat"
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
     },
     {
       "kind": "property",
@@ -98,9 +98,15 @@
       ]
     },
     {
+      "kind": "tax",
+      "name": "Income Tax",
+      "amount": 160
+    },
+    {
       "kind": "transit",
       "id": "karachi-cantt",
       "name": "Karachi Cantonment Station",
+      "shortName": "Karachi Cantt",
       "price": 180,
       "rent": [
         20,
@@ -125,6 +131,11 @@
       ]
     },
     {
+      "kind": "card",
+      "name": "Qismat",
+      "deck": "qismat"
+    },
+    {
       "kind": "property",
       "id": "gwadar",
       "name": "Gwadar",
@@ -140,11 +151,6 @@
       ]
     },
     {
-      "kind": "tax",
-      "name": "Income Tax",
-      "amount": 160
-    },
-    {
       "kind": "property",
       "id": "quetta",
       "name": "Quetta",
@@ -158,11 +164,6 @@
         385,
         540
       ]
-    },
-    {
-      "kind": "card",
-      "name": "Baitul Maal",
-      "deck": "baitul-maal"
     },
     {
       "kind": "jail",
@@ -184,6 +185,17 @@
       ]
     },
     {
+      "kind": "utility",
+      "id": "tarbela",
+      "name": "Tarbela Hydropower",
+      "shortName": "Tarbela",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
+    },
+    {
       "kind": "property",
       "id": "sukkur",
       "name": "Sukkur",
@@ -196,16 +208,6 @@
         275,
         455,
         630
-      ]
-    },
-    {
-      "kind": "utility",
-      "id": "tarbela",
-      "name": "Tarbela Hydropower",
-      "price": 130,
-      "diceMultiplier": [
-        5,
-        12
       ]
     },
     {
@@ -224,9 +226,16 @@
       ]
     },
     {
-      "kind": "card",
-      "name": "Qismat",
-      "deck": "qismat"
+      "kind": "transit",
+      "id": "lahore-junction",
+      "name": "Lahore Junction",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
     },
     {
       "kind": "property",
@@ -244,6 +253,11 @@
       ]
     },
     {
+      "kind": "card",
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
+    },
+    {
       "kind": "property",
       "id": "abbottabad",
       "name": "Abbottabad",
@@ -256,18 +270,6 @@
         380,
         605,
         825
-      ]
-    },
-    {
-      "kind": "transit",
-      "id": "lahore-junction",
-      "name": "Lahore Junction",
-      "price": 180,
-      "rent": [
-        20,
-        45,
-        90,
-        180
       ]
     },
     {
@@ -293,6 +295,7 @@
       "kind": "property",
       "id": "dera-ghazi-khan",
       "name": "Dera Ghazi Khan",
+      "shortName": "D.G. Khan",
       "group": "south-punjab",
       "price": 165,
       "rent": [
@@ -306,8 +309,8 @@
     },
     {
       "kind": "card",
-      "name": "Baitul Maal",
-      "deck": "baitul-maal"
+      "name": "Qismat",
+      "deck": "qismat"
     },
     {
       "kind": "property",
@@ -343,6 +346,7 @@
       "kind": "transit",
       "id": "rawalpindi-station",
       "name": "Rawalpindi Station",
+      "shortName": "Pindi Station",
       "price": 180,
       "rent": [
         20,
@@ -367,16 +371,6 @@
       ]
     },
     {
-      "kind": "utility",
-      "id": "indus-waterworks",
-      "name": "Indus Waterworks",
-      "price": 130,
-      "diceMultiplier": [
-        5,
-        12
-      ]
-    },
-    {
       "kind": "property",
       "id": "gujranwala",
       "name": "Gujranwala",
@@ -389,6 +383,17 @@
         705,
         1010,
         1330
+      ]
+    },
+    {
+      "kind": "utility",
+      "id": "indus-waterworks",
+      "name": "Indus Waterworks",
+      "shortName": "Indus Water",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
       ]
     },
     {
@@ -414,7 +419,7 @@
       "kind": "property",
       "id": "murree",
       "name": "Murree",
-      "group": "potohar",
+      "group": "lahore-potohar",
       "price": 290,
       "rent": [
         20,
@@ -429,7 +434,28 @@
       "kind": "property",
       "id": "rawalpindi",
       "name": "Rawalpindi",
-      "group": "potohar",
+      "shortName": "Pindi",
+      "group": "lahore-potohar",
+      "price": 305,
+      "rent": [
+        21,
+        130,
+        380,
+        950,
+        1280,
+        1625
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Baitul Maal",
+      "deck": "baitul-maal"
+    },
+    {
+      "kind": "property",
+      "id": "lahore",
+      "name": "Lahore",
+      "group": "lahore-potohar",
       "price": 335,
       "rent": [
         23,
@@ -441,14 +467,10 @@
       ]
     },
     {
-      "kind": "card",
-      "name": "Baitul Maal",
-      "deck": "baitul-maal"
-    },
-    {
       "kind": "transit",
       "id": "allama-iqbal-airport",
       "name": "Allama Iqbal Airport",
+      "shortName": "Iqbal Airport",
       "price": 180,
       "rent": [
         20,
@@ -458,10 +480,15 @@
       ]
     },
     {
+      "kind": "card",
+      "name": "Qismat",
+      "deck": "qismat"
+    },
+    {
       "kind": "property",
       "id": "islamabad",
       "name": "Islamabad",
-      "group": "big-three",
+      "group": "capitals",
       "price": 360,
       "rent": [
         25,
@@ -475,41 +502,22 @@
     {
       "kind": "tax",
       "name": "Motorway Toll",
+      "shortName": "Toll",
       "amount": 80
-    },
-    {
-      "kind": "property",
-      "id": "lahore",
-      "name": "Lahore",
-      "group": "big-three",
-      "price": 380,
-      "rent": [
-        27,
-        165,
-        500,
-        1230,
-        1545,
-        1895
-      ]
-    },
-    {
-      "kind": "card",
-      "name": "Qismat",
-      "deck": "qismat"
     },
     {
       "kind": "property",
       "id": "karachi",
       "name": "Karachi",
-      "group": "big-three",
-      "price": 420,
+      "group": "capitals",
+      "price": 415,
       "rent": [
         29,
-        190,
-        565,
-        1385,
-        1680,
-        2015
+        185,
+        560,
+        1365,
+        1665,
+        2000
       ]
     }
   ],
@@ -541,7 +549,7 @@
           "text": "Basant weekend. Advance to Lahore.",
           "effect": {
             "kind": "moveTo",
-            "tile": 37,
+            "tile": 34,
             "collectGo": true
           }
         },
@@ -550,7 +558,7 @@
           "text": "Catch the Green Line at Lahore Junction.",
           "effect": {
             "kind": "moveTo",
-            "tile": 18,
+            "tile": 15,
             "collectGo": true
           }
         },

@@ -4,7 +4,9 @@ import { stepsFor } from "../animation";
 import { describeAction, describeEvent } from "../describe";
 import { applyEvent, cloneForDisplay } from "../display";
 import { stackTokens } from "../stacking";
-import { GameStore, setupFor, type GameParams } from "../store";
+import { fitGroup, wrap } from "../fit";
+import { playerStatus } from "../status";
+import { GameStore, setupFor, stageCaption, type GameParams } from "../store";
 
 const params = (over: Partial<GameParams> = {}): GameParams => ({
   seed: "ui-test",
@@ -148,10 +150,126 @@ describe("game store", () => {
     expect(snap.error).toBeNull();
     expect(snap.committed.result).not.toBeNull();
     expect(snap.display).toBe(snap.committed);
-    expect(snap.log[0]?.kind).toBe("result");
+    expect(snap.turns[0]?.lines.at(-1)?.kind).toBe("result");
     // The action log replays to the same final state.
     const replayed = estates.replay(snap.setup, [...store.actionLog]);
     expect(replayed.failure).toBeNull();
     expect(replayed.final).toEqual(snap.committed);
+  });
+});
+
+describe("stage reset", () => {
+  it("a new turn shows only the new turn: no dice, no previous action, no card, and '<name> to roll'", () => {
+    const store = new GameStore(params({ players: 4, seed: "stage-reset" }), { speed: "instant" });
+    let checked = 0;
+    for (let i = 0; i < 400 && checked < 25; i++) {
+      const before = store.getSnapshot();
+      store.runSync(1);
+      const after = store.getSnapshot();
+      if (after.committed.result) break;
+      if (after.turns[0]?.id === before.turns[0]?.id) continue; // still the same turn
+      // The action ended one turn and started the next.
+      expect(after.dice).toBeNull();
+      expect(after.decision).toBeNull();
+      expect(after.card).toBeNull();
+      expect(after.turns[0]?.lines).toEqual([]);
+      const who = after.display.players.find((p) => p.id === after.display.turn.player);
+      expect(stageCaption(after)).toBe(
+        who?.jail ? `${who.name} is in jail` : `${who?.name} to roll`,
+      );
+      checked++;
+    }
+    expect(checked).toBe(25);
+  });
+
+  it("the log is grouped by turn: newest turn first, lines in order within a turn", () => {
+    const store = new GameStore(params({ players: 3, seed: "log-blocks" }), { speed: "instant" });
+    store.runSync(120);
+    const { turns } = store.getSnapshot();
+    expect(turns.length).toBeGreaterThan(3);
+    // Turn ids increase as turns start, so newest-first means strictly decreasing ids.
+    for (let i = 1; i < turns.length; i++)
+      expect(turns[i - 1]?.id).toBeGreaterThan(turns[i]?.id ?? Infinity);
+    for (const t of turns) {
+      const ids = t.lines.map((l) => l.id);
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+      expect(t.lines.every((l) => l.kind !== "turn")).toBe(true);
+    }
+  });
+});
+
+describe("status labels", () => {
+  it("says what the player the game waits on is doing, by phase", () => {
+    const store = new GameStore(params({ players: 4, seed: "status" }), { speed: "instant" });
+    const seen = new Set<string>();
+    for (let i = 0; i < 3000 && !store.getSnapshot().committed.result; i++) {
+      const s = store.getSnapshot().committed;
+      const actor = estates.pending(s)?.actors[0];
+      if (actor) {
+        const label = playerStatus(s, actor, true);
+        const p = s.players.find((x) => x.id === actor);
+        const expected = {
+          preRoll: p?.jail ? "In jail" : "To roll",
+          buyDecision: "Buying?",
+          auction: "Bidding",
+          debt: "Paying debt",
+        }[s.turn.phase.kind as "preRoll"];
+        if (expected) {
+          expect(label).toBe(expected);
+          seen.add(expected);
+        }
+      }
+      for (const p of s.players) {
+        if (p.status === "bankrupt") expect(playerStatus(s, p.id, false)).toBe("Bankrupt");
+        else if (p.jail && p.id !== actor) expect(playerStatus(s, p.id, false)).toBe("In jail");
+      }
+      store.runSync(1);
+    }
+    expect(seen).toContain("To roll");
+    expect(seen).toContain("Buying?");
+  });
+});
+
+describe("tile name fitting", () => {
+  // A fake font: every character is 0.6 em wide.
+  const measure = (text: string, size: number) => text.length * size * 0.6;
+  const opts = { min: 11, max: 15, lineHeight: 1.1, maxLines: 2 };
+
+  it("breaks lines only between words, never inside one", () => {
+    expect(wrap("Observatory Hill", 100, 12, measure)).toEqual(["Observatory", "Hill"]);
+    expect(wrap("Observatory", 60, 12, measure)).toBeNull();
+  });
+
+  const item = (name: string, shortName: string | undefined, width: number) => ({
+    name,
+    shortName,
+    box: { width, height: 40 },
+    measure,
+  });
+
+  it("gives a whole row one size: the largest at which every tile fits", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 100), item("Observatory Hill", undefined, 85)],
+      opts,
+    );
+    // "Observatory" needs 12.5 px to fit 85 px, so the whole row uses 12.5.
+    expect(row).toEqual({ size: 12.5, short: [false, false], overflow: [false, false] });
+  });
+
+  it("uses short names where needed, at the row's size", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 75), item("Karachi Cantonment Station", "Karachi Cantt", 75)],
+      opts,
+    );
+    expect(row.short).toEqual([false, true]);
+    expect(row.overflow).toEqual([false, false]);
+  });
+
+  it("never leaves a name out: if nothing fits, the short name at the minimum, marked", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 75), item("Cantonment Station", "Cantt", 20)],
+      opts,
+    );
+    expect(row).toEqual({ size: 11, short: [false, true], overflow: [false, true] });
   });
 });

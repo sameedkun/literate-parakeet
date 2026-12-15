@@ -30,35 +30,73 @@ export function rentCurve(price: number): [number, number, number, number, numbe
   return levels as [number, number, number, number, number, number];
 }
 
+interface Named {
+  id: string;
+  name: string;
+  /** Shown on the board when the full name doesn't fit the tile. */
+  shortName?: string;
+}
+
 interface GroupSpec {
   id: string;
   name: string;
   color: string;
-  lots: { id: string; name: string }[];
+  lots: Named[];
 }
 
 const TRANSIT = { price: 180, rent: [20, 45, 90, 180] };
 const UTILITY = { price: 130, diceMultiplier: [5, 12] };
 
-/** Board skeleton: "g<n>" = next lot of group n, other entries are literal tiles. */
-type Slot = `g${number}` | "T" | "U" | TileDef;
+/**
+ * The traditional sequence of tile types (decision 0002, revision 2026-12-15): "g<n>" = next lot
+ * of group n (cheapest group first, sizes 2-3-3-3-3-3-3-2), T = station, U = utility, A/B = the
+ * two card decks, TAX1 = the larger tax, TAX2 = the smaller.
+ */
+const LAYOUT = [
+  "GO", "g0", "B", "g0", "TAX1", "T", "g1", "A", "g1", "g1",
+  "JAIL", "g2", "U", "g2", "g2", "T", "g3", "B", "g3", "g3",
+  "PARKING", "g4", "A", "g4", "g4", "T", "g5", "g5", "U", "g5",
+  "GOTOJAIL", "g6", "g6", "B", "g6", "T", "A", "g7", "TAX2", "g7",
+] as const; // prettier-ignore
+
+type Slot = (typeof LAYOUT)[number];
+
+/** The name, and the short name when there is one. */
+const withShort = (d: { name: string; shortName?: string }) =>
+  d.shortName ? { name: d.name, shortName: d.shortName } : { name: d.name };
 
 function buildMap(opts: {
   id: string;
   name: string;
   currency: MapDefinition["currency"];
   groups: GroupSpec[];
-  transit: { id: string; name: string }[];
-  utilities: { id: string; name: string }[];
-  layout: Slot[];
-  decks: DeckDef[];
+  transit: Named[];
+  utilities: Named[];
+  corners: { go: string; jail: string; parking: string; goToJail: string };
+  deckA: { id: string; name: string; shortName?: string };
+  deckB: { id: string; name: string; shortName?: string };
+  tax1: { name: string; shortName?: string; amount: number };
+  tax2: { name: string; shortName?: string; amount: number };
+  /** Decks, given a lookup from tile id to its index (so card destinations follow the layout). */
+  decks: (at: (tileId: string) => number) => DeckDef[];
 }): MapDefinition & { $schema: string } {
   const groupPos = opts.groups.map(() => 0);
   let transitIdx = 0;
   let utilityIdx = 0;
-  // Groups are priced by rank; a 3-lot top group gets the last base price.
-  const tiles: TileDef[] = opts.layout.map((slot) => {
-    if (typeof slot !== "string") return slot;
+  const fixed: Partial<Record<Slot, TileDef>> = {
+    GO: { kind: "go", name: opts.corners.go },
+    JAIL: { kind: "jail", name: opts.corners.jail },
+    PARKING: { kind: "freeParking", name: opts.corners.parking },
+    GOTOJAIL: { kind: "goToJail", name: opts.corners.goToJail },
+    A: { kind: "card", ...withShort(opts.deckA), deck: opts.deckA.id },
+    B: { kind: "card", ...withShort(opts.deckB), deck: opts.deckB.id },
+    TAX1: { kind: "tax", ...opts.tax1 },
+    TAX2: { kind: "tax", ...opts.tax2 },
+  };
+  // Groups are priced by rank.
+  const tiles: TileDef[] = LAYOUT.map((slot: Slot) => {
+    const literal = fixed[slot];
+    if (literal) return literal;
     if (slot === "T") {
       const t = opts.transit[transitIdx++];
       if (!t) throw new Error("not enough transit names");
@@ -94,7 +132,11 @@ function buildMap(opts: {
       houseCost: houseCostFor(GROUP_BASE[i] ?? 0),
     })),
     tiles,
-    decks: opts.decks,
+    decks: opts.decks((tileId) => {
+      const i = tiles.findIndex((t) => "id" in t && t.id === tileId);
+      if (i < 0) throw new Error(`card destination ${tileId} is not on ${opts.id}`);
+      return i;
+    }),
   };
 }
 
@@ -153,7 +195,7 @@ const classic = buildMap({
       lots: [
         { id: "scholars-lane", name: "Scholars Lane" },
         { id: "library-square", name: "Library Square" },
-        { id: "observatory-hill", name: "Observatory Hill" },
+        { id: "observatory-hill", name: "Observatory Hill", shortName: "Obs. Hill" },
       ],
     },
     {
@@ -170,7 +212,7 @@ const classic = buildMap({
       name: "Harbourfront",
       lots: [
         { id: "anchor-quay", name: "Anchor Quay" },
-        { id: "lighthouse-point", name: "Lighthouse Point" },
+        { id: "lighthouse-point", name: "Lighthouse Point", shortName: "Lighthouse" },
         { id: "marina-parade", name: "Marina Parade" },
       ],
     },
@@ -180,14 +222,14 @@ const classic = buildMap({
       lots: [
         { id: "orchard-avenue", name: "Orchard Avenue" },
         { id: "rose-terrace", name: "Rose Terrace" },
-        { id: "conservatory-drive", name: "Conservatory Drive" },
+        { id: "conservatory-drive", name: "Conservatory Drive", shortName: "Conserv. Drive" },
       ],
     },
     {
       id: "skyline",
       name: "Skyline",
       lots: [
-        { id: "summit-boulevard", name: "Summit Boulevard" },
+        { id: "summit-boulevard", name: "Summit Boulevard", shortName: "Summit Blvd" },
         { id: "crown-heights", name: "Crown Heights" },
       ],
     },
@@ -202,71 +244,34 @@ const classic = buildMap({
     { id: "power-works", name: "Power Works" },
     { id: "water-works", name: "Water Works" },
   ],
-  layout: [
-    { kind: "go", name: "Start" },
-    "g0",
-    { kind: "card", name: "Fortune", deck: "fortune" },
-    "g0",
-    "T",
-    "g1",
-    "g1",
-    { kind: "tax", name: "City Levy", amount: 160 },
-    "g1",
-    { kind: "card", name: "Community Fund", deck: "fund" },
-    { kind: "jail", name: "Jail" },
-    "g2",
-    "g2",
-    "U",
-    "g2",
-    { kind: "card", name: "Fortune", deck: "fortune" },
-    "g3",
-    "g3",
-    "T",
-    "g3",
-    { kind: "freeParking", name: "Town Square" },
-    "g4",
-    { kind: "card", name: "Community Fund", deck: "fund" },
-    "g4",
-    "g4",
-    "T",
-    "g5",
-    "U",
-    "g5",
-    "g5",
-    { kind: "goToJail", name: "Go To Jail" },
-    "g6",
-    "g6",
-    { kind: "card", name: "Community Fund", deck: "fund" },
-    "g6",
-    { kind: "tax", name: "Luxury Levy", amount: 80 },
-    "T",
-    "g7",
-    { kind: "card", name: "Fortune", deck: "fortune" },
-    "g7",
-  ],
-  decks: [
+  corners: { go: "Start", jail: "Jail", parking: "Town Square", goToJail: "Go To Jail" },
+  deckA: { id: "fortune", name: "Fortune" },
+  deckB: { id: "fund", name: "Community Fund", shortName: "Fund" },
+  tax1: { name: "City Levy", amount: 160 },
+  tax2: { name: "Luxury Levy", amount: 80 },
+  decks: (at) => [
     {
       id: "fortune",
       name: "Fortune",
       cards: [
         card("to-lighthouse", "A sea breeze calls. Advance to Lighthouse Point.", {
           kind: "moveTo",
-          tile: 28,
+          tile: at("lighthouse-point"),
           collectGo: true,
         }),
         card("to-library", "Overdue books! Hurry to Library Square.", {
           kind: "moveTo",
-          tile: 17,
+          tile: at("library-square"),
           collectGo: true,
         }),
         card("to-summit", "Rooftop party invitation. Advance to Summit Boulevard.", {
           kind: "moveTo",
-          tile: 37,
+          tile: at("summit-boulevard"),
           collectGo: true,
         }),
         card("to-east-station", "Your train leaves soon. Go to East Station.", {
           kind: "moveTo",
-          tile: 18,
+          tile: at("east-station"),
           collectGo: true,
         }),
         card(
@@ -388,7 +393,7 @@ const pakistan = buildMap({
       id: "south-punjab",
       name: "South Punjab",
       lots: [
-        { id: "dera-ghazi-khan", name: "Dera Ghazi Khan" },
+        { id: "dera-ghazi-khan", name: "Dera Ghazi Khan", shortName: "D.G. Khan" },
         { id: "bahawalpur", name: "Bahawalpur" },
         { id: "multan", name: "Multan" },
       ],
@@ -403,98 +408,61 @@ const pakistan = buildMap({
       ],
     },
     {
-      id: "potohar",
-      name: "Potohar",
+      id: "lahore-potohar",
+      name: "Lahore & Potohar",
       lots: [
         { id: "murree", name: "Murree" },
-        { id: "rawalpindi", name: "Rawalpindi" },
+        { id: "rawalpindi", name: "Rawalpindi", shortName: "Pindi" },
+        { id: "lahore", name: "Lahore" },
       ],
     },
     {
-      id: "big-three",
-      name: "The Big Three",
+      id: "capitals",
+      name: "The Capitals",
       lots: [
         { id: "islamabad", name: "Islamabad" },
-        { id: "lahore", name: "Lahore" },
         { id: "karachi", name: "Karachi" },
       ],
     },
   ].map((g, i) => ({ ...g, color: COLORS[i] ?? "#888888" })),
   transit: [
-    { id: "karachi-cantt", name: "Karachi Cantonment Station" },
+    { id: "karachi-cantt", name: "Karachi Cantonment Station", shortName: "Karachi Cantt" },
     { id: "lahore-junction", name: "Lahore Junction" },
-    { id: "rawalpindi-station", name: "Rawalpindi Station" },
-    { id: "allama-iqbal-airport", name: "Allama Iqbal Airport" },
+    { id: "rawalpindi-station", name: "Rawalpindi Station", shortName: "Pindi Station" },
+    { id: "allama-iqbal-airport", name: "Allama Iqbal Airport", shortName: "Iqbal Airport" },
   ],
   utilities: [
-    { id: "tarbela", name: "Tarbela Hydropower" },
-    { id: "indus-waterworks", name: "Indus Waterworks" },
+    { id: "tarbela", name: "Tarbela Hydropower", shortName: "Tarbela" },
+    { id: "indus-waterworks", name: "Indus Waterworks", shortName: "Indus Water" },
   ],
-  layout: [
-    { kind: "go", name: "Start" },
-    "g0",
-    { kind: "card", name: "Qismat", deck: "qismat" },
-    "g0",
-    "T",
-    "g1",
-    "g1",
-    { kind: "tax", name: "Income Tax", amount: 160 },
-    "g1",
-    { kind: "card", name: "Baitul Maal", deck: "baitul-maal" },
-    { kind: "jail", name: "Jail" },
-    "g2",
-    "g2",
-    "U",
-    "g2",
-    { kind: "card", name: "Qismat", deck: "qismat" },
-    "g3",
-    "g3",
-    "T",
-    "g3",
-    { kind: "freeParking", name: "Chai Dhaba" },
-    "g4",
-    { kind: "card", name: "Baitul Maal", deck: "baitul-maal" },
-    "g4",
-    "g4",
-    "T",
-    "g5",
-    "U",
-    "g5",
-    "g5",
-    { kind: "goToJail", name: "Go To Jail" },
-    "g6",
-    "g6",
-    { kind: "card", name: "Baitul Maal", deck: "baitul-maal" },
-    "T",
-    "g7",
-    { kind: "tax", name: "Motorway Toll", amount: 80 },
-    "g7",
-    { kind: "card", name: "Qismat", deck: "qismat" },
-    "g7",
-  ],
-  decks: [
+  corners: { go: "Start", jail: "Jail", parking: "Chai Dhaba", goToJail: "Go To Jail" },
+  deckA: { id: "qismat", name: "Qismat" },
+  deckB: { id: "baitul-maal", name: "Baitul Maal" },
+  tax1: { name: "Income Tax", amount: 160 },
+  tax2: { name: "Motorway Toll", shortName: "Toll", amount: 80 },
+  decks: (at) => [
     {
       id: "qismat",
       name: "Qismat",
       cards: [
         card("to-multan", "Mango season! Advance to Multan.", {
           kind: "moveTo",
-          tile: 24,
+          tile: at("multan"),
           collectGo: true,
         }),
         card("to-peshawar", "Craving chapli kebab. Advance to Peshawar.", {
           kind: "moveTo",
-          tile: 19,
+          tile: at("peshawar"),
           collectGo: true,
         }),
         card("to-lahore", "Basant weekend. Advance to Lahore.", {
           kind: "moveTo",
-          tile: 37,
+          tile: at("lahore"),
           collectGo: true,
         }),
         card("to-lahore-junction", "Catch the Green Line at Lahore Junction.", {
           kind: "moveTo",
-          tile: 18,
+          tile: at("lahore-junction"),
           collectGo: true,
         }),
         card(

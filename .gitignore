@@ -25,3 +25,6 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 sim-report.json
+
+# Layout check screenshots (pnpm --filter @game/web check:layout)
+apps/web/layout-shots/

@@ -30,6 +30,19 @@ private networks.
 board and the rules, then **New game**. Pause, skip animations and change the speed with the
 controls. Click (or tap) a tile for its details. URL parameters: `?seed=&players=2-8&map=classic|pakistan&preset=classic|quick`.
 
+### Jumping to a position (development builds only)
+
+Add `&at=N` to play the first N bot actions at once and pause there, for example
+`/?seed=look-classic-0&players=6&map=classic&at=186` (a buy decision).
+
+### Layout check
+
+`pnpm --filter @game/web check:layout [outDir]` opens the game screen at 1920, 1366, 1024, 900, 768
+and 375 px wide on both maps (a turn start, a buy decision, a crowded tile), fails if a tile name
+overflows, breaks inside a word, is under 10.5 px or is hidden on a board of tablet size or larger,
+and saves screenshots (default `apps/web/layout-shots`). It starts its own dev server and uses the
+installed Edge (Chrome in CI, where it runs on every PR).
+
 ### Debug viewer (development builds only)
 
 At `/debug` while running `pnpm dev` (production builds leave it out). It plays a seeded

@@ -37,7 +37,7 @@ describe("jail", () => {
       s = act(s, "p1", { type: "roll" }).state;
       expect(player(s, "p1")).toMatchObject({ position: 10, jail: { turnsServed: attempt } });
       s = act(s, "p1", { type: "endTurn" }).state;
-      rigDice(3, 4); // p2 takes a turn
+      rigDice(4, 6); // p2 takes a turn
       s = act(s, "p2", { type: "roll" }).state;
       if (s.turn.phase.kind === "buyDecision") s = act(s, "p2", { type: "decline" }).state;
       s = act(s, "p2", { type: "endTurn" }).state;

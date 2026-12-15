@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { act, actError, edit, newGame, placeAt, player, rigDice, transfers } from "./helpers";
+import {
+  act,
+  actError,
+  edit,
+  firstTileOfKind,
+  newGame,
+  placeAt,
+  player,
+  rigDice,
+  transfers,
+} from "./helpers";
 
 describe("turn flow", () => {
   it("rolls, moves and ends the turn", () => {
     let s = newGame();
-    rigDice(3, 4);
+    rigDice(1, 3);
     const r = act(s, "p1", { type: "roll" });
     s = r.state;
-    expect(player(s, "p1").position).toBe(7); // City Levy
+    expect(player(s, "p1").position).toBe(firstTileOfKind(s, "tax")); // City Levy
     expect(r.events.find((e) => e.type === "diceRolled")).toMatchObject({ doubles: false });
     expect(player(s, "p1").cash).toBe(1500 - 160);
     expect(s.turn.phase.kind).toBe("postRoll");
@@ -35,13 +45,13 @@ describe("turn flow", () => {
 
   it("doubles give another roll; the third double sends you to jail", () => {
     let s = newGame();
-    rigDice(2, 2);
-    s = act(s, "p1", { type: "roll" }).state; // -> 4 North Station (buy decision)
+    rigDice(3, 3);
+    s = act(s, "p1", { type: "roll" }).state; // -> 6 Willow Walk (buy decision)
     s = act(s, "p1", { type: "buy" }).state;
     expect(s.turn.rollAgain).toBe(true);
     expect(actError(s, "p1", { type: "endTurn" })).toBe("WRONG_PHASE");
     rigDice(1, 1);
-    s = act(s, "p1", { type: "roll" }).state; // -> 6 Ferry Road (buy decision)
+    s = act(s, "p1", { type: "roll" }).state; // -> 8 Ferry Road (buy decision)
     s = act(s, "p1", { type: "buy" }).state;
     expect(s.turn).toMatchObject({ rollAgain: true, phase: { kind: "postRoll" } });
     rigDice(5, 5);
@@ -65,11 +75,11 @@ describe("turn flow", () => {
     s = edit(s, (st) => {
       st.players[1]!.cash = 2000;
     });
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     s = act(s, "p1", { type: "roll" }).state;
     s = act(s, "p1", { type: "endTurn" }).state;
     expect(s.round).toBe(1);
-    rigDice(3, 4);
+    rigDice(4, 6);
     s = act(s, "p2", { type: "roll" }).state;
     const r = act(s, "p2", { type: "endTurn" });
     expect(r.state.result).toEqual({ reason: "turnLimit", winners: ["p2"], ranking: ["p2", "p1"] });

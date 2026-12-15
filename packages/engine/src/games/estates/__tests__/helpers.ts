@@ -103,6 +103,40 @@ export function placeAt(state: EstatesState, id: string, position: number): Esta
   });
 }
 
+/**
+ * Puts `id` d1+d2 tiles before `target` and rolls those dice, so the roll lands exactly on
+ * `target` without passing Start (throws if that isn't possible).
+ */
+export function rollOnto(
+  state: EstatesState,
+  id: string,
+  target: number,
+  d1: number,
+  d2: number,
+): Step {
+  const from = target - d1 - d2;
+  if (from < 0)
+    throw new Error(`Can't reach tile ${target} with ${d1}+${d2} without passing Start`);
+  rigDice(d1, d2);
+  return act(placeAt(state, id, from), id, { type: "roll" });
+}
+
+/** Index of the first tile of a kind (for tiles without an id, e.g. tax or card tiles). */
+export function firstTileOfKind(state: EstatesState, kind: string): number {
+  const i = state.config.map.tiles.findIndex((t) => t.kind === kind);
+  if (i === -1) throw new Error(`No ${kind} tile`);
+  return i;
+}
+
+/** Indices of the card tiles that draw from `deck`, in board order. */
+export function cardTiles(state: EstatesState, deck: string): number[] {
+  const tiles = state.config.map.tiles.flatMap((t, i) =>
+    t.kind === "card" && t.deck === deck ? [i] : [],
+  );
+  if (tiles.length === 0) throw new Error(`No card tiles for ${deck}`);
+  return tiles;
+}
+
 export function setCash(state: EstatesState, id: string, cash: number): EstatesState {
   return edit(state, (s) => {
     player(s, id).cash = cash;

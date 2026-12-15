@@ -1,0 +1,111 @@
+import type { ComponentType } from "react";
+import { Minarets, Skyline, truckArtBorder } from "./art/Art";
+
+/** Pieces, one per seat. */
+export const PIECES = [
+  "kite",
+  "cup",
+  "balloon",
+  "plane",
+  "crown",
+  "anchor",
+  "rocket",
+  "star",
+] as const;
+export type Piece = (typeof PIECES)[number];
+
+/**
+ * Player colours, one per seat: saturated, distinct from each other, and none close to the
+ * primary-action yellow. Every piece also has its own shape, so colour is never the only cue.
+ */
+export const PLAYER_COLORS = [
+  "#ff3d7f",
+  "#1e90ff",
+  "#22c55e",
+  "#ff8a00",
+  "#8b5cf6",
+  "#06b6d4",
+  "#a0522d",
+  "#475569",
+];
+
+const INK = "#1d1b4c";
+
+function luminance(hex: string): number {
+  const c = (hex.match(/\w\w/g) ?? [])
+    .map((x) => parseInt(x, 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
+}
+
+/** Ink or white, whichever reads better on a colour (for pieces drawn on an owner badge). */
+export function inkOn(color: string): string {
+  const l = luminance(color);
+  return (l + 0.05) / (luminance(INK) + 0.05) >= 1.05 / (l + 0.05) ? INK : "#ffffff";
+}
+
+export function seatIndex(
+  players: readonly { id: string }[],
+  id: string | null | undefined,
+): number {
+  return players.findIndex((p) => p.id === id);
+}
+
+export function playerColor(
+  players: readonly { id: string }[],
+  id: string | null | undefined,
+): string {
+  const i = seatIndex(players, id);
+  return i < 0 ? "transparent" : (PLAYER_COLORS[i % PLAYER_COLORS.length] as string);
+}
+
+export function playerPiece(
+  players: readonly { id: string }[],
+  id: string | null | undefined,
+): Piece {
+  const i = seatIndex(players, id);
+  return PIECES[(i < 0 ? 0 : i) % PIECES.length] as Piece;
+}
+
+/**
+ * What a map may change (decision 0007): its frame, its centre art and its accents. The page and
+ * the board surface stay the same on every map.
+ */
+export interface MapTheme {
+  art: ComponentType<{ className?: string }>;
+  /** CSS background for the board's frame, or null for the plain ink edge. */
+  frame: string | null;
+  /** Truck-art rosettes beside the logo. */
+  rosettes: boolean;
+  /** CSS variables: --accent (map name badge) and --art-* (centre art). */
+  vars: Record<string, string>;
+}
+
+const THEMES: Record<string, MapTheme> = {
+  classic: {
+    art: Skyline,
+    frame: null,
+    rosettes: false,
+    vars: {
+      "--accent": "#b9ecd2",
+      "--art-back": "#bfe9d4",
+      "--art-front": "#93d9b6",
+      "--art-window": "#ffffff",
+    },
+  },
+  pakistan: {
+    art: Minarets,
+    frame: truckArtBorder(26),
+    rosettes: true,
+    vars: {
+      "--accent": "#ffd1dc",
+      "--art-back": "#f6c7d2",
+      "--art-front": "#e98fa4",
+      "--art-window": "#fff4f6",
+    },
+  },
+};
+
+export function mapTheme(mapId: string): MapTheme {
+  return THEMES[mapId] ?? (THEMES.classic as MapTheme);
+}

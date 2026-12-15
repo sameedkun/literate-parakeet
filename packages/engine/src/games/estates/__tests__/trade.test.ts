@@ -8,10 +8,11 @@ import {
   edit,
   newGame,
   own,
-  placeAt,
   player,
   rigDice,
+  rollOnto,
   setCash,
+  tileIndex,
   transfers,
 } from "./helpers";
 
@@ -136,8 +137,7 @@ describe("trades", () => {
 
   it("offers can't be answered mid-auction", () => {
     let s = offer(base(), { cash: 10 }, { tiles: [3] }).state;
-    rigDice(2, 3); // p1: 0 -> 5 Willow Walk
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
     s = act(s, "p1", { type: "decline" }).state;
     expect(s.turn.phase.kind).toBe("auction");
     expect(actError(s, "p2", { type: "acceptTrade", tradeId: 1 })).toBe("WRONG_PHASE");
@@ -159,7 +159,7 @@ describe("trades", () => {
     s = edit(s, (x) => {
       x.properties[1]!.owner = "p3"; // stands in for any transfer (trade, bankruptcy)
     });
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     const r = act(s, "p1", { type: "roll" });
     expect(r.events).toContainEqual({ type: "tradeResolved", id: 1, outcome: "cancelled" });
     expect(r.state.trades).toEqual([]);
@@ -202,7 +202,7 @@ describe("trades", () => {
 
   it("ending the turn cancels open offers", () => {
     let s = offer(base(), { cash: 10 }, { tiles: [3] }).state;
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     s = act(s, "p1", { type: "roll" }).state;
     const r = act(s, "p1", { type: "endTurn" });
     expect(r.events).toContainEqual({ type: "tradeResolved", id: 1, outcome: "cancelled" });
@@ -232,7 +232,7 @@ describe("trades", () => {
       ],
     });
     // A plain timeout is the turn clock: it acts for p1 (roll) and leaves the offer alone.
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     let r = act(s, "system", { type: "timeout" });
     expect(r.events.some((e) => e.type === "tradeResolved")).toBe(false);
     expect(r.state.trades).toHaveLength(1);
@@ -269,7 +269,7 @@ describe("trades", () => {
     ).toBe("TRADE_LIMIT");
     expect(getLegalActions(s, "p1").some((a) => a.type === "proposeTrade")).toBe(false);
     // The cap is per turn: the next player starts fresh.
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     s = act(s, "p1", { type: "roll" }).state;
     s = act(s, "p1", { type: "endTurn" }).state;
     expect(s.turn.offers).toEqual({});
@@ -300,9 +300,8 @@ describe("trades", () => {
 
   it("a debtor can raise cash with a trade and then pay", () => {
     let s = own(base(), "p3", "willow-walk", "ferry-road", "boathouse-row");
-    s = setCash(placeAt(s, "p1", 0), "p1", 0);
-    rigDice(2, 3); // -> 5 Willow Walk, full-set rent 10
-    s = act(s, "p1", { type: "roll" }).state;
+    s = setCash(s, "p1", 0);
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state; // full-set rent 10
     expect(s.turn.phase.kind).toBe("debt");
     s = offer(s, { tiles: [1] }, { cash: 60 }).state;
     s = act(s, "p2", { type: "acceptTrade", tradeId: 1 }).state;
@@ -314,13 +313,12 @@ describe("trades", () => {
   it("bankruptcy during a trade in progress cancels the offer", () => {
     let s = own(base(), "p3", "willow-walk", "ferry-road", "boathouse-row");
     s = edit(s, (x) => {
-      x.properties[5]!.buildings = 4;
+      x.properties[tileIndex(x, "willow-walk")]!.buildings = 4;
       x.bank.houses = 28;
     });
     s = offer(s, { tiles: [1] }, { cash: 10 }).state;
     s = setCash(s, "p1", 0);
-    rigDice(2, 3); // -> 5: 4-house rent, can't pay
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state; // 4-house rent, can't pay
     const r = act(s, "p1", { type: "declareBankruptcy" });
     expect(r.events).toContainEqual({ type: "tradeResolved", id: 1, outcome: "cancelled" });
     expect(r.state.properties[1]!.owner).toBe("p3");

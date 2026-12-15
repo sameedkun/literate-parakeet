@@ -1,14 +1,11 @@
 import { estates } from "@game/engine";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { money } from "../game/format";
+import { playerStatus, waitingOn } from "../game/status";
 import type { MoneyFx, Snapshot } from "../game/store";
-import { playerColor } from "./colors";
+import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
+import { playerColor, playerPiece } from "./theme";
 import "./players.css";
-
-function waitingOn(snap: Snapshot): Set<string> {
-  if (snap.animating) return new Set();
-  return new Set(estates.pending(snap.committed)?.actors ?? []);
-}
 
 function Deltas({
   moneyFx,
@@ -33,50 +30,49 @@ function Deltas({
   );
 }
 
-function notes(p: estates.PlayerState): string[] {
-  const out: string[] = [];
-  if (p.status === "bankrupt") return ["Out"];
-  if (p.jail) out.push("In jail");
-  if (p.jailCards.length)
-    out.push(p.jailCards.length === 1 ? "Jail card" : `${p.jailCards.length} jail cards`);
-  return out;
+function Piece({ state, id }: { state: estates.EstatesState; id: string }) {
+  const name = state.players.find((p) => p.id === id)?.name ?? id;
+  return (
+    <PieceIcon
+      piece={playerPiece(state.players, id)}
+      color={playerColor(state.players, id)}
+      label={`${name}'s ${PIECE_NAMES[playerPiece(state.players, id)]}`}
+    />
+  );
 }
 
 /** Desktop: one row per player in seat order. */
 export function PlayerList({ snap }: { snap: Snapshot }) {
   const s = snap.display;
-  const waiting = waitingOn(snap);
+  const waiting = waitingOn(snap.committed, snap.animating);
   return (
     <ol className="player-list" aria-label="Players">
       {s.players.map((p) => {
         const current = s.turn.player === p.id;
-        const cls = [
-          "player",
-          current ? "current" : "",
-          p.status === "bankrupt" ? "out" : "",
-          snap.highlightPlayer === p.id ? "highlight" : "",
-        ];
+        const status = playerStatus(s, p.id, waiting.has(p.id));
+        const owned = Object.values(s.properties).filter((ps) => ps.owner === p.id).length;
+        const cls = ["player", current ? "current" : "", p.status === "bankrupt" ? "out" : ""];
         return (
           <li
             key={p.id}
             className={cls.filter(Boolean).join(" ")}
-            style={{ "--who": playerColor(s.players, p.id) } as React.CSSProperties}
+            style={{ "--who": playerColor(s.players, p.id) } as CSSProperties}
           >
-            <span className="player-token" aria-hidden="true">
-              {p.name.slice(0, 1)}
+            <span className="player-piece">
+              <Piece state={s} id={p.id} />
             </span>
             <span className="player-name">
               {p.name}
               {current && <span className="visually-hidden"> (their turn)</span>}
             </span>
             <span className="player-cash num">{money(s, p.cash)}</span>
-            <span className="player-worth num">Worth {money(s, estates.netWorth(s, p.id))}</span>
-            <span className="player-notes">
-              {notes(p).join(", ")}
-              {waiting.has(p.id) && p.status === "active" && (
-                <span className="deciding">Deciding</span>
-              )}
+            <span className="player-sub num">
+              {owned} {owned === 1 ? "property" : "properties"}, worth{" "}
+              {money(s, estates.netWorth(s, p.id))}
+              {p.jailCards.length > 0 &&
+                `, ${p.jailCards.length === 1 ? "a jail card" : `${p.jailCards.length} jail cards`}`}
             </span>
+            {status && <span className="status-pill player-status">{status}</span>}
             <Deltas moneyFx={snap.money} player={p.id} state={s} />
           </li>
         );
@@ -90,6 +86,7 @@ export function PlayerStrip({ snap, reducedMotion }: { snap: Snapshot; reducedMo
   const s = snap.display;
   const refs = useRef(new Map<string, HTMLLIElement>());
   const current = s.turn.player;
+  const waiting = waitingOn(snap.committed, snap.animating);
   useEffect(() => {
     refs.current.get(current)?.scrollIntoView({
       inline: "center",
@@ -99,34 +96,36 @@ export function PlayerStrip({ snap, reducedMotion }: { snap: Snapshot; reducedMo
   }, [current, reducedMotion]);
   return (
     <ol className="player-strip" aria-label="Players">
-      {s.players.map((p) => (
-        <li
-          key={p.id}
-          ref={(el) => {
-            if (el) refs.current.set(p.id, el);
-            else refs.current.delete(p.id);
-          }}
-          className={[
-            "chip",
-            current === p.id ? "current" : "",
-            p.status === "bankrupt" ? "out" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          style={{ "--who": playerColor(s.players, p.id) } as React.CSSProperties}
-        >
-          <span className="player-token" aria-hidden="true">
-            {p.name.slice(0, 1)}
-          </span>
-          <span className="chip-text">
-            <span className="chip-name">{p.name}</span>
-            <span className="chip-cash num">
-              {p.status === "bankrupt" ? "Out" : money(s, p.cash)}
+      {s.players.map((p) => {
+        const status = playerStatus(s, p.id, waiting.has(p.id));
+        return (
+          <li
+            key={p.id}
+            ref={(el) => {
+              if (el) refs.current.set(p.id, el);
+              else refs.current.delete(p.id);
+            }}
+            className={[
+              "chip",
+              current === p.id ? "current" : "",
+              p.status === "bankrupt" ? "out" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            style={{ "--who": playerColor(s.players, p.id) } as CSSProperties}
+          >
+            <Piece state={s} id={p.id} />
+            <span className="chip-text">
+              <span className="chip-name">{p.name}</span>
+              <span className="chip-cash num">
+                {p.status === "bankrupt" ? "Bankrupt" : money(s, p.cash)}
+              </span>
+              {status && status !== "Bankrupt" && <span className="chip-status">{status}</span>}
             </span>
-          </span>
-          <Deltas moneyFx={snap.money} player={p.id} state={s} />
-        </li>
-      ))}
+            <Deltas moneyFx={snap.money} player={p.id} state={s} />
+          </li>
+        );
+      })}
     </ol>
   );
 }

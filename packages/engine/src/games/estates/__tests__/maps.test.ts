@@ -19,11 +19,18 @@ describe("built-in maps", () => {
     },
   );
 
-  it("Pakistan's most expensive group is Islamabad, Lahore and Karachi", () => {
+  it("Pakistan's most expensive group is Islamabad and Karachi; Lahore leads the group below", () => {
     const map = BUILT_IN_MAPS.pakistan!;
     const props = map.tiles.filter((t) => t.kind === "property");
-    const top = props.filter((p) => p.group === "big-three").map((p) => p.name);
-    expect(top).toEqual(["Islamabad", "Lahore", "Karachi"]);
+    const inGroup = (g: string | undefined) =>
+      props.filter((p) => p.group === g).map((p) => p.name);
+    expect(inGroup(map.groups.at(-1)?.id)).toEqual(["Islamabad", "Karachi"]);
+    expect(inGroup(map.groups.at(-2)?.id)).toEqual(["Murree", "Rawalpindi", "Lahore"]);
+    const lahore = props.find((p) => p.name === "Lahore")!;
+    expect(lahore.group).toBe("lahore-potohar");
+    expect(lahore.price).toBe(
+      Math.max(...props.filter((p) => p.group === lahore.group).map((p) => p.price)),
+    );
     const maxPrice = Math.max(...props.map((p) => p.price));
     expect(props.find((p) => p.price === maxPrice)?.name).toBe("Karachi");
   });
@@ -71,7 +78,8 @@ describe("parseMap", () => {
     const t3 = map.tiles[3];
     if (t1?.kind !== "property" || t3?.kind !== "property") throw new Error("fixture");
     t3.id = t1.id;
-    map.tiles[5] = { ...(map.tiles[5] as Extract<typeof t1, { kind: "property" }>), group: "nope" };
+    const i = map.tiles.findIndex((t) => t.kind === "property" && t.id === "willow-walk");
+    map.tiles[i] = { ...(map.tiles[i] as Extract<typeof t1, { kind: "property" }>), group: "nope" };
     map.tiles[2] = { kind: "card", name: "X", deck: "missing" };
     map.decks[0]!.cards[0]!.effect = { kind: "moveTo", tile: 99, collectGo: true };
     const messages = validateMapSemantics(map).map((e) => e.message);
@@ -87,7 +95,7 @@ describe("parseMap", () => {
 
   it("requires group sizes of 2–4 and transit rent per transit tile", () => {
     const map = clone();
-    const t = map.tiles[4];
+    const t = map.tiles.find((x) => x.kind === "transit");
     if (t?.kind !== "transit") throw new Error("fixture");
     t.rent = [10, 20];
     map.tiles[1] = { kind: "tax", name: "Tax", amount: 10 };

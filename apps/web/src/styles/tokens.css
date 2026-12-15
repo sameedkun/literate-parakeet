@@ -1,34 +1,71 @@
-/* Design tokens: wayfinding direction (docs/proposals/0002-phase-2-ui.md §1). */
-/* Latin and Latin Extended only (covers $ and ₨); self-hosted for offline play. */
-@import "@fontsource/overpass/latin-400.css";
-@import "@fontsource/overpass/latin-ext-400.css";
-@import "@fontsource/overpass/latin-600.css";
-@import "@fontsource/overpass/latin-ext-600.css";
-@import "@fontsource/overpass/latin-800.css";
-@import "@fontsource/overpass/latin-ext-800.css";
+/*
+ * Design tokens: direction C "Playful", toned down (decision 0007).
+ * Fonts are self-hosted, Latin + Latin Extended (covers $ and ₨), so the game works offline.
+ */
+@import "@fontsource/fredoka/latin-500.css";
+@import "@fontsource/fredoka/latin-ext-500.css";
+@import "@fontsource/fredoka/latin-600.css";
+@import "@fontsource/fredoka/latin-ext-600.css";
+@import "@fontsource/nunito/latin-600.css";
+@import "@fontsource/nunito/latin-ext-600.css";
+@import "@fontsource/nunito/latin-700.css";
+@import "@fontsource/nunito/latin-ext-700.css";
+@import "@fontsource/nunito/latin-800.css";
+@import "@fontsource/nunito/latin-ext-800.css";
 
 :root {
-  --ink: #14213d;
-  --ink-soft: #4a5670;
-  --platform: #dce3e8;
-  --platform-deep: #c9d3da;
-  --signboard: #ffffff;
-  --signal: #ffc845;
-  --money: #0e7c66;
-  --alarm: #c8433a;
+  /* Ink and surfaces */
+  --ink: #1d1b4c;
+  --ink-soft: #4b4886;
+  --page: #d3ecfb;
+  --page-dot: rgb(255 255 255 / 0.55);
+  --surface: #ffffff;
+  --surface-current: #e3f1ff;
+  --surface-quiet: #f1f4ff;
+  --tile: #ffffff;
+  --corner: #e9e4ff;
+  --centre: #e4f6ec;
+  --line: #dcdcf0;
 
-  --font: "Overpass", system-ui, sans-serif;
-  /* Type scale (1.25 ratio) */
-  --step--1: 0.8rem;
+  /* The primary action, and only the primary action. */
+  --primary: #ffd23f;
+  --primary-ink: #1d1b4c;
+
+  /* Money in and out (text on white: 5.0:1 and 5.4:1). */
+  --money-in: #127a4f;
+  --money-out: #c0304a;
+
+  /* Map overrides (see screen/theme.ts): accents, frame and centre art only. */
+  --accent: #b9ecd2;
+  --art-back: #bfe9d4;
+  --art-front: #93d9b6;
+  --art-window: #ffffff;
+
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --font-text: "Nunito", system-ui, sans-serif;
+  /* Type scale (1.2 ratio) */
+  --step--1: 0.83rem;
   --step-0: 1rem;
-  --step-1: 1.25rem;
-  --step-2: 1.563rem;
-  --step-3: 1.953rem;
-  --step-4: 2.441rem;
+  --step-1: 1.2rem;
+  --step-2: 1.44rem;
+  --step-3: 1.73rem;
 
-  --radius-sign: 6px;
-  --gap: 12px;
-  --focus: 0 0 0 3px var(--signboard), 0 0 0 6px var(--ink);
+  --outline: 3px;
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-small: 3px 3px 0 var(--ink);
+  --radius-tile: 8px;
+  --radius-board: 18px;
+  --radius-panel: 16px;
+  --gap: 14px;
+  --focus: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink);
+}
+
+@media (max-width: 999px) {
+  :root {
+    --outline: 2px;
+    --shadow: 3px 3px 0 var(--ink);
+    --shadow-small: 2px 2px 0 var(--ink);
+  }
 }
 
 *,
@@ -38,10 +75,12 @@
 }
 
 html {
-  font-family: var(--font);
+  font-family: var(--font-text);
+  font-weight: 600;
   color: var(--ink);
-  background: var(--platform);
-  font-feature-settings: "tnum" 1;
+  background:
+    radial-gradient(circle at 18px 18px, var(--page-dot) 2px, transparent 2.5px) 0 0 / 52px 52px,
+    var(--page);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -50,7 +89,9 @@ body {
   line-height: 1.4;
 }
 
-button {
+button,
+select,
+input {
   font: inherit;
   color: inherit;
 }
@@ -78,6 +119,7 @@ button {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
 }

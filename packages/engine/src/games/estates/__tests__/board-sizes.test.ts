@@ -14,10 +14,17 @@ function relativeDecks(map: MapDefinition): MapDefinition["decks"] {
   }));
 }
 
-/** 32 tiles: drop two card tiles, one tax tile and one lot from four 3-lot groups. */
+/** 32 tiles: drop three card tiles, one tax tile and one lot from four 3-lot groups. */
 function board32(): MapDefinition {
   const classic = BUILT_IN_MAPS.classic!;
-  const drop = new Set([2, 9, 35, 6, 12, 17, 23, 22]);
+  const lots = new Set(["ferry-road", "cloth-hall", "library-square", "curtain-lane"]);
+  const cardTiles = classic.tiles.flatMap((t, i) => (t.kind === "card" ? [i] : []));
+  const drop = new Set([
+    ...cardTiles.slice(0, 3), // both decks keep at least one tile
+    classic.tiles.findLastIndex((t) => t.kind === "tax"),
+    ...classic.tiles.flatMap((t, i) => ("id" in t && lots.has(t.id) ? [i] : [])),
+  ]);
+  expect(drop.size).toBe(8);
   return {
     ...classic,
     id: "small",

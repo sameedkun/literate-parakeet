@@ -90,6 +90,10 @@
               "name": {
                 "type": "string",
                 "minLength": 1
+              },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -110,6 +114,10 @@
                 "minLength": 1
               },
               "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "shortName": {
                 "type": "string",
                 "minLength": 1
               },
@@ -191,6 +199,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
+              },
               "price": {
                 "type": "integer",
                 "minimum": 0,
@@ -235,6 +247,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
+              },
               "price": {
                 "type": "integer",
                 "minimum": 0,
@@ -275,6 +291,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
+              },
               "amount": {
                 "type": "integer",
                 "minimum": 0,
@@ -296,6 +316,10 @@
                 "const": "card"
               },
               "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "shortName": {
                 "type": "string",
                 "minLength": 1
               },
@@ -321,6 +345,10 @@
               "name": {
                 "type": "string",
                 "minLength": 1
+              },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -339,6 +367,10 @@
               "name": {
                 "type": "string",
                 "minLength": 1
+              },
+              "shortName": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -355,6 +387,10 @@
                 "const": "freeParking"
               },
               "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "shortName": {
                 "type": "string",
                 "minLength": 1
               }

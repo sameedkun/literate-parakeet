@@ -1,82 +1,98 @@
-import type { estates } from "@game/engine";
-import type { Snapshot } from "../game/store";
-import { deckName } from "../game/format";
-import { playerColor } from "./colors";
+import { estates } from "@game/engine";
+import type { CSSProperties } from "react";
+import { deckName, money } from "../game/format";
+import { playerStatus } from "../game/status";
+import { stageCaption, type Snapshot } from "../game/store";
+import { Rosette } from "./art/Art";
+import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
+import { mapTheme, playerColor, playerPiece } from "./theme";
 import "./stage.css";
 
-/** The board's centre: whose turn it is, the dice, what just happened, and the action taken. */
+/**
+ * The board's centre: the map's identity and art, and the stage for the current turn (whose turn,
+ * the dice, the deed being decided on, the card drawn, and what just happened). A new turn starts
+ * with a clean stage.
+ */
 export function Stage({ snap }: { snap: Snapshot }) {
   const s = snap.display;
+  const map = s.config.map;
+  const theme = mapTheme(map.id);
+  const Art = theme.art;
   const result = snap.committed.result && !snap.animating ? snap.committed.result : null;
-  const turnPlayer = s.players.find((p) => p.id === s.turn.player);
-  const latest = snap.log.find((l) => l.kind !== "turn");
+  const me = s.players.find((p) => p.id === s.turn.player);
+  const waiting = !snap.animating && estates.pending(snap.committed)?.actors[0] === me?.id;
+  const status = me ? playerStatus(s, me.id, waiting) : null;
+  const phase = snap.committed.turn.phase;
+  const deedTile =
+    !snap.animating && phase.kind === "buyDecision"
+      ? phase.tile
+      : !snap.animating && phase.kind === "auction"
+        ? phase.auction.tile
+        : null;
   return (
-    <div className="stage">
-      {result ? (
-        <div className="stage-result">
-          <p
-            className="stage-sign"
-            style={{ "--who": playerColor(s.players, result.winners[0]) } as React.CSSProperties}
-          >
-            {result.winners.map((id) => s.players.find((p) => p.id === id)?.name).join(" and ")} won
-          </p>
-          <p className="stage-caption">
-            {result.reason === "lastPlayerStanding"
-              ? "Last player standing"
-              : "Highest net worth at the round limit"}
-            , after {snap.committed.round} rounds.
-          </p>
-        </div>
-      ) : (
-        <>
-          {turnPlayer && (
-            <p
-              className="stage-sign"
-              style={{ "--who": playerColor(s.players, turnPlayer.id) } as React.CSSProperties}
-            >
-              <span className="stage-sign-name">{turnPlayer.name}</span>
-              <span className="stage-sign-round">Round {s.round}</span>
-            </p>
-          )}
-          {snap.card ? (
-            <Card state={s} card={snap.card} />
-          ) : (
-            <>
-              <Dice dice={snap.dice} />
-              <p className="stage-caption" aria-hidden="true">
-                {latest?.text ?? ""}
-              </p>
-            </>
-          )}
-          {snap.decision && (
-            <p key={snap.decision.id} className="stage-action" aria-hidden="true">
-              <span className="stage-action-who">
-                {s.players.find((p) => p.id === snap.decision?.actor)?.name}
-              </span>
-              <span className="stage-action-button">{snap.decision.label}</span>
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Dice({ dice }: { dice: Snapshot["dice"] }) {
-  if (!dice) return <div className="dice" aria-hidden="true" />;
-  return (
-    <div className="dice" key={dice.id} aria-hidden="true">
-      <Die value={dice.dice[0]} />
-      <Die value={dice.dice[1]} />
-      {dice.speed !== undefined && (
-        <span className="die speed">
-          {typeof dice.speed === "number"
-            ? dice.speed
-            : dice.speed === "express"
-              ? "Express"
-              : "Shortcut"}
+    <div className="stage-wrap">
+      <Art className="stage-art" />
+      <div className="identity">
+        {theme.rosettes && <Rosette className="rosette" />}
+        <span className="identity-text">
+          <span className="logo">Estates</span>
+          <span className="map-name">{map.name}</span>
         </span>
-      )}
+        {theme.rosettes && <Rosette className="rosette" />}
+      </div>
+
+      <section className={`stage${deedTile !== null ? " has-deed" : ""}`} aria-label="Current turn">
+        {result ? (
+          <div className="result">
+            <p className="result-title">
+              {result.winners.map((id) => s.players.find((p) => p.id === id)?.name).join(" and ")}{" "}
+              won
+            </p>
+            <p className="caption">
+              {result.reason === "lastPlayerStanding"
+                ? "Last player standing"
+                : "Highest net worth at the round limit"}
+              , after {snap.committed.round} rounds.
+            </p>
+          </div>
+        ) : (
+          <>
+            {me && (
+              <p
+                className="turn-sign"
+                style={{ "--who": playerColor(s.players, me.id) } as CSSProperties}
+              >
+                <PieceIcon
+                  piece={playerPiece(s.players, me.id)}
+                  color={playerColor(s.players, me.id)}
+                  label={`${me.name}'s ${PIECE_NAMES[playerPiece(s.players, me.id)]}`}
+                />
+                <span className="turn-name">{me.name}</span>
+                <span className="turn-round">Round {s.round}</span>
+                {status && <span className="status-pill">{status}</span>}
+              </p>
+            )}
+            {snap.card ? (
+              <figure className="card" key={snap.card.id}>
+                <figcaption className="card-deck">{deckName(s, snap.card.deck)}</figcaption>
+                <p className="card-text">{snap.card.text}</p>
+              </figure>
+            ) : (
+              <>
+                <Dice dice={snap.dice} />
+                {deedTile !== null && <Deed state={snap.committed} tile={deedTile} />}
+              </>
+            )}
+            <p className="caption">{stageCaption(snap)}</p>
+            {snap.decision && (
+              <p className="chose" key={snap.decision.id}>
+                {s.players.find((p) => p.id === snap.decision?.actor)?.name} chose:{" "}
+                <b>{snap.decision.label}</b>
+              </p>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -90,29 +106,82 @@ const PIPS: Record<number, number[]> = {
   6: [0, 2, 3, 5, 6, 8],
 };
 
-function Die({ value }: { value: number }) {
-  const on = new Set(PIPS[value] ?? []);
+function Dice({ dice }: { dice: Snapshot["dice"] }) {
+  if (!dice) {
+    return (
+      <div className="dice empty" aria-hidden="true">
+        <span className="die" />
+        <span className="die" />
+      </div>
+    );
+  }
   return (
-    <span className="die" aria-label={`${value}`}>
-      {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className={on.has(i) ? "pip" : "pip off"} />
+    <div
+      className="dice"
+      key={dice.id}
+      role="img"
+      aria-label={`Rolled ${dice.dice[0]} and ${dice.dice[1]}`}
+    >
+      {dice.dice.map((v, k) => (
+        <span key={k} className="die rolled">
+          {Array.from({ length: 9 }, (_, i) => (
+            <span key={i} className={PIPS[v]?.includes(i) ? "pip" : "pip off"} />
+          ))}
+        </span>
       ))}
-    </span>
+      {dice.speed !== undefined && (
+        <span className="die speed">
+          {typeof dice.speed === "number"
+            ? dice.speed
+            : dice.speed === "express"
+              ? "Express"
+              : "Shortcut"}
+        </span>
+      )}
+    </div>
   );
 }
 
-function Card({
-  state,
-  card,
-}: {
-  state: estates.EstatesState;
-  card: NonNullable<Snapshot["card"]>;
-}) {
+/** The lot being decided on: what it costs and earns, and how it fits the player's set. */
+export function Deed({ state, tile }: { state: estates.EstatesState; tile: number }) {
+  const map = state.config.map;
+  const t = map.tiles[tile];
+  if (!t || !estates.isBuyableTile(t)) return null;
+  const group = t.kind === "property" ? map.groups.find((g) => g.id === t.group) : undefined;
+  const me = state.turn.player;
+  const mine =
+    t.kind === "property"
+      ? estates.groupTileIndices(map, t.group).filter((i) => state.properties[i]?.owner === me)
+          .length
+      : 0;
+  const lots = t.kind === "property" ? estates.groupTileIndices(map, t.group).length : 0;
+  const rent =
+    t.kind === "property"
+      ? `${money(state, t.rent[0])}, ${money(state, t.rent[0] * 2)} with the set`
+      : t.kind === "transit"
+        ? `${money(state, t.rent[0] ?? 0)} to ${money(state, t.rent.at(-1) ?? 0)}`
+        : `${t.diceMultiplier.join(" or ")} × the dice`;
   return (
-    <figure className="card" key={card.id}>
-      <figcaption className="card-deck">{deckName(state, card.deck)}</figcaption>
-      <p className="card-text">{card.text}</p>
-      <p className="card-who">Drawn by {state.players.find((p) => p.id === card.player)?.name}</p>
-    </figure>
+    <div className="deed" style={{ "--group": group?.color ?? "var(--corner)" } as CSSProperties}>
+      <span className="deed-band">
+        <span className="deed-name">{t.name}</span>
+        <span className="deed-group">
+          {group?.name ?? (t.kind === "transit" ? "Station" : "Utility")}
+        </span>
+      </span>
+      <span className="deed-row">
+        <span>Price</span>
+        <b className="num">{money(state, t.price)}</b>
+      </span>
+      <span className="deed-row">
+        <span>Rent</span>
+        <b className="num">{rent}</b>
+      </span>
+      {t.kind === "property" && (
+        <span className="deed-row hint">
+          Owns {mine} of {lots} in {group?.name}
+        </span>
+      )}
+    </div>
   );
 }

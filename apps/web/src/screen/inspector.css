@@ -1,6 +1,8 @@
 .inspector {
-  background: var(--signboard);
-  border-radius: var(--radius-sign);
+  background: var(--surface);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-small);
   overflow: hidden;
 }
 .inspector-head {
@@ -50,7 +52,7 @@
 .rents th,
 .rents td {
   padding: 3px 14px;
-  border-top: 1px solid var(--platform);
+  border-top: 1px solid var(--line);
 }
 .rents th {
   text-align: left;
@@ -61,7 +63,8 @@
   font-weight: 600;
 }
 .rents tr.now {
-  background: var(--signal);
+  background: var(--surface-current);
+  font-weight: 800;
 }
 .inspector-here {
   margin: 0;

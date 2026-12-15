@@ -5,14 +5,25 @@ import { getLegalActions } from "../legal";
 import { runBotGame } from "../sim/run-game";
 import type { EstatesState } from "../types/state";
 import { playerView } from "../view";
-import { act, edit, newGame, own, placeAt, rigDice, seats, setCash } from "./helpers";
+import {
+  act,
+  edit,
+  newGame,
+  own,
+  placeAt,
+  rigDice,
+  rollOnto,
+  seats,
+  setCash,
+  tileIndex,
+} from "./helpers";
 
 const decide = (s: EstatesState, me: string, memory = newBotMemory()) =>
   chooseAction(playerView(s, me), getLegalActions(s, me), me, memory);
 
 function atWillowWalk(cash: number): EstatesState {
-  rigDice(2, 3);
-  return act(setCash(newGame({ players: 3 }), "p1", cash), "p1", { type: "roll" }).state;
+  const s = setCash(newGame({ players: 3 }), "p1", cash);
+  return rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
 }
 
 describe("heuristic bot", () => {
@@ -24,8 +35,7 @@ describe("heuristic bot", () => {
   it("stretches for a lot that completes its group", () => {
     let s = own(newGame({ players: 3 }), "p1", "ferry-road", "boathouse-row");
     s = setCash(s, "p1", 150);
-    rigDice(2, 3);
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
     expect(decide(s, "p1")).toEqual({ type: "buy" });
   });
 
@@ -45,7 +55,9 @@ describe("heuristic bot", () => {
     let s = own(newGame({ players: 3 }), "p2", "mill-lane");
     s = own(s, "p1", "willow-walk", "ferry-road", "boathouse-row", "north-station");
     s = edit(s, (x) => {
-      for (const t of [5, 6, 8]) x.properties[t]!.buildings = 1;
+      for (const id of ["willow-walk", "ferry-road", "boathouse-row"]) {
+        x.properties[tileIndex(x, id)]!.buildings = 1;
+      }
       x.bank.houses = 29;
       x.properties[1]!.buildings = 0;
     });
@@ -84,7 +96,11 @@ describe("heuristic bot", () => {
     );
     const memory = newBotMemory();
     const first = decide(s, "p1", memory);
-    expect(first).toMatchObject({ type: "proposeTrade", to: "p2", receive: { tiles: [8] } });
+    expect(first).toMatchObject({
+      type: "proposeTrade",
+      to: "p2",
+      receive: { tiles: [tileIndex(s, "boathouse-row")] },
+    });
     expect(decide(s, "p1", memory)).toEqual({ type: "roll" }); // already proposed this turn
     memory.proposedOn = [];
     const second = decide(s, "p1", memory);
@@ -104,7 +120,7 @@ describe("heuristic bot", () => {
         type: "proposeTrade",
         to: "p2",
         give: { cash, tiles: [], jailCards: [] },
-        receive: { cash: 0, tiles: [8], jailCards: [] },
+        receive: { cash: 0, tiles: [tileIndex(s, "boathouse-row")], jailCards: [] },
       }).state;
     expect(decide(ask(100), "p2")).toEqual({ type: "rejectTrade", tradeId: 1 });
     s = ask(400);

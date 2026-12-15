@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EstatesState } from "../types/state";
-import { act, actError, newGame, player, rigDice, setCash, tileIndex } from "./helpers";
+import { act, actError, newGame, player, rollOnto, setCash, tileIndex } from "./helpers";
 
-/** p1 rolls 1+4 onto Willow Walk (price 75). */
+/** p1 rolls 2+4 onto Willow Walk (price 75). */
 function atBuyDecision(players = 3): EstatesState {
-  rigDice(1, 4);
-  return act(newGame({ players }), "p1", { type: "roll" }).state;
+  const s = newGame({ players });
+  return rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
 }
 
 describe("buying", () => {
@@ -40,8 +40,8 @@ describe("buying", () => {
   });
 
   it("declining without auctions leaves the property with the bank", () => {
-    rigDice(1, 4);
-    let s = act(newGame({ rules: { auctionOnDecline: false } }), "p1", { type: "roll" }).state;
+    let s = newGame({ rules: { auctionOnDecline: false } });
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
     s = act(s, "p1", { type: "decline" }).state;
     expect(s.turn.phase.kind).toBe("postRoll");
     expect(s.properties[tileIndex(s, "willow-walk")]?.owner).toBeNull();

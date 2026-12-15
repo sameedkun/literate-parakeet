@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { EstatesState } from "../types/state";
-import { act, actError, edit, newGame, own, player, rigDice, transfers } from "./helpers";
+import {
+  act,
+  actError,
+  edit,
+  newGame,
+  own,
+  player,
+  rigDice,
+  tileIndex,
+  transfers,
+} from "./helpers";
 
 // Speed die faces by die value: 1→1, 2→2, 3→3, 4→express, 5→express, 6→shortcut.
 function speedGame(passedGo = true): EstatesState {
@@ -62,9 +72,14 @@ describe("speed die", () => {
       tile: 3,
       resume: { kind: "speedExpress" },
     });
-    s = act(s, "p1", { type: "buy" }).state; // resumes with express -> 4 North Station
-    expect(player(s, "p1").position).toBe(4);
-    expect(s.turn.phase).toEqual({ kind: "buyDecision", tile: 4, resume: { kind: "postRoll" } });
+    s = act(s, "p1", { type: "buy" }).state; // resumes with express -> North Station
+    const station = tileIndex(s, "north-station");
+    expect(player(s, "p1").position).toBe(station);
+    expect(s.turn.phase).toEqual({
+      kind: "buyDecision",
+      tile: station,
+      resume: { kind: "postRoll" },
+    });
   });
 
   it("express when everything is owned: advance to the next tile where you owe rent", () => {
@@ -73,9 +88,9 @@ describe("speed die", () => {
       for (const ps of Object.values(x.properties)) ps.owner = "p2";
     });
     s = own(s, "p1", "tanners-yard"); // tile 3 is p1's own
-    rigDice(1, 2, 5); // -> 3 (own), express -> 4 North Station (p2)
+    rigDice(1, 2, 5); // -> 3 (own), express past the tax tile -> North Station (p2)
     const r = act(s, "p1", { type: "roll" });
-    expect(player(r.state, "p1").position).toBe(4);
+    expect(player(r.state, "p1").position).toBe(tileIndex(s, "north-station"));
     expect(transfers(r.events).filter((t) => t.reason === "rent")).toHaveLength(1);
   });
 

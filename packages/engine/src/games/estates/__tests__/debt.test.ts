@@ -4,10 +4,10 @@ import {
   actError,
   edit,
   newGame,
+  firstTileOfKind,
   own,
-  placeAt,
   player,
-  rigDice,
+  rollOnto,
   setCash,
   tileIndex,
   transfers,
@@ -19,9 +19,8 @@ function owesRent(players = 2) {
     x.properties[tileIndex(x, "willow-walk")]!.buildings = 4;
     x.bank.houses = 28;
   });
-  s = setCash(placeAt(s, "p1", 0), "p1", 100);
-  rigDice(1, 4);
-  return act(s, "p1", { type: "roll" }).state; // rent 345
+  s = setCash(s, "p1", 100);
+  return rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state; // rent 345
 }
 
 describe("debt and bankruptcy (milestone 1 scope)", () => {
@@ -85,8 +84,7 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
       x.properties[tileIndex(x, "willow-walk")]!.buildings = 5;
       x.bank.hotels = 11;
     });
-    rigDice(3, 4); // City Levy 160
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", firstTileOfKind(s, "tax"), 1, 3).state; // City Levy 160
     const r = act(s, "p1", { type: "declareBankruptcy" });
     s = r.state;
     expect(s.properties[tileIndex(s, "willow-walk")]).toEqual({
@@ -98,7 +96,11 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
     // Hotel sold back at half of (4 houses + hotel) = 112, so 212 goes to the bank.
     expect(s.turn.phase).toMatchObject({
       kind: "auction",
-      auction: { tile: 5, queue: [6, 8], payout: null },
+      auction: {
+        tile: tileIndex(s, "willow-walk"),
+        queue: [tileIndex(s, "ferry-road"), tileIndex(s, "boathouse-row")],
+        payout: null,
+      },
     });
     if (s.turn.phase.kind === "auction") expect(s.turn.phase.auction.active).toEqual(["p2", "p3"]);
     expect(r.events).toContainEqual({
@@ -123,9 +125,8 @@ describe("mortgaged tiles received through bankruptcy (mortgageTransferInterest)
       x.properties[tileIndex(x, "tanners-yard")]!.mortgaged = true;
     });
     if (p2Cash !== undefined) s = setCash(s, "p2", p2Cash);
-    s = setCash(placeAt(s, "p1", 0), "p1", 0);
-    rigDice(2, 3); // -> Willow Walk, 4 houses
-    s = act(s, "p1", { type: "roll" }).state;
+    s = setCash(s, "p1", 0);
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state; // 4 houses
     return act(s, "p1", { type: "declareBankruptcy" });
   }
 
