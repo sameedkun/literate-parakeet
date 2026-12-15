@@ -4,20 +4,14 @@ const GameScreen = lazy(() =>
   import("./screen/GameScreen").then((m) => ({ default: m.GameScreen })),
 );
 
-// Development-only pages; production builds drop these imports.
+// The debug viewer exists only in development builds; production builds drop this import.
 const DebugViewer = import.meta.env.DEV
   ? lazy(() => import("./debug/DebugViewer").then((m) => ({ default: m.DebugViewer })))
   : null;
-const DesignPage = import.meta.env.DEV
-  ? lazy(() => import("./design/DesignPage").then((m) => ({ default: m.DesignPage })))
-  : null;
 
-/** Routes: the game screen; in development also /debug and /design/{a,b,c}. */
+/** Routes: the game screen; in development also /debug. */
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "");
-  let page = <GameScreen />;
-  if (path === "/debug" && DebugViewer) page = <DebugViewer />;
-  const design = /^\/design(?:\/(\w))?$/.exec(path);
-  if (design && DesignPage) page = <DesignPage dir={design[1] ?? ""} />;
+  const page = path === "/debug" && DebugViewer ? <DebugViewer /> : <GameScreen />;
   return <Suspense fallback={null}>{page}</Suspense>;
 }

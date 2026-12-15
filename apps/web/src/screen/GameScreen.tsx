@@ -1,15 +1,20 @@
 import { estates } from "@game/engine";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { Speed } from "../game/animation";
-import { GameStore, type GameParams } from "../game/store";
+import { money } from "../game/format";
+import { GameStore, stageCaption, type GameParams, type Snapshot } from "../game/store";
+import { PieceIcon } from "./art/Pieces";
+import { TileIcon } from "./art/TileIcon";
 import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Log } from "./Log";
 import { PlayerList, PlayerStrip } from "./Players";
 import { Stage } from "./Stage";
+import { inkOn, playerColor, playerPiece } from "./theme";
 import "./screen.css";
 
-const PHONE_QUERY = "(max-width: 999px)";
+/** Below this width the inspector opens as a sheet instead of a side panel. */
+const SHEET_QUERY = "(max-width: 1399px)";
 
 const SPEEDS: { id: Speed; label: string }[] = [
   { id: "relaxed", label: "Relaxed" },
@@ -35,35 +40,51 @@ function paramsFromUrl(): GameParams {
   };
 }
 
+/**
+ * Development only: `?at=N` plays the first N bot actions at once and pauses there, so a
+ * position can be reviewed (and screenshotted) exactly.
+ */
+function startAt(): number | null {
+  if (!import.meta.env.DEV) return null;
+  const at = Number(new URLSearchParams(window.location.search).get("at"));
+  return Number.isInteger(at) && at > 0 ? at : null;
+}
+
 function writeUrl(p: GameParams) {
-  const q = new URLSearchParams({
-    seed: p.seed,
-    players: String(p.players),
-    map: p.mapId,
-    preset: p.presetId,
-  });
+  const q = new URLSearchParams(window.location.search);
+  q.set("seed", p.seed);
+  q.set("players", String(p.players));
+  q.set("map", p.mapId);
+  q.set("preset", p.presetId);
   window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`);
 }
 
-function useReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
-  const [reduced, setReduced] = useState(() => window.matchMedia(query).matches);
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
-    const onChange = () => setReduced(mq.matches);
+    const onChange = () => setMatch(mq.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
+  }, [query]);
+  return match;
 }
 
-/**
- * Phase 2 milestone 1: the game screen, watching a bot-only game. Human actions, setup and
- * pass-and-play come in later milestones.
- */
+function createStore(reducedMotion: boolean): GameStore {
+  const store = new GameStore(paramsFromUrl(), { reducedMotion });
+  const at = startAt();
+  if (at !== null) {
+    store.runSync(at);
+    store.pause();
+  }
+  return store;
+}
+
+/** The game screen, watching a bot-only game. Human actions and setup come in later milestones. */
 export function GameScreen() {
-  const reducedMotion = useReducedMotion();
-  const [store] = useState(() => new GameStore(paramsFromUrl(), { reducedMotion }));
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
+  const sheetLayout = useMedia(SHEET_QUERY);
+  const [store] = useState(() => createStore(reducedMotion));
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [selected, setSelected] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"log" | "tile" | null>(null);
@@ -78,51 +99,55 @@ export function GameScreen() {
   const s = snap.display;
   const map = s.config.map;
   const preset = estates.getPreset(snap.params.presetId)?.name ?? snap.params.presetId;
-  const focusTile = selected ?? s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
-  const latest = snap.log.find((l) => l.kind !== "turn") ?? snap.log[0];
+  const here = s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
+  const focusTile = selected ?? here;
 
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
-    // Phones show tile details in a sheet; desktops in the right-hand panel.
-    if (window.matchMedia(PHONE_QUERY).matches) setSheet("tile");
+    if (sheetLayout) setSheet("tile");
   };
   const newGame = (patch: Partial<GameParams>) => {
     setSelected(null);
     store.newGame({ ...snap.params, seed: randomSeed(), ...patch });
   };
 
-  const controls = (where: string) => (
+  const speed = (where: string) => (
+    <fieldset className="speed">
+      <legend className="visually-hidden">Bot speed</legend>
+      {SPEEDS.map((sp) => (
+        <label key={sp.id} className={snap.speed === sp.id ? "on" : ""}>
+          <input
+            type="radio"
+            name={`speed-${where}`}
+            value={sp.id}
+            checked={snap.speed === sp.id}
+            onChange={() => store.setSpeed(sp.id)}
+          />
+          {sp.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+
+  const controls = (where: string, withSpeed: boolean) => (
     <div className="controls">
+      {/* The screen's one primary action. */}
       <button
         type="button"
-        className="control primary-quiet"
+        className="button primary"
         onClick={() => (snap.paused ? store.resume() : store.pause())}
       >
         {snap.paused ? "Resume" : "Pause"}
       </button>
       <button
         type="button"
-        className="control"
+        className="button"
         onClick={() => store.skip()}
         disabled={!snap.animating}
       >
         Skip animation
       </button>
-      <fieldset className="speed">
-        <legend className="visually-hidden">Bot speed</legend>
-        {SPEEDS.map((sp) => (
-          <label key={sp.id} className={snap.speed === sp.id ? "on" : ""}>
-            <input
-              type="radio"
-              name={`speed-${where}`}
-              value={sp.id}
-              checked={snap.speed === sp.id}
-              onChange={() => store.setSpeed(sp.id)}
-            />
-            {sp.label}
-          </label>
-        ))}
-      </fieldset>
+      {withSpeed && speed(where)}
     </div>
   );
 
@@ -142,8 +167,8 @@ export function GameScreen() {
       <label>
         Bots{" "}
         <select name="players" defaultValue={snap.params.players} key={`p${snap.params.players}`}>
-          {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-            <option key={n}>{n}</option>
+          {[2, 3, 4, 5, 6, 7, 8].map((k) => (
+            <option key={k}>{k}</option>
           ))}
         </select>
       </label>
@@ -167,28 +192,29 @@ export function GameScreen() {
           ))}
         </select>
       </label>
-      <button type="submit" className="control">
+      <button type="submit" className="button">
         New game
       </button>
     </form>
   );
 
   return (
-    <div className="game">
+    <div className="game" data-map={map.id}>
       <header className="topbar">
         <h1 className="wordmark">Estates</h1>
         <p className="topbar-info">
-          Watching {s.players.length} bots on the {map.name} board with {preset} rules
+          {s.players.length} bots, {map.name} board, {preset} rules
         </p>
         <div className="topbar-wide">{watchSettings}</div>
       </header>
 
-      <aside className="rail-left">
+      <aside className="rail-players">
         <PlayerList snap={snap} />
-        <p className="pot">
-          {s.config.rules.freeParkingJackpot ? `Pot ${s.pot}. ` : ""}Bank:{" "}
+        <p className="bank">
+          {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
           {s.bank.houses ?? "unlimited"} houses, {s.bank.hotels ?? "unlimited"} hotels
         </p>
+        <div className="rail-controls">{controls("desk", true)}</div>
       </aside>
 
       <div className="strip">
@@ -209,32 +235,31 @@ export function GameScreen() {
         {snap.error && <p className="error">The game stopped: {snap.error}</p>}
       </main>
 
-      <aside className="rail-right">
-        <Inspector state={s} tile={focusTile} />
+      <aside className="rail-side">
+        <div className="side-inspector">
+          <Inspector state={s} tile={focusTile} />
+        </div>
         <h2 className="rail-heading">What happened</h2>
         <div className="log-scroll">
-          <Log lines={snap.log} players={s.players} />
+          <Log turns={snap.turns} players={s.players} />
         </div>
       </aside>
 
-      <section className="phone-bar" aria-label="Game controls">
-        <button
-          type="button"
-          className="ticker"
-          onClick={() => setSheet("log")}
-          aria-label="Open the full log"
-        >
-          <span className="ticker-text">{latest?.text}</span>
-          <span className="ticker-more">Log</span>
-        </button>
-        {controls("phone")}
+      <RouteCards snap={snap} onSelect={selectTile} />
+
+      <button type="button" className="event-line" onClick={() => setSheet("log")}>
+        <span className="event-text">{stageCaption(snap)}</span>
+        <span className="event-more">Log</span>
+      </button>
+
+      <section className="phone-panel" aria-label="Game controls">
+        {controls("phone", false)}
         <details className="phone-watch">
-          <summary>New game</summary>
+          <summary>Speed and new game</summary>
+          {speed("phone")}
           {watchSettings}
         </details>
       </section>
-
-      <div className="rail-left-controls">{controls("desk")}</div>
 
       {sheet && (
         <div className="sheet-backdrop" onClick={() => setSheet(null)}>
@@ -245,11 +270,11 @@ export function GameScreen() {
             aria-label={sheet === "log" ? "Log" : "Tile"}
             onClick={(e) => e.stopPropagation()}
           >
-            <button type="button" className="sheet-close" onClick={() => setSheet(null)}>
+            <button type="button" className="button sheet-close" onClick={() => setSheet(null)}>
               Close
             </button>
             {sheet === "log" ? (
-              <Log lines={snap.log} players={s.players} />
+              <Log turns={snap.turns} players={s.players} />
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
@@ -258,8 +283,65 @@ export function GameScreen() {
       )}
 
       <p className="visually-hidden" aria-live="polite">
-        {snap.log.find((l) => l.kind !== "event")?.text}
+        {snap.turns[0]?.lines.at(-1)?.text}
       </p>
     </div>
+  );
+}
+
+/** Phones: the current player's tile and the next two, readable at full size. */
+function RouteCards({ snap, onSelect }: { snap: Snapshot; onSelect: (tile: number) => void }) {
+  const s = snap.display;
+  const map = s.config.map;
+  const start = s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
+  const stops = [0, 1, 2].map((k) => (start + k) % map.tiles.length);
+  return (
+    <ol className="route" aria-label="This tile and the next two">
+      {stops.map((i) => {
+        const t = map.tiles[i];
+        const ps = s.properties[i];
+        const group = t?.kind === "property" ? map.groups.find((g) => g.id === t.group) : undefined;
+        const owner = ps?.owner ? s.players.find((p) => p.id === ps.owner) : undefined;
+        const color = playerColor(s.players, owner?.id);
+        return (
+          <li
+            key={i}
+            className={`route-stop${i === start ? " here" : ""}`}
+            style={{ "--group": group?.color ?? "var(--corner)" } as CSSProperties}
+          >
+            <button type="button" onClick={() => onSelect(i)}>
+              <span className="route-band">
+                <TileIcon map={map} index={i} className="route-icon" />
+              </span>
+              <span className="route-name">{t?.name}</span>
+              <span className="route-meta">
+                {ps?.mortgaged ? (
+                  <span className="stamp">Mortgaged</span>
+                ) : (
+                  <span className="route-price num">
+                    {t && "price" in t
+                      ? money(s, t.price)
+                      : t?.kind === "tax"
+                        ? money(s, t.amount)
+                        : ""}
+                  </span>
+                )}
+                {owner && (
+                  <span className="route-owner" style={{ background: color, color: inkOn(color) }}>
+                    <PieceIcon
+                      piece={playerPiece(s.players, owner.id)}
+                      color={inkOn(color)}
+                      label=""
+                      decorative
+                    />
+                    {owner.name}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
