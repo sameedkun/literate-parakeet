@@ -27,8 +27,8 @@ export interface Snapshot {
   committed: State;
   /** What the board shows: the committed state, or a step part-way through animating it. */
   display: State;
-  /** Newest first. */
-  log: LogLine[];
+  /** The log, one block per turn: newest turn first, each turn's lines in order. */
+  turns: TurnBlock[];
   dice: { id: number; dice: [number, number]; speed?: estates.SpeedFace } | null;
   card: { id: number; deck: string; text: string; player: string } | null;
   decision: { id: number; actor: string; label: string } | null;
@@ -42,6 +42,30 @@ export interface Snapshot {
   /** True while the queue is playing an action's animation. */
   animating: boolean;
   error: string | null;
+}
+
+export interface TurnBlock {
+  id: number;
+  round: number;
+  player: string;
+  /** In the order they happened. */
+  lines: LogLine[];
+}
+
+/** How many turns the log keeps. */
+const MAX_TURNS = 80;
+
+/**
+ * What the stage says under the dice: the latest thing that happened in the current turn, or,
+ * at the start of a turn, who is to roll. Never a line from an earlier turn.
+ */
+export function stageCaption(snap: Pick<Snapshot, "turns" | "display">): string {
+  const turn = snap.turns[0];
+  const last = turn?.lines.at(-1);
+  if (last) return last.text;
+  const who = snap.display.players.find((p) => p.id === snap.display.turn.player);
+  if (!who) return "";
+  return who.jail ? `${who.name} is in jail` : `${who.name} to roll`;
 }
 
 /** Names for bot seats: a mix that suits both built-in maps. */
@@ -149,6 +173,8 @@ export class GameStore {
       while (this.queue.length > 0) this.runStep(this.queue.shift() as Step);
       this.settle();
     }
+    // Nothing is animating after a jump: no money pop-ups or trails left over.
+    this.snap = { ...this.snap, money: [], trail: [] };
     this.emit();
   }
 
@@ -164,18 +190,12 @@ export class GameStore {
     if (!created.ok) throw new Error(created.error.message);
     const state = created.value;
     this.memories = new Map(state.players.map((p) => [p.id, estates.newBotMemory()]));
-    const first: LogLine = {
-      id: this.nextId++,
-      text: `Round 1. ${state.players[0]?.name ?? ""}'s turn.`,
-      player: state.players[0]?.id ?? null,
-      kind: "turn",
-    };
     return {
       params,
       setup,
       committed: state,
       display: cloneForDisplay(state),
-      log: [first],
+      turns: [{ id: this.nextId++, round: state.round, player: state.turn.player, lines: [] }],
       dice: null,
       card: null,
       decision: null,
@@ -301,8 +321,27 @@ export class GameStore {
       case "event": {
         const e = step.event;
         const line = describeEvent(d, e);
-        if (line) patch.log = [{ ...line, id: this.nextId++ }, ...this.snap.log].slice(0, 300);
-        if (e.type === "turnStarted") patch.trail = [];
+        if (e.type === "turnStarted") {
+          // A new turn starts with a clean stage: no dice, no previous action, no card.
+          patch.turns = [
+            { id: this.nextId++, round: e.round, player: e.player, lines: [] },
+            ...this.snap.turns,
+          ].slice(0, MAX_TURNS);
+          patch.trail = [];
+          patch.dice = null;
+          patch.decision = null;
+          patch.card = null;
+          patch.highlightTile = null;
+          patch.highlightPlayer = null;
+        } else if (line) {
+          const [current, ...older] = this.snap.turns;
+          if (current) {
+            patch.turns = [
+              { ...current, lines: [...current.lines, { ...line, id: this.nextId++ }] },
+              ...older,
+            ];
+          }
+        }
         if (e.type === "moved" && e.via !== "forward") patch.trail = [];
         applyEvent(d, e);
         const fx = step.fx;
