@@ -265,11 +265,21 @@
   .side-inspector {
     display: none;
   }
+  /*
+   * The page is exactly one screen tall: the side panel takes what the players and controls leave
+   * and its log or chat scrolls inside it (never below the fold, never squeezed to nothing).
+   */
+  .game {
+    height: 100dvh;
+  }
   .rail-side {
     max-height: none;
+    min-height: 0;
+    align-self: stretch;
   }
-  .rail-side .log-scroll {
-    max-height: 40dvh;
+  .rail-side .log-scroll,
+  .rail-side .side-chat {
+    min-height: 120px;
   }
   .player {
     padding: 6px 12px;
@@ -287,9 +297,28 @@
   }
 }
 
+/*
+ * Laptop windows (1366×768, 1366×650, 1280×720): the side column is short, so the player cards
+ * drop their second line (the tile details and log still have it) and the title shrinks, leaving
+ * room for the log and chat.
+ */
+@media (min-width: 1200px) and (max-width: 1399px) and (max-height: 820px) {
+  .wordmark {
+    font-size: var(--step-2);
+  }
+  .topbar-info {
+    font-size: var(--step--1);
+  }
+  .rail-players .player-sub,
+  .rail-players .bank {
+    display: none;
+  }
+}
+
 /* Phones, tablets and small laptops: one column. */
 @media (max-width: 1199px) {
   .game {
+    height: auto;
     padding: 8px 0 0;
     gap: 8px;
     grid-template-columns: minmax(0, 1fr);

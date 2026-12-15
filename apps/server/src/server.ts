@@ -22,6 +22,11 @@ export async function startServer(
   config: ServerConfig,
   opts: { store?: RoomStore; exitOnShutdown?: boolean } = {},
 ): Promise<RunningServer> {
+  // Refused matchmaking (wrong invite key, full room, removed player) answers with a standard
+  // HTTP status (404/500) and the Colyseus code in the body. Colyseus 0.18 otherwise uses the code
+  // itself (520–526) as the status, which Cloudflare treats as its own origin errors and replaces
+  // with an error page, so players would never see why. The web client reads the body (SDK 0.18.10+).
+  matchMaker.controller.standardHttpStatus = true;
   const store =
     opts.store ??
     (config.dataDir

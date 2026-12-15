@@ -123,3 +123,51 @@ test("the host removes a guest, who can't come back; a bad code is explained", a
   await kim.goto("/r/ZZZZZZ");
   await expect(kim.getByText(/no room with the code ZZZZZZ/)).toBeVisible();
 });
+
+test("on a laptop screen the in-game chat and log fit on screen", async ({ browser }) => {
+  // 1200–1399 px wide: board and one side column. Chat used to be missing here (it only opened as
+  // a sheet, whose button is hidden at this width) and the side column ran below the screen.
+  for (const [width, height] of [
+    [1366, 768],
+    [1366, 650],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    await createRoom(page, "Hana");
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: "Add a bot" }).first().click();
+      await expect(page.getByText("Open seat")).toHaveCount(2 - i);
+    }
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page.locator(".board")).toBeVisible();
+    // The box's top and bottom, and the window height, so a failure says by how much.
+    const where = (selector: string) =>
+      page.locator(selector).evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), window: innerHeight };
+      });
+    const inView = (selector: string) =>
+      expect(async () => {
+        const box = await where(selector);
+        expect(
+          box.bottom > box.top && box.top >= 0 && box.bottom <= box.window,
+          `${selector} at ${width}×${height}: ${JSON.stringify(box)}`,
+        ).toBe(true);
+      }).toPass({ timeout: 10_000 });
+    await inView(".rail-side .log-scroll");
+    await page.getByRole("tab", { name: /Chat/ }).click();
+    const message = page.getByRole("textbox", { name: "Message" });
+    await expect(message).toBeVisible();
+    await inView(".rail-side .side-chat");
+    await message.fill(`hello at ${width}×${height}`);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator(".side-chat .chat-list")).toContainText(
+      `hello at ${width}×${height}`,
+    );
+    // The page itself doesn't scroll: the log and chat scroll inside the side column.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      height,
+    );
+    await context.close();
+  }
+});
