@@ -42,6 +42,16 @@
 .topbar-wide {
   margin-left: auto;
 }
+.topbar-warning {
+  margin: 0;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--money-out);
+  font-weight: 800;
+  font-size: var(--step--1);
+}
 
 .rail-players {
   grid-area: players;
@@ -113,6 +123,16 @@
   font-family: var(--font-display);
   font-weight: 600;
   cursor: pointer;
+}
+.button > svg {
+  vertical-align: -3px;
+}
+.button.undo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 .button:active {
   transform: translate(2px, 2px);

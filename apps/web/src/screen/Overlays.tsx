@@ -1,7 +1,10 @@
 import { estates } from "@game/engine";
 import { useMemo, useState, type CSSProperties } from "react";
+import { restartToUpdate, usePwa } from "../app/pwa";
 import { navigate } from "../app/router";
 import { setCurrentGame } from "../app/session";
+import { Undo2 } from "lucide-react";
+import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
 import { resignNote, resultLine } from "../game/results";
@@ -86,6 +89,7 @@ export function ManageSheet({
         <header className="sheet-head">
           <h2>Your properties</h2>
           <span className="num">Cash {money(s, me?.cash ?? 0)}</span>
+          <UndoButton snap={snap} store={store} />
           <button type="button" className="button" onClick={onClose}>
             Done
           </button>
@@ -146,13 +150,34 @@ export function ManageSheet({
   );
 }
 
-/** Asked when the browser's Back button would leave a game that can't be saved yet. */
+/**
+ * Undo (proposal 0002 §9): takes back the acting player's latest build, sale or mortgage. Shown
+ * only while there is one to take back.
+ */
+export function UndoButton({ snap, store }: { snap: Snapshot; store: GameStore }) {
+  const undo = snap.undo;
+  if (!undo || snap.animating) return null;
+  const what = describeAction(snap.committed, undo.actor, undo.action);
+  return (
+    <button
+      type="button"
+      className="button undo"
+      title={`Undo: ${what}`}
+      aria-label={`Undo: ${what}`}
+      onClick={() => store.undo()}
+    >
+      <Undo2 aria-hidden="true" size={18} /> Undo
+    </button>
+  );
+}
+
+/** Asked when the browser's Back button would leave a game that can't be saved (storage blocked). */
 export function LeaveGame({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   return (
     <div className="handover" role="dialog" aria-modal="true" aria-labelledby="leave-title">
       <div className="handover-card">
         <h2 id="leave-title">Leave game?</h2>
-        <p>It isn't saved yet: leaving ends it.</p>
+        <p>Your browser is blocking storage, so this game can't be saved: leaving ends it.</p>
         <div className="menu-confirm">
           <button type="button" className="button primary" autoFocus onClick={onStay}>
             Keep playing
@@ -195,18 +220,21 @@ export function Handover({ snap, store }: { snap: Snapshot; store: GameStore }) 
   );
 }
 
-/** In-game menu (proposal 0002 §2): resume, resign a player, end the game. */
+/** In-game menu (proposal 0002 §2): resume, save and exit, resign a player, end the game. */
 export function GameMenu({
   snap,
   store,
   onClose,
   onEndGame,
+  onSaveAndExit,
 }: {
   snap: Snapshot;
   store: GameStore;
   onClose: () => void;
   /** End now and show the standings ("Game ended early"). */
   onEndGame: () => void;
+  /** Null where the game can't be saved (storage blocked). */
+  onSaveAndExit: (() => void) | null;
 }) {
   const s = snap.committed;
   const [resigning, setResigning] = useState<string | null>(null);
@@ -224,6 +252,11 @@ export function GameMenu({
         <button type="button" className="button primary" onClick={onClose}>
           Resume
         </button>
+        {onSaveAndExit && !s.result && (
+          <button type="button" className="button" onClick={onSaveAndExit}>
+            Save and exit
+          </button>
+        )}
         {!s.result && active.length > 0 && (
           <section>
             <h3>Resign a player</h3>
@@ -264,7 +297,7 @@ export function GameMenu({
         <section>
           {ending ? (
             <div className="menu-confirm">
-              <p>End this game now? You'll see the standings, and it isn't saved.</p>
+              <p>End this game now? You'll see the standings, and the saved game is deleted.</p>
               <button type="button" className="button danger" onClick={onEndGame}>
                 End the game
               </button>
@@ -297,6 +330,7 @@ export function GameOver({
   const s = snap.committed;
   const stats = useMemo(() => gameStats(snap.setup, store.actionLog), [snap.setup, store]);
   const winner = stats.ranking[0];
+  const pwa = usePwa();
   const rematch = () => {
     const source = {
       setup: { ...snap.setup, seed: Math.random().toString(36).slice(2, 10) },
@@ -356,6 +390,14 @@ export function GameOver({
         {stats.topEarner && (
           <p>
             Most rent: {tileName(s, stats.topEarner.tile)}, {money(s, stats.topEarner.rent)}.
+          </p>
+        )}
+        {pwa.updateReady && (
+          <p role="status">
+            A new version is ready.{" "}
+            <button type="button" className="button small" onClick={restartToUpdate}>
+              Restart to update
+            </button>
           </p>
         )}
         <div className="menu-row">

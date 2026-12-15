@@ -1,6 +1,7 @@
 import { estates } from "@game/engine";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
+import { Autosaver, describeSave, saveRecord, saves, storageWorks } from "../app/saves";
 import { currentGame, setCurrentGame } from "../app/session";
 import type { Speed } from "../game/animation";
 import { money } from "../game/format";
@@ -94,13 +95,82 @@ function createStore(source: GameSource, reducedMotion: boolean): GameStore {
   return store;
 }
 
-/** The game screen. Without a game to show (e.g. after a reload), it goes back to the start. */
+/**
+ * The game screen. Without a game in hand (after a reload, or Back then Forward) it continues the
+ * saved game; with none to continue, it goes back to the start.
+ */
 export function GameScreen() {
-  const [source] = useState(sourceFromUrl);
+  const [source, setSource] = useState(sourceFromUrl);
   useEffect(() => {
-    if (!source) navigate("/", { replace: true });
+    if (source) return;
+    let live = true;
+    saves()
+      .load()
+      .catch(() => null)
+      .then((record) => {
+        if (!live) return;
+        const info = record && describeSave(record);
+        if (info?.ok) {
+          setSource({ setup: info.record.setup, tokens: info.record.tokens, log: info.record.log });
+        } else navigate("/", { replace: true });
+      });
+    return () => {
+      live = false;
+    };
   }, [source]);
+  useEffect(() => () => setCurrentGame(null), []);
   return source ? <Game source={source} /> : null;
+}
+
+/**
+ * Autosave (proposal 0002 §2): a game set up on this device is saved after every action, and the
+ * save is deleted when the game ends. Bot-only games watched from Home aren't saved. Returns
+ * whether saving works (null until known) and the saver.
+ */
+function useAutosave(store: GameStore, enabled: boolean) {
+  const [works, setWorks] = useState<boolean | null>(null);
+  const [saver] = useState(() =>
+    enabled
+      ? new Autosaver(
+          saves(),
+          () => {
+            const snap = store.getSnapshot();
+            return saveRecord(snap.setup, store.actionLog, snap.tokens, Date.now());
+          },
+          () => setWorks(false),
+        )
+      : null,
+  );
+  useEffect(() => {
+    if (!saver) return;
+    let live = true;
+    storageWorks().then((ok) => live && setWorks(ok));
+    let saved = -1;
+    let setup: object | null = null;
+    const onChange = () => {
+      const snap = store.getSnapshot();
+      if (snap.committed.result) {
+        if (saved !== -2) void saver.clear();
+        saved = -2;
+        return;
+      }
+      if (snap.actions === saved && snap.setup === setup) return;
+      saved = snap.actions;
+      setup = snap.setup;
+      saver.request();
+    };
+    onChange();
+    const unsubscribe = store.subscribe(onChange);
+    const flush = () => void saver.flush();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      live = false;
+      unsubscribe();
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [store, saver]);
+  return { works, saver };
 }
 
 function Game({ source }: { source: GameSource }) {
@@ -108,6 +178,7 @@ function Game({ source }: { source: GameSource }) {
   const sheetLayout = useMedia(SHEET_QUERY);
   const [store] = useState(() => createStore(source, reducedMotion));
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const autosave = useAutosave(store, !("params" in source) && startAt() === null);
   const [selected, setSelected] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"log" | "tile" | null>(null);
   const [overlay, setOverlay] = useState<"manage" | "menu" | "results" | null>(null);
@@ -166,10 +237,16 @@ function Game({ source }: { source: GameSource }) {
     store.pause();
     setEndedSetup(snap.setup);
     setOverlay("results");
+    void autosave.saver?.clear();
+  };
+  const saveAndExit = async () => {
+    await autosave.saver?.flush();
+    navigate("/");
   };
 
-  // Until saving exists, leaving a game with humans in it loses it: ask first (reload, close, Back).
-  const unsaved = humans > 0 && !snap.committed.result && !endedEarly;
+  // Where the browser blocks storage, leaving a game with humans in it loses it: ask first
+  // (reload, close, Back). Elsewhere the game is saved after every action.
+  const unsaved = autosave.works === false && humans > 0 && !snap.committed.result && !endedEarly;
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
   useEffect(() => {
     if (!unsaved) return;
@@ -313,6 +390,11 @@ function Game({ source }: { source: GameSource }) {
             : `${humans} ${humans === 1 ? "human" : "humans"}, ${s.players.length - humans} ${s.players.length - humans === 1 ? "bot" : "bots"}`}
           , {map.name} board, {preset} rules
         </p>
+        {autosave.works === false && !watching && (
+          <p className="topbar-warning" role="status">
+            This game won't be saved: your browser is blocking storage.
+          </p>
+        )}
         <div className="topbar-wide">{watchSettings}</div>
       </header>
 
@@ -408,7 +490,13 @@ function Game({ source }: { source: GameSource }) {
         <ManageSheet snap={snap} store={store} onClose={() => setOverlay(null)} />
       )}
       {overlay === "menu" && (
-        <GameMenu snap={snap} store={store} onClose={closeMenu} onEndGame={endEarly} />
+        <GameMenu
+          snap={snap}
+          store={store}
+          onClose={closeMenu}
+          onEndGame={endEarly}
+          onSaveAndExit={autosave.works === false ? null : saveAndExit}
+        />
       )}
       {overlay === "results" && finished && (
         <GameOver snap={snap} store={store} endedEarly={endedEarly && !over} />

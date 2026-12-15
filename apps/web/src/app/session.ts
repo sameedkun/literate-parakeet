@@ -1,8 +1,9 @@
 import type { GameSource } from "../game/store";
 
 /**
- * The game started from the setup screen, kept for this page session. (Saved games, which
- * survive reloads, come with milestone 3.)
+ * The game to open on /game: started from the setup screen, a rematch, or a saved game being
+ * continued. The game screen forgets it when it closes; after that (a reload, Back then Forward)
+ * /game continues the autosave instead, which is always newer.
  */
 let current: GameSource | null = null;
 

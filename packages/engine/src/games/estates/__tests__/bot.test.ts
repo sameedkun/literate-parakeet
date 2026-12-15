@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chooseAction, newBotMemory } from "../bot/heuristic";
+import { chooseAction } from "../bot/heuristic";
+import { newBotMemory, observeBotMemory, type BotMemory } from "../bot/memory";
 import { configFromPreset } from "../config/presets";
 import { getLegalActions } from "../legal";
 import { runBotGame } from "../sim/run-game";
@@ -20,6 +21,16 @@ import {
 
 const decide = (s: EstatesState, me: string, memory = newBotMemory()) =>
   chooseAction(playerView(s, me), getLegalActions(s, me), me, memory);
+
+/**
+ * Decides as the host would: the chosen action then goes into the bot's memory (memory is a fold
+ * over the log, see bot/memory.ts), as if it had been applied and logged.
+ */
+function decideAndLog(s: EstatesState, me: string, box: { memory: BotMemory }) {
+  const action = decide(s, me, box.memory);
+  box.memory = observeBotMemory(box.memory, s, { actor: me, action });
+  return action;
+}
 
 function atWillowWalk(cash: number): EstatesState {
   const s = setCash(newGame({ players: 3 }), "p1", cash);
@@ -94,16 +105,16 @@ describe("heuristic bot", () => {
       "p2",
       "boathouse-row",
     );
-    const memory = newBotMemory();
-    const first = decide(s, "p1", memory);
+    const box = { memory: newBotMemory() };
+    const first = decideAndLog(s, "p1", box);
     expect(first).toMatchObject({
       type: "proposeTrade",
       to: "p2",
       receive: { tiles: [tileIndex(s, "boathouse-row")] },
     });
-    expect(decide(s, "p1", memory)).toEqual({ type: "roll" }); // already proposed this turn
-    memory.proposedOn = [];
-    const second = decide(s, "p1", memory);
+    expect(decideAndLog(s, "p1", box)).toEqual({ type: "roll" }); // already proposed this turn
+    box.memory = { ...box.memory, proposedOn: [] };
+    const second = decideAndLog(s, "p1", box);
     if (first.type !== "proposeTrade" || second.type !== "proposeTrade")
       throw new Error("expected offers");
     expect(second.give.cash).toBeGreaterThan(first.give.cash);
@@ -137,14 +148,14 @@ describe("bot offers to humans", () => {
   }
   /** The same position on p1's turn in another round (a new own turn for the bot). */
   const inRound = (s: EstatesState, round: number) => edit(s, (x) => void (x.round = round));
-  const offer = (s: EstatesState, memory: ReturnType<typeof newBotMemory>) => {
-    const a = decide(s, "p1", memory);
+  const offer = (s: EstatesState, memory: { memory: BotMemory }) => {
+    const a = decideAndLog(s, "p1", memory);
     return a.type === "proposeTrade" ? a : null;
   };
 
   it("offers a given human at most once every 3 of the bot's turns", () => {
     const s = wantsTwo();
-    const memory = newBotMemory({ humans: ["p2"] });
+    const memory = { memory: newBotMemory({ humans: ["p2"] }) };
     expect(offer(inRound(s, 1), memory)?.to).toBe("p2");
     expect(offer(inRound(s, 2), memory)).toBeNull();
     expect(offer(inRound(s, 3), memory)).toBeNull();
@@ -156,7 +167,7 @@ describe("bot offers to humans", () => {
     // p1 has one Riverside lot, p2 another; the third is still the bank's.
     let s = own(own(newGame({ players: 3 }), "p1", "willow-walk"), "p2", "boathouse-row");
     s = setCash(s, "p1", 3000);
-    const memory = newBotMemory({ humans: ["p2"] });
+    const memory = { memory: newBotMemory({ humans: ["p2"] }) };
     const first = offer(inRound(s, 1), memory);
     expect(first?.receive.tiles).toEqual([tileIndex(s, "boathouse-row")]);
     // p2 turns it down; the same lots are not offered again, however long the bot waits.
@@ -168,7 +179,7 @@ describe("bot offers to humans", () => {
 
   it("leaves offers between bots unlimited", () => {
     const s = wantsTwo();
-    const memory = newBotMemory(); // p2 is a bot
+    const memory = { memory: newBotMemory() }; // p2 is a bot
     expect(offer(inRound(s, 1), memory)?.to).toBe("p2");
     expect(offer(inRound(s, 2), memory)?.to).toBe("p2");
     expect(offer(inRound(s, 3), memory)?.to).toBe("p2");

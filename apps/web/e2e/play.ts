@@ -170,7 +170,7 @@ export async function playUntil(
         ? (find(/^Yes, declare bankruptcy$/) ?? find(/^Declare bankruptcy$/))
         : undefined) ??
       (primary && !primary.disabled ? primary.name : undefined) ??
-      buttons.find((b) => !b.disabled && b.name !== "Manage")?.name;
+      buttons.find((b) => !b.disabled && b.name !== "Manage" && b.name !== "Undo")?.name;
     if (!pick) throw new Error(`Nothing to press among: ${names.join(" | ")}`);
     moves.push(pick);
     await press(page, pick);

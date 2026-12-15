@@ -1,13 +1,15 @@
 /* Manage sheet, menu, handover and game over. */
 .sheet-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-bottom: 8px;
 }
 .sheet-head h2 {
   margin: 0;
   flex: 1;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 600;
 }

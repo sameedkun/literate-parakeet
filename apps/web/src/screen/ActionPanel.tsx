@@ -5,6 +5,7 @@ import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
 import type { GameStore, Snapshot } from "../game/store";
 import { PieceIcon } from "./art/Pieces";
+import { UndoButton } from "./Overlays";
 import { rentSummary } from "./Stage";
 import { inkOn, playerColor, playerPiece } from "./theme";
 import "./actions.css";
@@ -56,10 +57,16 @@ export function ActionPanel({
     setConfirmBankrupt(false);
   };
   const has = (type: Legal["type"]) => legal.some((l) => l.type === type);
-  const manage = (has("build") || has("sellBuilding") || has("mortgage") || has("unmortgage")) && (
-    <button type="button" className="button" onClick={onManage}>
-      Manage
-    </button>
+  const canManage = has("build") || has("sellBuilding") || has("mortgage") || has("unmortgage");
+  const manage = (
+    <>
+      {canManage && (
+        <button type="button" className="button" onClick={onManage}>
+          Manage
+        </button>
+      )}
+      <UndoButton snap={snap} store={store} />
+    </>
   );
   const who = (
     <p className="actions-who" style={{ "--who": playerColor(s.players, actor) } as CSSProperties}>

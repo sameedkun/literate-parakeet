@@ -80,7 +80,8 @@ export class GameHost {
   private readonly log: ActionLog<Action> = [];
   private readonly clocks = new Map<string, ClockRecord>();
   private readonly bots: Set<PlayerId>;
-  private readonly memories = new Map<PlayerId, estates.BotMemory>();
+  /** Each seat's bot memory: a fold over the action log (I-014), rebuilt when a game is restored. */
+  private readonly memories: Map<PlayerId, estates.BotMemory>;
   private readonly seen = new Map<PlayerId, Map<string, SubmitResult>>();
   private readonly scheduler: Scheduler;
   private timer: unknown = null;
@@ -104,8 +105,7 @@ export class GameHost {
     this.state = created.value;
     this.currentView = estates.playerView(this.state, null);
     this.bots = new Set(bots);
-    const humans = setup.seats.filter((s) => !s.isBot).map((s) => s.id);
-    for (const s of setup.seats) this.memories.set(s.id, estates.newBotMemory({ humans }));
+    this.memories = estates.initialBotMemories(setup);
     this.paused = paused;
     this.changedAt = this.scheduler.now();
   }
@@ -132,6 +132,7 @@ export class GameHost {
     for (const entry of record.log) {
       const r = estates.applyAction(host.state, entry);
       if (!r.ok) throw new Error(`Replay failed at ${host.log.length}: ${r.error.message}`);
+      host.remember(host.state, entry);
       host.state = r.value.state;
       host.log.push(entry);
     }
@@ -243,6 +244,7 @@ export class GameHost {
     }
     const r = estates.applyAction(this.state, envelope);
     if (!r.ok) return { ok: false, error: { code: r.error.code, message: r.error.message } };
+    this.remember(this.state, envelope);
     this.state = r.value.state;
     this.log.push(envelope);
     const view = estates.playerView(this.state, null);
@@ -258,6 +260,13 @@ export class GameHost {
       this.schedule();
     }
     return { ok: true };
+  }
+
+  /** Folds an applied action into its actor's bot memory (the bot only reads it). */
+  private remember(before: State, envelope: ActionEnvelope<Action>): void {
+    const memory = this.memories.get(envelope.actor);
+    if (memory)
+      this.memories.set(envelope.actor, estates.observeBotMemory(memory, before, envelope));
   }
 
   /** Starts the deadlines `pending()` asks for (one per clock key, never extended); drops the rest. */

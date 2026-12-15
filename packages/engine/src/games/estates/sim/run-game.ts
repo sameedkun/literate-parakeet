@@ -5,13 +5,8 @@
 import type { ActionEnvelope, GameSetup, PlayerId } from "../../../core/game-module";
 import { applyAction } from "../apply";
 import { netWorth } from "../board";
-import {
-  chooseAction,
-  DEFAULT_PROFILE,
-  newBotMemory,
-  type BotMemory,
-  type BotProfile,
-} from "../bot/heuristic";
+import { chooseAction, DEFAULT_PROFILE, type BotProfile } from "../bot/heuristic";
+import { newBotMemory, observeBotMemory, type BotMemory } from "../bot/memory";
 import { checkInvariants } from "../invariants";
 import { getLegalActions } from "../legal";
 import { pending } from "../pending";
@@ -131,6 +126,8 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
     if (!r.ok)
       return fail(`bot chose ${JSON.stringify(action)}: ${r.error.code} ${r.error.message}`);
     log.push({ actor, action });
+    const mine = memory.get(actor);
+    if (mine) memory.set(actor, observeBotMemory(mine, state, { actor, action }));
     const violations = checkInvariants(state, r.value.state, r.value.events);
     const before = state;
     state = r.value.state;
