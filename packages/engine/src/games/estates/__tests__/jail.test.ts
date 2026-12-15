@@ -18,9 +18,9 @@ describe("jail", () => {
     s = r.state;
     expect(player(s, "p1")).toMatchObject({ jail: null, cash: 1450 });
     expect(r.events).toContainEqual({ type: "releasedFromJail", player: "p1", how: "fine" });
-    rigDice(2, 3);
+    rigDice(1, 2);
     s = act(s, "p1", { type: "roll" }).state;
-    expect(player(s, "p1").position).toBe(15);
+    expect(player(s, "p1").position).toBe(13);
   });
 
   it("rolling doubles releases you and moves you, without another roll", () => {
