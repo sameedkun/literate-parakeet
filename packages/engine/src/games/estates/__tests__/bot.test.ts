@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseAction } from "../bot/heuristic";
+import { BOT_PROFILES, chooseAction, DEFAULT_PROFILE, profileFor } from "../bot/heuristic";
 import { newBotMemory, observeBotMemory, type BotMemory } from "../bot/memory";
 import { configFromPreset } from "../config/presets";
 import { getLegalActions } from "../legal";
@@ -207,5 +207,66 @@ describe("bot-vs-bot games", { timeout: 60_000 }, () => {
       expect(r.failure, `seed unit-${i}`).toBeNull();
       expect(r.final.result).not.toBeNull();
     }
+  });
+});
+
+describe("bot levels", () => {
+  const decideAs = (s: EstatesState, me: string, level: "easy" | "normal" | "hard") =>
+    chooseAction(playerView(s, me), getLegalActions(s, me), me, newBotMemory(), profileFor(level));
+
+  it("plays Normal for seats without a level (older saves, online seats)", () => {
+    expect(profileFor(undefined)).toBe(DEFAULT_PROFILE);
+    expect(BOT_PROFILES.normal).toBe(DEFAULT_PROFILE);
+  });
+
+  it("Easy never proposes trades; Normal and Hard do", () => {
+    const s = own(
+      own(newGame({ players: 3 }), "p1", "willow-walk", "ferry-road"),
+      "p2",
+      "boathouse-row",
+    );
+    expect(decideAs(s, "p1", "easy")).toEqual({ type: "roll" });
+    expect(decideAs(s, "p1", "normal").type).toBe("proposeTrade");
+    expect(decideAs(s, "p1", "hard").type).toBe("proposeTrade");
+  });
+
+  it("Hard mortgages spare lots before selling buildings when in debt", () => {
+    let s = own(newGame({ players: 3 }), "p1", "willow-walk", "ferry-road", "boathouse-row");
+    s = own(s, "p1", "north-station");
+    s = edit(s, (x) => {
+      for (const id of ["willow-walk", "ferry-road", "boathouse-row"]) {
+        x.properties[tileIndex(x, id)]!.buildings = 1;
+      }
+      x.bank.houses = (x.bank.houses ?? 32) - 3;
+    });
+    s = own(s, "p2", "mill-lane", "tanners-yard");
+    s = edit(s, (x) => {
+      x.properties[1]!.buildings = 5;
+      x.properties[3]!.buildings = 5;
+      x.bank.hotels = 10;
+    });
+    s = setCash(placeAt(s, "p1", 39), "p1", 0);
+    rigDice(1, 1); // -> 1 Mill Lane with a hotel
+    s = act(s, "p1", { type: "roll" }).state;
+    expect(s.turn.phase.kind).toBe("debt");
+    expect(decideAs(s, "p1", "normal").type).toBe("sellBuilding");
+    expect(decideAs(s, "p1", "hard")).toEqual({
+      type: "mortgage",
+      tile: tileIndex(s, "north-station"),
+    });
+  });
+
+  it("each seat plays its own level in simulations", () => {
+    const r = runBotGame({
+      config: configFromPreset("quick", { mapId: "classic" }),
+      seed: "levels-unit",
+      seats: [
+        { id: "e", name: "Easy", isBot: true, botLevel: "easy" },
+        { id: "h", name: "Hard", isBot: true, botLevel: "hard" },
+        { id: "n", name: "Normal", isBot: true },
+      ],
+    });
+    expect(r.failure).toBeNull();
+    expect(r.log.some((x) => x.actor === "e" && x.action.type === "proposeTrade")).toBe(false);
   });
 });

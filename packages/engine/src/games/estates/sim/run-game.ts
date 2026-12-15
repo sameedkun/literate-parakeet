@@ -5,7 +5,7 @@
 import type { ActionEnvelope, GameSetup, PlayerId } from "../../../core/game-module";
 import { applyAction } from "../apply";
 import { netWorth } from "../board";
-import { chooseAction, DEFAULT_PROFILE, type BotProfile } from "../bot/heuristic";
+import { chooseAction, profileFor, type BotProfile } from "../bot/heuristic";
 import { newBotMemory, observeBotMemory, type BotMemory } from "../bot/memory";
 import { checkInvariants } from "../invariants";
 import { getLegalActions } from "../legal";
@@ -20,6 +20,7 @@ export interface RunOptions {
   maxActions?: number;
   /** Also apply every concrete legal action (and bid bounds) to check they're really legal. */
   checkLegalActions?: boolean;
+  /** Every seat plays this profile; without it, each seat plays its own `botLevel`. */
   profile?: BotProfile;
 }
 
@@ -76,7 +77,9 @@ export function sampleLegal(legal: LegalAction): EstatesAction[] {
 export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}): RunResult {
   const maxRounds = opts.maxRounds ?? 1000;
   const maxActions = opts.maxActions ?? 50_000;
-  const profile = opts.profile ?? DEFAULT_PROFILE;
+  const profiles = new Map<PlayerId, BotProfile>(
+    setup.seats.map((seat) => [seat.id, opts.profile ?? profileFor(seat.botLevel)]),
+  );
   const log: ActionEnvelope<EstatesAction>[] = [];
   const created = setupGame(setup);
   if (!created.ok) throw new Error(created.error.message);
@@ -118,7 +121,13 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
 
     let action: EstatesAction;
     try {
-      action = chooseAction(playerView(state, actor), legal, actor, memory.get(actor), profile);
+      action = chooseAction(
+        playerView(state, actor),
+        legal,
+        actor,
+        memory.get(actor),
+        profiles.get(actor),
+      );
     } catch (e) {
       return fail(`bot error: ${e instanceof Error ? e.message : String(e)}`);
     }

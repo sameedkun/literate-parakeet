@@ -1,4 +1,4 @@
-import { estates } from "@game/engine";
+import { estates, type BotLevel } from "@game/engine";
 import { useMemo, useState, type CSSProperties } from "react";
 import { navigate } from "../app/router";
 import { setCurrentGame } from "../app/session";
@@ -14,7 +14,15 @@ interface PlayerRow {
   human: boolean;
   /** Token index: piece and colour. */
   token: number;
+  /** For bots. */
+  level: BotLevel;
 }
+
+const LEVELS: { id: BotLevel; label: string }[] = [
+  { id: "easy", label: "Easy" },
+  { id: "normal", label: "Normal" },
+  { id: "hard", label: "Hard" },
+];
 
 type Rules = estates.RuleConfig;
 
@@ -22,9 +30,9 @@ let rowKey = 1;
 
 function defaultPlayers(): PlayerRow[] {
   return [
-    { key: rowKey++, name: "Player 1", human: true, token: 0 },
-    { key: rowKey++, name: BOT_NAMES[1] ?? "Sara", human: false, token: 1 },
-    { key: rowKey++, name: BOT_NAMES[2] ?? "Bilal", human: false, token: 2 },
+    { key: rowKey++, name: "Player 1", human: true, token: 0, level: "normal" },
+    { key: rowKey++, name: BOT_NAMES[1] ?? "Sara", human: false, token: 1, level: "normal" },
+    { key: rowKey++, name: BOT_NAMES[2] ?? "Bilal", human: false, token: 2, level: "normal" },
   ];
 }
 
@@ -86,7 +94,9 @@ export function Setup() {
       const token = PIECES.findIndex((_, i) => !used.has(i));
       const taken = new Set(ps.map((p) => p.name));
       const name = BOT_NAMES.find((n) => !taken.has(n)) ?? `Player ${ps.length + 1}`;
-      return [...ps, { key: rowKey++, name, human: false, token }];
+      // A new bot plays at the level of the last bot added, so a table of Hard bots stays Hard.
+      const level = ps.findLast((p) => !p.human)?.level ?? "normal";
+      return [...ps, { key: rowKey++, name, human: false, token, level }];
     });
 
   const start = () => {
@@ -96,6 +106,7 @@ export function Setup() {
       id: `p${i + 1}`,
       name: p.name.trim(),
       isBot: !p.human,
+      ...(p.human ? {} : { botLevel: p.level }),
     }));
     const tokens = Object.fromEntries(players.map((p, i) => [`p${i + 1}`, p.token]));
     setCurrentGame({
@@ -226,6 +237,24 @@ export function Setup() {
                   Bot
                 </label>
               </span>
+              {!p.human && (
+                <span
+                  className="segmented level"
+                  role="radiogroup"
+                  aria-label={`${p.name || "Bot"}'s level`}
+                >
+                  {LEVELS.map((l) => (
+                    <label key={l.id} className={p.level === l.id ? "on" : ""}>
+                      <input
+                        type="radio"
+                        checked={p.level === l.id}
+                        onChange={() => updatePlayer(p.key, { level: l.id })}
+                      />
+                      {l.label}
+                    </label>
+                  ))}
+                </span>
+              )}
               <button
                 type="button"
                 className="icon-button"
@@ -244,7 +273,9 @@ export function Setup() {
           </button>
         )}
         <p className="setup-note">
-          Two to eight players. Bots play on their own; humans share this device.
+          Two to eight players. Bots play on their own; humans share this device. Easy bots play it
+          safe and never offer trades; Hard bots build sooner and keep their houses when short of
+          cash.
         </p>
       </section>
 

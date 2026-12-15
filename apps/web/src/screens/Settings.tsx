@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { promptInstall, restartToUpdate, usePwa } from "../app/pwa";
+import { navigate } from "../app/router";
+import { updateSettings, useSettings, type Settings as SettingsShape } from "../app/settings";
+import { IosInstallHelp } from "./InstallHelp";
+import "./screens.css";
+
+interface Option<T> {
+  id: T;
+  label: string;
+  hint?: string;
+}
+
+const HANDOVER: Option<SettingsShape["handover"]>[] = [
+  {
+    id: "turnChanges",
+    label: "Turn changes only",
+    hint: "A “Pass to …” screen when it's another person's turn or a trade offer reaches them.",
+  },
+  {
+    id: "everyChange",
+    label: "Every change of player",
+    hint: "Also before each auction bid by a different person.",
+  },
+  { id: "never", label: "Never", hint: "For one person playing several seats." },
+];
+
+const SPEED: Option<SettingsShape["botSpeed"]>[] = [
+  { id: "relaxed", label: "Relaxed" },
+  { id: "normal", label: "Normal" },
+  { id: "fast", label: "Fast" },
+  { id: "instant", label: "Instant" },
+];
+
+const MOTION: Option<SettingsShape["motion"]>[] = [
+  { id: "system", label: "Like this device", hint: "Follows the device's reduce-motion setting." },
+  { id: "reduced", label: "Reduced", hint: "No travelling tokens or tumbling dice." },
+];
+
+/** Settings (proposal 0002 §2): kept on this device and used by every game started here. */
+export function Settings() {
+  const settings = useSettings();
+  const pwa = usePwa();
+  const [iosHelp, setIosHelp] = useState(false);
+  return (
+    <main className="setup settings">
+      <header className="setup-head">
+        <button type="button" className="button" onClick={() => navigate("/")}>
+          Back
+        </button>
+        <h1 className="setup-title">Settings</h1>
+      </header>
+
+      <section className="setup-section" aria-labelledby="handover-h">
+        <h2 id="handover-h">Handover screen</h2>
+        <p className="setup-note first">
+          When several people share this device, a screen asks the next person to take it.
+        </p>
+        <Choices
+          label="Handover screen"
+          name="handover"
+          options={HANDOVER}
+          value={settings.handover}
+          onChange={(handover) => updateSettings({ handover })}
+        />
+      </section>
+
+      <section className="setup-section" aria-labelledby="speed-h">
+        <h2 id="speed-h">Bot speed</h2>
+        <Choices
+          label="Bot speed"
+          name="speed"
+          options={SPEED}
+          value={settings.botSpeed}
+          onChange={(botSpeed) => updateSettings({ botSpeed })}
+          inline
+        />
+      </section>
+
+      <section className="setup-section" aria-labelledby="access-h">
+        <h2 id="access-h">Keyboard and motion</h2>
+        <label className="rule toggle">
+          <input
+            type="checkbox"
+            checked={settings.shortcuts}
+            onChange={(e) => updateSettings({ shortcuts: e.target.checked })}
+          />
+          <span className="rule-text">
+            <span className="rule-label">Single-key shortcuts</span>
+            <span className="rule-hint">
+              R roll, B buy, A auction, E end turn, T trade, M manage. Esc and Tab always work.
+            </span>
+          </span>
+        </label>
+        <h3 className="settings-sub">Animations</h3>
+        <Choices
+          label="Animations"
+          name="motion"
+          options={MOTION}
+          value={settings.motion}
+          onChange={(motion) => updateSettings({ motion })}
+        />
+      </section>
+
+      <section className="setup-section" aria-labelledby="app-h">
+        <h2 id="app-h">App</h2>
+        {pwa.install ? (
+          <>
+            <p className="setup-note first">
+              Install Estates on this device to play offline, against bots or with friends on one
+              screen.
+            </p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => (pwa.install === "ios" ? setIosHelp(true) : void promptInstall())}
+            >
+              Install the app
+            </button>
+          </>
+        ) : (
+          <p className="setup-note first">
+            Installed, or this browser can't install apps. Once loaded, Estates keeps working
+            offline in the browser too.
+          </p>
+        )}
+        {pwa.updateReady && (
+          <p className="home-update" role="status">
+            A new version is ready.{" "}
+            <button type="button" className="button small" onClick={restartToUpdate}>
+              Restart to update
+            </button>
+          </p>
+        )}
+      </section>
+      {iosHelp && <IosInstallHelp onClose={() => setIosHelp(false)} />}
+    </main>
+  );
+}
+
+function Choices<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+  inline = false,
+  label,
+}: {
+  label: string;
+  name: string;
+  options: Option<T>[];
+  value: T;
+  onChange: (v: T) => void;
+  inline?: boolean;
+}) {
+  return (
+    <div
+      className={inline ? "choice-row" : "settings-choices"}
+      role="radiogroup"
+      aria-label={label}
+    >
+      {options.map((o) => (
+        <label
+          key={o.id}
+          className={`${inline ? "pill-choice" : "settings-choice"}${value === o.id ? " on" : ""}`}
+        >
+          <input
+            type="radio"
+            name={name}
+            checked={value === o.id}
+            onChange={() => onChange(o.id)}
+          />
+          {inline ? (
+            o.label
+          ) : (
+            <span className="rule-text">
+              <span className="rule-label">{o.label}</span>
+              {o.hint && <span className="rule-hint">{o.hint}</span>}
+            </span>
+          )}
+        </label>
+      ))}
+    </div>
+  );
+}

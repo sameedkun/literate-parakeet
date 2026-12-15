@@ -3,12 +3,14 @@ import { useState, type CSSProperties } from "react";
 import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
+import { bundleText, tradeNotes, tradeProblem } from "../game/trade";
 import type { GameStore, Snapshot } from "../game/store";
 import { PieceIcon } from "./art/Pieces";
 import { UndoButton } from "./Overlays";
 import { rentSummary } from "./Stage";
 import { inkOn, playerColor, playerPiece } from "./theme";
 import "./actions.css";
+import "./trade.css";
 
 type Legal = estates.LegalAction;
 type Action = estates.EstatesAction;
@@ -25,10 +27,13 @@ export function ActionPanel({
   snap,
   store,
   onManage,
+  onTrade,
 }: {
   snap: Snapshot;
   store: GameStore;
   onManage: () => void;
+  /** Opens the trade dialog: a new offer, or a counter to `counter`. */
+  onTrade: (counter?: estates.TradeOffer) => void;
 }) {
   const s = snap.committed;
   const [problem, setProblem] = useState<string | null>(null);
@@ -63,6 +68,11 @@ export function ActionPanel({
       {canManage && (
         <button type="button" className="button" onClick={onManage}>
           Manage
+        </button>
+      )}
+      {has("proposeTrade") && (
+        <button type="button" className="button" onClick={() => onTrade()}>
+          Trade
         </button>
       )}
       <UndoButton snap={snap} store={store} />
@@ -103,9 +113,13 @@ export function ActionPanel({
     </p>
   );
 
-  // An offer waiting for this player's answer (counter-offers come with trading, milestone 3).
+  // An offer waiting for this player's answer: accept, counter or turn it down.
   if (has("acceptTrade") || has("rejectTrade")) {
     const offer = s.trades.find((t) => t.to === actor);
+    const canCounter = !!offer && legal.some((l) => l.type === "counterTrade");
+    const acceptCode = offer
+      ? store.check({ type: "acceptTrade", tradeId: offer.id }, actor)
+      : null;
     return (
       <div className="actions">
         {who}
@@ -114,10 +128,16 @@ export function ActionPanel({
           <button
             type="button"
             className="button primary"
+            disabled={!!acceptCode}
             onClick={() => offer && act({ type: "acceptTrade", tradeId: offer.id })}
           >
             Accept
           </button>
+          {canCounter && (
+            <button type="button" className="button" onClick={() => onTrade(offer)}>
+              Counter
+            </button>
+          )}
           <button
             type="button"
             className="button"
@@ -126,6 +146,7 @@ export function ActionPanel({
             Turn it down
           </button>
         </div>
+        {acceptCode && <p className="actions-info">{tradeProblem(acceptCode)}</p>}
         {note}
       </div>
     );
@@ -425,21 +446,23 @@ function OfferSummary({
   offer: estates.TradeOffer;
 }) {
   const from = state.players.find((p) => p.id === offer.from)?.name ?? offer.from;
-  const bundle = (b: estates.TradeBundle) =>
-    [
-      ...b.tiles.map((t) => tileName(state, t)),
-      b.cash > 0 ? money(state, b.cash) : null,
-      ...b.jailCards.map(() => "a jail card"),
-    ]
-      .filter(Boolean)
-      .join(", ") || "nothing";
+  const notes = tradeNotes(state, offer.to, offer.from, offer.receive, offer.give);
   return (
     <div className="offer">
       <p>
-        <b>{from}</b> offers a trade.
+        <b>{from}</b> {offer.counterOf === null ? "offers a trade" : "made a counter-offer"}.
       </p>
-      <p>You get: {bundle(offer.give)}</p>
-      <p>You give: {bundle(offer.receive)}</p>
+      <p>You get: {bundleText(state, offer.give)}</p>
+      <p>You give: {bundleText(state, offer.receive)}</p>
+      {notes.length > 0 && (
+        <ul className="trade-notes">
+          {notes.map((n) => (
+            <li key={n.text} className={`trade-note ${n.tone}`}>
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

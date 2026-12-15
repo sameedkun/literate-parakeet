@@ -13,6 +13,7 @@
     "gen:map-schema": "tsx scripts/gen-map-schema.ts",
     "gen:maps": "tsx scripts/gen-builtin-maps.ts",
     "sim": "tsx scripts/sim/main.ts",
+    "sim:levels": "tsx scripts/sim/levels.ts",
     "replay": "tsx scripts/replay.ts",
     "gen:fixtures": "tsx scripts/gen-saved-game-fixtures.ts"
   },
