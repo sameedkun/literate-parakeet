@@ -160,7 +160,11 @@ export function payClaims(
   claims: Claim[],
   reason: TransferReason,
 ): void {
-  const { shares, rest } = splitProportionally(amount, claims);
+  // Creditors who have since gone bankrupt (e.g. resigned mid-auction) are no longer paid.
+  const live = claims.filter(
+    (c) => c.to === "bank" || c.to === "pot" || getPlayer(ctx.s, c.to).status === "active",
+  );
+  const { shares, rest } = splitProportionally(amount, live);
   const totals = new Map<Party, number>();
   for (const share of shares) {
     const claim = claims.find((c) => c.to === share.to);
@@ -261,6 +265,9 @@ export function goBankrupt(
 
   if (target.kind === "resign") s.deferredLots.push(...lots);
   if (checkLastPlayerStanding(ctx)) return;
+  // Leave any running auction only now that the player is out, so a following lot (started when
+  // this one settles) can't include them.
+  if (s.turn.phase.kind === "auction") removeBidder(ctx, s.turn.phase.auction, playerId);
   if (target.kind === "claims" && lots.length > 0) {
     const open = target.claims.filter((c) => c.remaining > 0 && c.to !== "bank" && c.to !== "pot");
     startAuction(ctx, lots, after ?? { kind: "postRoll" }, open.length > 0 ? open : null);
@@ -275,8 +282,6 @@ export function goBankrupt(
  */
 export function resign(ctx: Ctx, actor: PlayerId): void {
   const s = ctx.s;
-  if (s.turn.phase.kind === "auction") removeBidder(ctx, s.turn.phase.auction, actor);
-  if (s.result) return;
   const phase = s.turn.phase;
   let after: Continuation | null = null;
   if (phase.kind === "debt") {
