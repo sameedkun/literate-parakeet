@@ -2,6 +2,37 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): direction C on the game screen, traditional board layout
+
+**Done**
+
+- **Decision 0007:** direction C (Playful), toned down, with the user's six adjustments. A was rejected.
+- **Decision 0002 revision:** traditional tile-type positions on both maps.
+  - Pakistan is now 2-3-3-3-3-3-3-2: Lahore joins Murree and Rawalpindi ("Lahore & Potohar"), and the top group is Islamabad and Karachi ("The Big Two").
+  - Card destinations are resolved by tile id.
+  - Optional `shortName` on tiles.
+- **Engine tests:** tests that reached tiles by old positions now use tile ids, with the same intent. New tests cover nearest station and utility from every deck-A tile on both maps, exact landings on Start, and that every moveTo card names its destination. 162 engine tests pass.
+- **Simulation:** reports landings per colour group.
+  - The 10,000-game before/after benchmark ran in CI with the same seeds (`layout-*`); no failures either side.
+  - Classic: mean rounds 38 → 37, p90 56 → 54, longest 192 → 141.
+  - Pakistan: mean 37 → 38, p90 55 → 56, longest 144 → 196.
+  - Landing shares per group move by at most 0.5 points, except Pakistan's re-grouped top groups.
+- **Game screen in direction C:**
+  - theme tokens, with map overrides limited to frame, centre art and accents;
+  - original pieces, icons, and a token lane on every tile;
+  - rubber-stamp mortgages;
+  - the stage resets on a new turn (tested);
+  - the log is grouped by turn;
+  - phase status labels;
+  - the primary colour only on the primary action;
+  - the board fills its space (1:1.2 to 1.6:1);
+  - tile names are fitted (10.5–15 px, two lines, never a broken word, short names when needed);
+  - phones get route cards, the latest event line and compact controls.
+- **Layout check** (`pnpm --filter @game/web check:layout`) at 1920, 1366, 1024, 900, 768 and 375 px on both maps. It runs in CI.
+- Removed the `/design` mockups and the unused fonts. `?at=N` (dev) jumps to a position.
+
+**Waiting on the user:** review of the game screen. PR #11 stays unmerged: it adds decision 0007, revises 0002, and changes Pakistan's approved grouping.
+
 ## 2026-12-15 — Session 2 (cont.): visual directions (proposal 0003)
 
 **Done**

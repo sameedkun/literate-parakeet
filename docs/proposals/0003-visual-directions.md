@@ -1,6 +1,6 @@
 # Proposal 0003: visual directions
 
-Status: **awaiting the user's choice** (pick one, or mix elements).
+Status: **decided** — direction C, toned down (decision 0007). The `/design` mockup routes were removed once C was applied to the game screen.
 
 The milestone 1 look was too plain: flat tiles, grey background, letter tokens, empty corners and
 no depth. This proposal shows three clearly different directions as real mockups. All three
