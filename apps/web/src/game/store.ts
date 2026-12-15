@@ -5,7 +5,9 @@ import { applyEvent, cloneForDisplay } from "./display";
 
 type State = estates.EstatesState;
 type Action = estates.EstatesAction;
+type Setup = GameSetup<estates.GameConfig>;
 
+/** A bot-only game described by URL parameters (watch mode and the layout check). */
 export interface GameParams {
   seed: string;
   players: number;
@@ -20,9 +22,21 @@ export interface MoneyFx {
   amount: number;
 }
 
+/** Settings → Handover screen (docs/proposals/0002 §4). */
+export type HandoverMode = "turnChanges" | "everyChange" | "never";
+
+/** A human the game is waiting on, and what they may do. */
+export interface HumanTurn {
+  actor: string;
+  legal: estates.LegalAction[];
+}
+
 export interface Snapshot {
-  params: GameParams;
-  setup: GameSetup<estates.GameConfig>;
+  /** Set for bot-only games started from URL parameters. */
+  params: GameParams | null;
+  setup: Setup;
+  /** Token (piece and colour) chosen for each player, by player id. */
+  tokens: Record<string, number>;
   /** The engine's latest state. */
   committed: State;
   /** What the board shows: the committed state, or a step part-way through animating it. */
@@ -41,6 +55,15 @@ export interface Snapshot {
   speed: Speed;
   /** True while the queue is playing an action's animation. */
   animating: boolean;
+  /** A human drew a card: the game waits until they tap Continue. */
+  awaitingContinue: boolean;
+  /** The human the game waits on (null while animating, or when a bot or nobody acts). */
+  human: HumanTurn | null;
+  /** The device must be handed to this human before they act. */
+  handover: string | null;
+  /** The human last confirmed at the device. */
+  atDevice: string | null;
+  handoverMode: HandoverMode;
   error: string | null;
 }
 
@@ -75,7 +98,7 @@ export const BOT_NAMES = ["Ali", "Sara", "Bilal", "Hina", "Omar", "Zara", "Kamra
 const THINK_MS = 380;
 const SPEED_THINK: Record<Speed, number> = { relaxed: 1.6, normal: 1, fast: 0.4, instant: 0 };
 
-export function setupFor(p: GameParams): GameSetup<estates.GameConfig> {
+export function setupFor(p: GameParams): Setup {
   return {
     config: estates.configFromPreset(p.presetId, { mapId: p.mapId }),
     seed: p.seed,
@@ -87,9 +110,20 @@ export function setupFor(p: GameParams): GameSetup<estates.GameConfig> {
   };
 }
 
+/** A game to start: bot-only from URL parameters, or a full setup from the setup screen. */
+export type GameSource = { params: GameParams } | { setup: Setup; tokens?: Record<string, number> };
+
+/** Who acts next: trade responders first (as in the simulator), then whoever the game waits on. */
+function nextActor(s: State): string | null {
+  if (s.result) return null;
+  const who = estates.pending(s);
+  return who?.actors[1] ?? who?.actors[0] ?? null;
+}
+
 /**
- * Holds one local game: the engine state, the bots, and the animation queue that plays each
- * action's events on the board. React reads it with useSyncExternalStore.
+ * Holds one local game: the engine state, the bots, the humans' turns and handovers, and the
+ * animation queue that plays each action's events on the board. React reads it with
+ * useSyncExternalStore.
  */
 export class GameStore {
   private snap: Snapshot;
@@ -101,9 +135,18 @@ export class GameStore {
   private nextId = 1;
   private reducedMotion: boolean;
 
-  constructor(params: GameParams, opts: { reducedMotion?: boolean; speed?: Speed } = {}) {
+  constructor(
+    source: GameSource | GameParams,
+    opts: { reducedMotion?: boolean; speed?: Speed; handoverMode?: HandoverMode } = {},
+  ) {
     this.reducedMotion = opts.reducedMotion ?? false;
-    this.snap = this.fresh(params, opts.speed ?? "normal");
+    this.snap = this.fresh(
+      "seed" in source ? { params: source } : source,
+      opts.speed ?? "normal",
+      false,
+      opts.handoverMode ?? "turnChanges",
+    );
+    this.refreshHuman();
   }
 
   // --- React binding --------------------------------------------------------------------------
@@ -140,6 +183,12 @@ export class GameStore {
     this.emit({ speed });
   }
 
+  setHandoverMode(handoverMode: HandoverMode): void {
+    this.snap = { ...this.snap, handoverMode };
+    this.refreshHuman();
+    this.emit();
+  }
+
   setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
   }
@@ -148,15 +197,70 @@ export class GameStore {
   skip(): void {
     while (this.queue.length > 0) this.runStep(this.queue.shift() as Step);
     this.settle();
+    this.snap = { ...this.snap, awaitingContinue: false };
+    this.refreshHuman();
     this.emit();
     if (!this.snap.paused) this.schedule(0);
   }
 
-  newGame(params: GameParams): void {
+  /** A human read the card they drew. */
+  continueCard(): void {
+    if (!this.snap.awaitingContinue) return;
+    this.snap = { ...this.snap, awaitingContinue: false, card: null };
+    this.emit();
+    this.schedule(0);
+  }
+
+  /** The person at the device confirmed they are the player the game waits on. */
+  confirmHandover(): void {
+    const to = this.snap.handover;
+    if (!to) return;
+    this.snap = { ...this.snap, handover: null, atDevice: to };
+    this.emit();
+  }
+
+  /**
+   * A human acts. The actor is the player the game waits on, except for resigning, which any
+   * active player may do (from the menu). Returns the engine's error code if it was refused.
+   */
+  act(action: Action, actor = this.snap.human?.actor): string | null {
+    if (!actor) return "NOT_YOUR_TURN";
+    const s = this.snap.committed;
+    const r = estates.applyAction(s, { actor, action });
+    if (!r.ok) return r.error.code;
+    this.log.push({ actor, action });
+    this.queue.push(...stepsFor(r.value.events, this.stepOptions(s)));
+    // Whoever acts is at the device.
+    this.snap = {
+      ...this.snap,
+      committed: r.value.state,
+      human: null,
+      decision: null,
+      atDevice: actor,
+    };
+    this.emit();
+    this.schedule(0);
+    return null;
+  }
+
+  /** Whether an action would be accepted now (and if not, the engine's error code). */
+  check(action: Action, actor = this.snap.human?.actor): string | null {
+    if (!actor) return "NOT_YOUR_TURN";
+    const r = estates.applyAction(this.snap.committed, { actor, action });
+    return r.ok ? null : r.error.code;
+  }
+
+  newGame(source: GameSource | GameParams): void {
     this.clearTimer();
     this.queue = [];
     this.log.length = 0;
-    this.snap = this.fresh(params, this.snap.speed, this.snap.paused);
+    this.snap = this.fresh(
+      "seed" in source ? { params: source } : source,
+      this.snap.speed,
+      this.snap.paused,
+      this.snap.handoverMode,
+    );
+    this.refreshHuman();
     this.emit();
     if (!this.snap.paused) this.schedule(0);
   }
@@ -166,15 +270,19 @@ export class GameStore {
     this.listeners.clear();
   }
 
-  /** Test helper: plays up to `maxActions` bot actions synchronously with no delays. */
+  /**
+   * Plays up to `maxActions` actions synchronously with no delays (tests and `?at=N`). Humans,
+   * if any, are played by the bot here too.
+   */
   runSync(maxActions: number): void {
     for (let i = 0; i < maxActions && !this.snap.committed.result; i++) {
-      this.botAct();
+      this.botAct(true);
       while (this.queue.length > 0) this.runStep(this.queue.shift() as Step);
       this.settle();
     }
     // Nothing is animating after a jump: no money pop-ups or trails left over.
-    this.snap = { ...this.snap, money: [], trail: [] };
+    this.snap = { ...this.snap, money: [], trail: [], awaitingContinue: false };
+    this.refreshHuman();
     this.emit();
   }
 
@@ -182,17 +290,32 @@ export class GameStore {
     return this.log;
   }
 
+  isHuman(id: string | null | undefined): boolean {
+    return !!id && this.snap.setup.seats.some((s) => s.id === id && !s.isBot);
+  }
+
   // --- Internals ------------------------------------------------------------------------------
 
-  private fresh(params: GameParams, speed: Speed, paused = false): Snapshot {
-    const setup = setupFor(params);
+  private fresh(
+    source: GameSource,
+    speed: Speed,
+    paused: boolean,
+    handoverMode: HandoverMode,
+  ): Snapshot {
+    const params = "params" in source ? source.params : null;
+    const setup = "params" in source ? setupFor(source.params) : source.setup;
     const created = estates.setup(setup);
     if (!created.ok) throw new Error(created.error.message);
     const state = created.value;
+    const tokens =
+      "tokens" in source && source.tokens
+        ? source.tokens
+        : Object.fromEntries(setup.seats.map((s, i) => [s.id, i]));
     this.memories = new Map(state.players.map((p) => [p.id, estates.newBotMemory()]));
     return {
       params,
       setup,
+      tokens,
       committed: state,
       display: cloneForDisplay(state),
       turns: [{ id: this.nextId++, round: state.round, player: state.turn.player, lines: [] }],
@@ -206,7 +329,49 @@ export class GameStore {
       paused,
       speed,
       animating: false,
+      awaitingContinue: false,
+      human: null,
+      handover: null,
+      atDevice: null,
+      handoverMode,
       error: null,
+    };
+  }
+
+  private stepOptions(s: State) {
+    return {
+      boardSize: s.config.map.tiles.length,
+      speed: this.snap.speed,
+      reducedMotion: this.reducedMotion,
+    };
+  }
+
+  /**
+   * Works out whether a human is to act and whether the device must be handed over first
+   * (docs/proposals/0002 §4): a different human taking over gets the handover screen, except for
+   * auction bids in "turn changes only" mode, which get an inline banner instead. With fewer than
+   * two humans there is nobody to hand over to.
+   */
+  private refreshHuman(): void {
+    const s = this.snap.committed;
+    const actor = nextActor(s);
+    if (!actor || !this.isHuman(actor) || this.snap.error) {
+      this.snap = { ...this.snap, human: null, handover: null };
+      return;
+    }
+    const legal = estates.getLegalActions(s, actor);
+    const humans = this.snap.setup.seats.filter((x) => !x.isBot).length;
+    const mode = this.snap.handoverMode;
+    const auction = s.turn.phase.kind === "auction";
+    const needsHandover =
+      humans >= 2 &&
+      mode !== "never" &&
+      actor !== this.snap.atDevice &&
+      (mode === "everyChange" || !auction);
+    this.snap = {
+      ...this.snap,
+      human: { actor, legal },
+      handover: needsHandover ? actor : null,
     };
   }
 
@@ -220,15 +385,21 @@ export class GameStore {
     this.timer = setTimeout(() => this.pump(), ms);
   }
 
-  /** Plays queued steps (honouring their durations), then lets the next bot act. */
+  /** Plays queued steps (honouring their durations), then lets the next bot act or waits. */
   private pump(): void {
     this.timer = null;
-    if (this.snap.paused) return;
+    if (this.snap.paused || this.snap.awaitingContinue) return;
     let budget = 400; // instant speed: work in chunks so the page stays responsive
     while (budget-- > 0) {
       const step = this.queue.shift();
       if (step) {
         this.runStep(step);
+        // A human's card stays up until they tap Continue; a bot's at the bot speed.
+        if (step.kind === "event" && step.fx?.kind === "card" && this.isHuman(step.fx.player)) {
+          this.snap = { ...this.snap, awaitingContinue: true };
+          this.emit({ animating: true });
+          return;
+        }
         if (step.ms > 0) {
           this.emit({ animating: true });
           this.schedule(step.ms);
@@ -238,8 +409,15 @@ export class GameStore {
       }
       if (this.snap.animating || this.snap.display !== this.snap.committed) this.settle();
       if (this.snap.committed.result || this.snap.error) {
+        this.snap = { ...this.snap, human: null, handover: null };
         this.emit({ animating: false });
         return;
+      }
+      const actor = nextActor(this.snap.committed);
+      if (actor && this.isHuman(actor)) {
+        this.refreshHuman();
+        this.emit({ animating: false });
+        return; // the human acts through act()
       }
       const think = Math.round(THINK_MS * SPEED_THINK[this.snap.speed]);
       if (think > 0) {
@@ -259,12 +437,10 @@ export class GameStore {
   }
 
   /** The bot the game is waiting on chooses an action; its animation is queued. */
-  private botAct(): void {
+  private botAct(evenForHumans = false): void {
     const s = this.snap.committed;
-    const who = estates.pending(s);
-    if (!who) return;
-    // Trade responders answer first, as in the simulator.
-    const actor = (who.actors[1] ?? who.actors[0]) as string;
+    const actor = nextActor(s);
+    if (!actor || (!evenForHumans && this.isHuman(actor))) return;
     const legal = estates.getLegalActions(s, actor);
     let action: Action;
     try {
@@ -284,14 +460,9 @@ export class GameStore {
       return;
     }
     this.log.push({ actor, action });
-    const opts = {
-      boardSize: s.config.map.tiles.length,
-      speed: this.snap.speed,
-      reducedMotion: this.reducedMotion,
-    };
     this.queue.push(
       decisionStep(actor, describeAction(s, actor, action), this.snap.speed),
-      ...stepsFor(r.value.events, opts),
+      ...stepsFor(r.value.events, this.stepOptions(s)),
     );
     this.snap = { ...this.snap, committed: r.value.state };
   }
