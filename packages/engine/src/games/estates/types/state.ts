@@ -138,6 +138,8 @@ export interface TurnState {
   lastRoll: DiceRoll | null;
   /** Set when the last roll was doubles (and the player wasn't jailed by it). */
   rollAgain: boolean;
+  /** Trade offers (proposals and counters) made this turn, per player; capped at 3. */
+  offers: Record<PlayerId, number>;
   phase: Phase;
 }
 

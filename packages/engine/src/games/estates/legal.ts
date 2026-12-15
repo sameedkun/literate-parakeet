@@ -7,7 +7,7 @@ import {
   tilesWhere,
 } from "./mechanics/building";
 import { debtTotal } from "./mechanics/debt";
-import { canPropose, canRespond, checkAccept } from "./mechanics/trade";
+import { canPropose, canRespond, checkAccept, offersLeft } from "./mechanics/trade";
 import type { LegalAction } from "./types/actions";
 import type { EstatesState } from "./types/state";
 
@@ -98,7 +98,8 @@ export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalActio
 function tradeActions(s: EstatesState, playerId: PlayerId): LegalAction[] {
   const out: LegalAction[] = [];
   const hasOutgoing = s.trades.some((t) => t.from === playerId);
-  if (canPropose(s, playerId) && !hasOutgoing) {
+  const canOffer = !hasOutgoing && offersLeft(s, playerId) > 0;
+  if (canPropose(s, playerId) && canOffer) {
     const partners = s.players
       .filter((p) => p.status === "active" && p.id !== playerId)
       .map((p) => p.id);
@@ -109,7 +110,7 @@ function tradeActions(s: EstatesState, playerId: PlayerId): LegalAction[] {
     if (t.to !== playerId || !canRespond(s)) continue;
     if (checkAccept(s, t).ok) out.push({ type: "acceptTrade", tradeId: t.id });
     out.push({ type: "rejectTrade", tradeId: t.id });
-    if (!hasOutgoing) out.push({ type: "counterTrade", tradeId: t.id });
+    if (canOffer) out.push({ type: "counterTrade", tradeId: t.id });
   }
   return out;
 }

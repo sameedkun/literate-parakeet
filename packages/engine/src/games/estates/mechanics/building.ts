@@ -205,3 +205,19 @@ export function tilesWhere(
   }
   return out;
 }
+
+/**
+ * Interest due when receiving these tiles from another player (trade or bankruptcy): the
+ * mortgage interest on each mortgaged one, or 0 if `mortgageTransferInterest` is off.
+ */
+export function transferInterest(s: EstatesState, tiles: readonly number[]): number {
+  if (!s.config.rules.mortgageTransferInterest) return 0;
+  let total = 0;
+  for (const tile of tiles) {
+    const t = s.config.map.tiles[tile];
+    if (isBuyableTile(t) && s.properties[tile]?.mortgaged) {
+      total += mortgageInterest(s, mortgageValue(t));
+    }
+  }
+  return total;
+}

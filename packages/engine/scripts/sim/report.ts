@@ -7,15 +7,19 @@ const quantile = (xs: number[], q: number) => {
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
 };
 const mean = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+const round1 = (x: number) => Math.round(x * 10) / 10;
 
 /** Gini coefficient of a distribution (0 = equal, 1 = one player has everything). */
-function gini(xs: number[]): number {
+export function gini(xs: number[]): number {
   const total = xs.reduce((a, b) => a + b, 0);
   if (total === 0 || xs.length < 2) return 0;
   let diff = 0;
   for (const a of xs) for (const b of xs) diff += Math.abs(a - b);
   return diff / (2 * xs.length * total);
 }
+
+/** Share of games stopped at the round cap above which the simulation fails. */
+export const ROUND_CAP_ALARM = 0.005;
 
 export interface VariantReport {
   variant: string;
@@ -28,7 +32,12 @@ export interface VariantReport {
   winRateBySeat: Record<string, string[]>;
   /** First seat's win rate relative to a fair share (1.00 = fair). */
   firstSeatAdvantage: number;
-  money: { winnerShareMedian: string; giniMedian: number; finalNetWorthMedian: number };
+  /** Round of the first bankruptcy (games with at least one). */
+  firstBankruptcyRound: { mean: number; median: number; games: number };
+  /** Net-worth spread when round 20 ends: median Gini and median (richest − poorest). */
+  netWorthSpreadAtRound20: { giniMedian: number; gapMedian: number; games: number };
+  /** Games stopped unfinished at the round cap. */
+  roundCap: { games: number; share: string };
 }
 
 export function buildReport(games: GameSummary[]): VariantReport[] {
@@ -39,8 +48,10 @@ export function buildReport(games: GameSummary[]): VariantReport[] {
   }
   return [...byVariant.entries()].map(([variant, list]) => {
     const endings: Record<string, number> = {};
-    for (const g of list)
-      endings[g.ended ?? "unfinished"] = (endings[g.ended ?? "unfinished"] ?? 0) + 1;
+    for (const g of list) {
+      const key = g.ended ?? (g.capped ? "roundCap" : "unfinished");
+      endings[key] = (endings[key] ?? 0) + 1;
+    }
     const winRateBySeat: Record<string, string[]> = {};
     let advantage = 0;
     let advantageGroups = 0;
@@ -48,14 +59,19 @@ export function buildReport(games: GameSummary[]): VariantReport[] {
       const ofN = list.filter((g) => g.players === n && g.ended);
       if (ofN.length === 0) continue;
       const wins = Array.from({ length: n }, () => 0);
-      for (const g of ofN)
+      for (const g of ofN) {
         for (const seat of g.winnerSeats) wins[seat] = (wins[seat] ?? 0) + 1 / g.winnerSeats.length;
+      }
       winRateBySeat[`${n}p`] = wins.map((w) => pct(w / ofN.length));
       advantage += ((wins[0] ?? 0) / ofN.length) * n;
       advantageGroups += 1;
     }
-    const finished = list.filter((g) => g.ended);
     const rounds = list.map((g) => g.rounds);
+    const firstBankruptcies = list.flatMap((g) =>
+      g.firstBankruptcyRound === null ? [] : [g.firstBankruptcyRound],
+    );
+    const at20 = list.flatMap((g) => (g.netWorthsAtRound20 ? [g.netWorthsAtRound20] : []));
+    const capped = list.filter((g) => g.capped).length;
     return {
       variant,
       games: list.length,
@@ -73,28 +89,20 @@ export function buildReport(games: GameSummary[]): VariantReport[] {
       },
       winRateBySeat,
       firstSeatAdvantage: Number((advantageGroups ? advantage / advantageGroups : 0).toFixed(2)),
-      money: {
-        winnerShareMedian: pct(
-          quantile(
-            finished.map((g) => {
-              const total = g.netWorths.reduce((a, b) => a + b, 0);
-              const won = g.winnerSeats.reduce((a, s) => a + (g.netWorths[s] ?? 0), 0);
-              return total === 0 ? 0 : won / total;
-            }),
-            0.5,
-          ),
-        ),
-        giniMedian: Number(
-          quantile(
-            finished.map((g) => gini(g.netWorths)),
-            0.5,
-          ).toFixed(2),
-        ),
-        finalNetWorthMedian: quantile(
-          finished.flatMap((g) => g.netWorths),
+      firstBankruptcyRound: {
+        mean: round1(mean(firstBankruptcies)),
+        median: quantile(firstBankruptcies, 0.5),
+        games: firstBankruptcies.length,
+      },
+      netWorthSpreadAtRound20: {
+        giniMedian: Number(quantile(at20.map(gini), 0.5).toFixed(2)),
+        gapMedian: quantile(
+          at20.map((w) => Math.max(...w) - Math.min(...w)),
           0.5,
         ),
+        games: at20.length,
       },
+      roundCap: { games: capped, share: pct(capped / Math.max(1, list.length)) },
     };
   });
 }
@@ -110,11 +118,16 @@ export function printReport(report: VariantReport[]): void {
     console.log(
       `  rounds: mean ${r.rounds.mean}, median ${r.rounds.median}, p90 ${r.rounds.p90}, max ${r.rounds.max}; actions: mean ${r.actions.mean}, max ${r.actions.max}`,
     );
-    console.log(`  first-seat advantage: ${r.firstSeatAdvantage.toFixed(2)} (1.00 = fair)`);
-    for (const [n, rates] of Object.entries(r.winRateBySeat))
-      console.log(`  win rate by seat, ${n}: ${rates.join(" ")}`);
+    console.log(`  games stopped at the round cap: ${r.roundCap.games} (${r.roundCap.share})`);
     console.log(
-      `  money at the end: winner's share of net worth (median) ${r.money.winnerShareMedian}, Gini (median) ${r.money.giniMedian}, net worth median ${r.money.finalNetWorthMedian}`,
+      `  first bankruptcy: round ${r.firstBankruptcyRound.mean} on average (median ${r.firstBankruptcyRound.median}, ${r.firstBankruptcyRound.games} games)`,
     );
+    console.log(
+      `  net-worth spread after round 20: Gini ${r.netWorthSpreadAtRound20.giniMedian}, richest − poorest ${r.netWorthSpreadAtRound20.gapMedian} (medians, ${r.netWorthSpreadAtRound20.games} games)`,
+    );
+    console.log(`  first-seat advantage: ${r.firstSeatAdvantage.toFixed(2)} (1.00 = fair)`);
+    for (const [n, rates] of Object.entries(r.winRateBySeat)) {
+      console.log(`  win rate by seat, ${n}: ${rates.join(" ")}`);
+    }
   }
 }

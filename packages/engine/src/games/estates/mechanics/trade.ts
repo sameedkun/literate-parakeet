@@ -12,11 +12,11 @@
  *   couldn't pay for in cash is refused, so trades never open debts.
  */
 import type { PlayerId } from "../../../core/game-module";
-import { groupTileIndices, isBuyableTile, mortgageValue } from "../board";
+import { groupTileIndices, isBuyableTile } from "../board";
 import { emit, getPlayer, transfer, type Ctx } from "../context";
 import { fail, type EstatesErrorCode } from "../types/errors";
 import type { CardRef, EstatesState, TradeBundle, TradeOffer, TradeSnapshot } from "../types/state";
-import { mortgageInterest } from "./building";
+import { transferInterest } from "./building";
 import { giveProperty } from "./purchase";
 
 type Check = { ok: true } | { ok: false; code: EstatesErrorCode; message: string };
@@ -73,17 +73,8 @@ function checkBundle(s: EstatesState, owner: PlayerId, bundle: TradeBundle): Che
   return OK;
 }
 
-/** Interest each side owes for mortgaged tiles it receives. */
-function interestOn(s: EstatesState, tiles: number[]): number {
-  let total = 0;
-  for (const tile of tiles) {
-    const t = s.config.map.tiles[tile];
-    if (isBuyableTile(t) && s.properties[tile]?.mortgaged) {
-      total += mortgageInterest(s, mortgageValue(t));
-    }
-  }
-  return total;
-}
+/** Interest each side owes for mortgaged tiles it receives (rule `mortgageTransferInterest`). */
+const interestOn = transferInterest;
 
 export function checkOffer(
   s: EstatesState,
@@ -130,7 +121,14 @@ function snapshot(s: EstatesState, give: TradeBundle, receive: TradeBundle): Tra
   };
 }
 
-function hasOutgoing(s: EstatesState, playerId: PlayerId): boolean {
+/** Trade offers (proposals and counters) a player may make per turn. */
+export const MAX_OFFERS_PER_TURN = 3;
+
+export function offersLeft(s: EstatesState, playerId: PlayerId): number {
+  return MAX_OFFERS_PER_TURN - (s.turn.offers[playerId] ?? 0);
+}
+
+export function hasOutgoing(s: EstatesState, playerId: PlayerId): boolean {
   return s.trades.some((t) => t.from === playerId);
 }
 
@@ -144,6 +142,9 @@ function openOffer(
 ): void {
   const s = ctx.s;
   if (hasOutgoing(s, from)) fail("TRADE_LIMIT", "You already have an open offer");
+  if (offersLeft(s, from) <= 0) {
+    fail("TRADE_LIMIT", `You can make at most ${MAX_OFFERS_PER_TURN} trade offers per turn`);
+  }
   const check = checkOffer(s, from, to, give, receive);
   if (!check.ok) return fail(check.code, check.message);
   const offer: TradeOffer = {
@@ -156,6 +157,7 @@ function openOffer(
     snapshot: snapshot(s, give, receive),
   };
   s.nextTradeId += 1;
+  s.turn.offers[from] = (s.turn.offers[from] ?? 0) + 1;
   s.trades.push(offer);
   emit(ctx, { type: "tradeProposed", offer });
 }
@@ -275,7 +277,9 @@ export function cancelOffersWithMovedAssets(ctx: Ctx): void {
   }
 }
 
-/** Host timeout while offers are open: every open offer is rejected. */
-export function rejectAllOffers(ctx: Ctx): void {
-  for (const offer of [...ctx.s.trades]) close(ctx, offer, "rejected");
+/** The host's reply timer for one offer ran out: the offer is rejected. */
+export function expireOffer(ctx: Ctx, tradeId: number): void {
+  const offer = findOffer(ctx, tradeId);
+  if (!canRespond(ctx.s)) fail("WRONG_PHASE", "Trades can't be answered right now");
+  close(ctx, offer, "rejected");
 }

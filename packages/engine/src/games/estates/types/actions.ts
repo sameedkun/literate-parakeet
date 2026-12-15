@@ -32,7 +32,7 @@ export type EstatesAction =
   | { type: "declareBankruptcy" }
   | { type: "resign" }
   // System only
-  | { type: "timeout" }
+  | { type: "timeout"; reply?: string | undefined }
   | { type: "endByTimeLimit" };
 
 export type ActionType = EstatesAction["type"];

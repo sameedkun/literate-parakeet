@@ -1,8 +1,8 @@
-import type { Pending, PlayerId, TimeoutKind } from "../../core/game-module";
+import type { Pending, PlayerId, TimeoutKind, Timer } from "../../core/game-module";
 import { canRespond } from "./mechanics/trade";
 import type { EstatesState } from "./types/state";
 
-function timer(s: EstatesState, kind: TimeoutKind): Pending["timeout"] {
+function timer(s: EstatesState, kind: TimeoutKind, clock: string): Timer | null {
   const t = s.config.rules.timers;
   const seconds = {
     turn: t.turnSeconds,
@@ -11,10 +11,10 @@ function timer(s: EstatesState, kind: TimeoutKind): Pending["timeout"] {
     debt: t.debtSeconds,
     choice: t.choiceSeconds,
   }[kind];
-  return seconds === null ? null : { kind, seconds };
+  return seconds === null ? null : { kind, seconds, clock };
 }
 
-/** The player the game is waiting on (ignoring trade responses), or null when it's over. */
+/** The player the game is waiting on (ignoring trade replies), or null when it's over. */
 export function primaryActor(s: EstatesState): PlayerId | null {
   const phase = s.turn.phase;
   switch (phase.kind) {
@@ -29,22 +29,37 @@ export function primaryActor(s: EstatesState): PlayerId | null {
   }
 }
 
+/** Reply id for a trade offer, as used by `pending().replies` and `{ type: "timeout", reply }`. */
+export const tradeReplyId = (tradeId: number) => `trade:${tradeId}`;
+
+/**
+ * Who must act and which timers run. Clock keys:
+ * - turn: one per turn (`turn:<round>:<player>`): preRoll, buy decisions, postRoll and anything the
+ *   turn player does in between, including trading, share it, so trades never pause or extend it;
+ * - bid: one per bidding opportunity; debt: one per debtor per turn; choice: one per speed choice;
+ * - trade replies: one per offer.
+ */
 export function pending(s: EstatesState): Pending | null {
   const phase = s.turn.phase;
   const actor = primaryActor(s);
   if (actor === null) return null;
-  const kind: TimeoutKind =
+  const turnKey = `${s.round}:${s.turn.player}`;
+  const timeout =
     phase.kind === "auction"
-      ? "bid"
+      ? timer(s, "bid", `bid:${s.seq}`)
       : phase.kind === "debt"
-        ? "debt"
+        ? timer(s, "debt", `debt:${turnKey}:${actor}`)
         : phase.kind === "speedChoice"
-          ? "choice"
-          : "turn";
-  // Trade responders count only in phases where offers can be answered.
-  const answerable = s.trades.length > 0 && canRespond(s);
-  const responders = answerable ? s.trades.map((t) => t.to).filter((id) => id !== actor) : [];
-  // While offers can be answered, the trade-response timer applies (a timeout rejects them all).
-  const tradeTimer = answerable ? timer(s, "tradeResponse") : null;
-  return { actors: [actor, ...new Set(responders)], timeout: tradeTimer ?? timer(s, kind) };
+          ? timer(s, "choice", `choice:${s.seq}`)
+          : timer(s, "turn", `turn:${turnKey}`);
+  // Trade replies count only in phases where offers can be answered, each with its own timer.
+  const replies = canRespond(s)
+    ? s.trades.map((t) => ({
+        id: tradeReplyId(t.id),
+        actor: t.to,
+        timeout: timer(s, "tradeResponse", tradeReplyId(t.id)),
+      }))
+    : [];
+  const others = replies.map((r) => r.actor).filter((id) => id !== actor);
+  return { actors: [actor, ...new Set(others)], timeout, replies };
 }

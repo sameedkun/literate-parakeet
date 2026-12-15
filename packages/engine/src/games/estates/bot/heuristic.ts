@@ -14,7 +14,7 @@ import {
   rentFor,
 } from "../board";
 import type { EstatesAction, LegalAction } from "../types/actions";
-import type { TradeBundle, TradeOffer } from "../types/state";
+import type { TradeOffer } from "../types/state";
 import type { EstatesView } from "../view";
 
 /** Tunables; difficulty levels (Phase 2) are different profiles. */
@@ -77,6 +77,15 @@ class Bot {
     this.cash = v.players.find((p) => p.id === me)?.cash ?? 0;
   }
 
+  /**
+   * Cash held back when buying, building and so on. In long games (from round 30) it shrinks, so
+   * players who are sitting on split groups start building and the game moves towards an end.
+   */
+  private get reserve(): number {
+    const late = Math.max(0, this.v.round - 30);
+    return this.profile.reserve * Math.max(0.25, 1 - late / 60);
+  }
+
   decide(): EstatesAction {
     const answer = this.answerTrade();
     if (answer) return answer;
@@ -123,6 +132,19 @@ class Bot {
     return this.v.players.filter((p) => p.status === "active" && p.id !== this.me).map((p) => p.id);
   }
 
+  /** Interest due on receiving this tile from another player (0 unless it's mortgaged). */
+  private interestOn(tile: number): number {
+    const t = this.v.config.map.tiles[tile];
+    const rules = this.v.config.rules;
+    if (!isBuyableTile(t) || !this.v.properties[tile]?.mortgaged || !rules.mortgageTransferInterest)
+      return 0;
+    return Math.ceil((mortgageValue(t) * rules.mortgageInterestPct) / 100);
+  }
+
+  private cashOf(player: PlayerId): number {
+    return this.v.players.find((p) => p.id === player)?.cash ?? 0;
+  }
+
   /** What a tile is worth to `who` (price, more if it completes or blocks a set). */
   private tileWorth(who: PlayerId, tile: number): number {
     const base = this.price(tile);
@@ -134,12 +156,6 @@ class Bot {
   }
 
   // --- trades -----------------------------------------------------------------------------
-
-  private bundleWorth(who: PlayerId, b: TradeBundle): number {
-    return (
-      b.cash + b.tiles.reduce((sum, t) => sum + this.tileWorth(who, t), 0) + b.jailCards.length * 40
-    );
-  }
 
   /** Accept offers that leave us better off (and don't hand an opponent a set); else reject. */
   private answerTrade(): EstatesAction | null {
@@ -154,7 +170,21 @@ class Bot {
   }
 
   private isGoodDeal(offer: TradeOffer): boolean {
-    const gain = this.bundleWorth(this.me, offer.give);
+    const incoming = offer.give.tiles;
+    // Completing one of our own sets is worth as much as handing one over costs (3× price), so
+    // swaps that complete a set on each side are accepted.
+    const completesMine = incoming.some((t) => this.completesFor(this.me, t, incoming));
+    const gain =
+      offer.give.cash +
+      offer.give.jailCards.length * 40 +
+      incoming.reduce(
+        (sum, t) =>
+          sum +
+          (this.completesFor(this.me, t, incoming)
+            ? this.price(t) * 3
+            : this.tileWorth(this.me, t)),
+        0,
+      );
     // What we give, valued as the proposer would value it (handing them a set is costly).
     const loss =
       offer.receive.cash +
@@ -163,7 +193,7 @@ class Bot {
         return sum + (handsSet ? this.price(t) * 3 : this.tileWorth(this.me, t));
       }, 0);
     const cashAfter = this.cash - offer.receive.cash + offer.give.cash;
-    return gain > loss * 1.1 && cashAfter >= 0;
+    return gain >= loss * (completesMine ? 1 : 1.1) && cashAfter >= 0;
   }
 
   /**
@@ -175,6 +205,12 @@ class Bot {
     if (!propose || !this.profile.proposesTrades) return null;
     const key = `${this.v.round}:${this.v.turn.player}`;
     if (this.memory.proposedOn.includes(key)) return null;
+    const swap = this.proposeSwap(propose.partners);
+    if (swap) {
+      this.memory.proposedOn.push(key);
+      if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
+      return swap;
+    }
     const wanted: { tile: number; owner: PlayerId; missing: number }[] = [];
     for (const group of this.v.config.map.groups) {
       const tiles = groupTileIndices(this.v.config.map, group.id);
@@ -193,7 +229,7 @@ class Bot {
       // Start where a "hands them a set" refusal would be, then climb 15% of price per attempt.
       const multiplier = (missing === 1 ? 3.0 : 1.6) + 0.15 * attempts;
       const cash = Math.round(this.price(tile) * multiplier);
-      if (this.cash - cash < this.profile.reserve) continue;
+      if (this.cash - cash - this.interestOn(tile) < this.reserve) continue;
       this.memory.attempts[tile] = attempts + 1;
       this.memory.proposedOn.push(key);
       if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
@@ -207,6 +243,47 @@ class Bot {
     return null;
   }
 
+  /**
+   * A swap that completes a set on each side: the lot we need for a lot the partner needs, plus
+   * cash making up the difference in value. Each pairing is tried at most twice.
+   */
+  private proposeSwap(partners: PlayerId[]): EstatesAction | null {
+    const map = this.v.config.map;
+    const unbuilt = (group: string) =>
+      groupTileIndices(map, group).every((i) => (this.v.properties[i]?.buildings ?? 0) === 0);
+    for (const group of map.groups) {
+      if (!unbuilt(group.id)) continue;
+      const missing = groupTileIndices(map, group.id).filter(
+        (i) => this.v.properties[i]?.owner !== this.me,
+      );
+      if (missing.length !== 1) continue;
+      const want = missing[0] as number;
+      const partner = this.v.properties[want]?.owner;
+      if (!partner || !partners.includes(partner)) continue;
+      for (const [key, ps] of Object.entries(this.v.properties)) {
+        const give = Number(key);
+        const g = this.groupOf(give);
+        if (ps.owner !== this.me || !g || g === group.id || !unbuilt(g)) continue;
+        if (!this.completesFor(partner, give)) continue;
+        const attemptKey = `swap:${want}:${give}`;
+        const attempts = this.memory.attempts[attemptKey] ?? 0;
+        if (attempts >= 2) continue;
+        const cash = Math.max(0, Math.ceil(3 * (this.price(want) - this.price(give)))) + 1;
+        // Both sides must cover the mortgage interest on what they receive, or the trade is refused.
+        if (this.cash - cash - this.interestOn(want) < this.reserve / 2) continue;
+        if (this.cashOf(partner) - this.interestOn(give) < 0) continue;
+        this.memory.attempts[attemptKey] = attempts + 1;
+        return {
+          type: "proposeTrade",
+          to: partner,
+          give: { cash, tiles: [give], jailCards: [] },
+          receive: { cash: 0, tiles: [want], jailCards: [] },
+        };
+      }
+    }
+    return null;
+  }
+
   // --- phases -----------------------------------------------------------------------------
 
   private buyOrDecline(): EstatesAction {
@@ -216,7 +293,7 @@ class Bot {
     const tile = phase.tile;
     const price = this.price(tile);
     const strategic = this.tileWorth(this.me, tile) > price;
-    const reserve = strategic ? this.profile.reserve / 3 : this.profile.reserve;
+    const reserve = strategic ? this.reserve / 3 : this.reserve;
     if (buy && this.cash - price >= reserve) return buy;
     return { type: "decline" };
   }
@@ -228,7 +305,7 @@ class Bot {
     const tile = phase.auction.tile;
     const worth = this.tileWorth(this.me, tile);
     const factor = worth > this.price(tile) ? 1 : this.profile.bidFactor;
-    const limit = Math.min(Math.floor(worth * factor), this.cash - this.profile.reserve / 2);
+    const limit = Math.min(Math.floor(worth * factor), this.cash - this.reserve / 2);
     return bid.min <= limit ? { type: "bid", amount: bid.min } : { type: "passBid" };
   }
 
@@ -240,7 +317,7 @@ class Bot {
     const card = find(this.legal, "useJailCard");
     if (card) return card;
     const fine = find(this.legal, "payJailFine");
-    if (fine && this.cash - this.v.config.rules.jailFine >= this.profile.reserve) return fine;
+    if (fine && this.cash - this.v.config.rules.jailFine >= this.reserve) return fine;
     return null;
   }
 
@@ -277,14 +354,53 @@ class Bot {
     if (t?.kind === "tax") return -t.amount;
     if (!isBuyableTile(t) || !ps) return 0;
     if (ps.owner === null)
-      return this.cash - t.price >= this.profile.reserve ? this.tileWorth(this.me, tile) : 0;
+      return this.cash - t.price >= this.reserve ? this.tileWorth(this.me, tile) : 0;
     if (ps.owner === this.me) return 0;
     return -rentFor(this.v, tile, { diceTotal: 7 });
   }
 
   /** Build, unmortgage and trade while it's affordable; otherwise nothing to do. */
   private manage(): EstatesAction | null {
-    return this.unmortgage() ?? this.build() ?? this.proposeTrade();
+    return this.unmortgage() ?? this.build() ?? this.mortgageToBuild() ?? this.proposeTrade();
+  }
+
+  /**
+   * Development: a complete set with fewer than 3 houses per lot is worth more than tiles that
+   * aren't in a set. Mortgage one of those (least useful first) when that pays for the next house
+   * while keeping the reserve. Unmortgaging only happens when rich, so this can't loop.
+   */
+  private mortgageToBuild(): EstatesAction | null {
+    const build = find(this.legal, "build");
+    const mortgage = find(this.legal, "mortgage");
+    if (!build || !mortgage) return null;
+    const map = this.v.config.map;
+    const cheapest = Math.min(
+      ...build.tiles.flatMap((tile) => {
+        const t = map.tiles[tile];
+        const ps = this.v.properties[tile];
+        if (t?.kind !== "property" || !ps || ps.buildings >= 3) return [];
+        return [getGroup(map, t.group).houseCost];
+      }),
+    );
+    if (!Number.isFinite(cheapest) || this.cash - cheapest >= this.reserve) return null;
+    const spare = mortgage.tiles
+      .filter((tile) => !this.inCompleteSet(tile))
+      .sort((a, b) => this.mortgagePriority(a) - this.mortgagePriority(b));
+    const tile = spare[0];
+    if (tile === undefined) return null;
+    const t = map.tiles[tile];
+    if (!isBuyableTile(t) || this.cash + mortgageValue(t) - cheapest < this.reserve) return null;
+    return { type: "mortgage", tile };
+  }
+
+  private inCompleteSet(tile: number): boolean {
+    const group = this.groupOf(tile);
+    return (
+      group !== null &&
+      groupTileIndices(this.v.config.map, group).every(
+        (i) => this.v.properties[i]?.owner === this.me,
+      )
+    );
   }
 
   private build(): EstatesAction | null {
@@ -297,7 +413,7 @@ class Bot {
       if (t?.kind !== "property" || !ps) continue;
       const g = getGroup(this.v.config.map, t.group);
       const cost = ps.buildings === 4 ? hotelCost(g) : g.houseCost;
-      if (this.cash - cost < this.profile.reserve) continue;
+      if (this.cash - cost < this.reserve) continue;
       const gain = (t.rent[ps.buildings + 1] ?? 0) - (t.rent[ps.buildings] ?? 0);
       if (!best || gain / cost > best.gain) best = { tile, gain: gain / cost };
     }
@@ -313,7 +429,7 @@ class Bot {
       const cost = Math.ceil(
         mortgageValue(t) * (1 + this.v.config.rules.mortgageInterestPct / 100),
       );
-      if (this.cash - cost >= this.profile.reserve * 2) return { type: "unmortgage", tile };
+      if (this.cash - cost >= this.reserve * 2) return { type: "unmortgage", tile };
     }
     return null;
   }

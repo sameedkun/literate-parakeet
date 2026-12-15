@@ -17,14 +17,20 @@ export const PRESETS: readonly Preset[] = [
     name: "Classic",
     description: "Standard rules on the Classic board.",
     mapId: "classic",
-    rules: {},
+    rules: { randomizeTurnOrder: true },
   },
   {
     id: "quick",
     name: "Quick",
     description: "More starting cash, two dealt properties, speed die, and a 30-round limit.",
     mapId: "classic",
-    rules: { startingCash: 2500, dealStartingProperties: 2, turnLimit: 30, speedDie: true },
+    rules: {
+      randomizeTurnOrder: true,
+      startingCash: 2500,
+      dealStartingProperties: 2,
+      turnLimit: 30,
+      speedDie: true,
+    },
   },
 ];
 

@@ -9,12 +9,11 @@ import { useJailCard } from "./mechanics/cards";
 import { chooseDestination, chooseShortcut, endTurn, payJailFine, roll } from "./mechanics/turn";
 import {
   acceptTrade,
-  canRespond,
   cancelOffersWithMovedAssets,
   cancelTrade,
   counterTrade,
   proposeTrade,
-  rejectAllOffers,
+  expireOffer,
   rejectTrade,
 } from "./mechanics/trade";
 import { primaryActor } from "./pending";
@@ -88,7 +87,7 @@ function dispatch(ctx: Ctx, actor: string, action: EstatesAction): void {
     case "chooseDestination":
       return chooseDestination(ctx, actor, action.tile);
     case "timeout":
-      return timeout(ctx);
+      return action.reply === undefined ? timeout(ctx) : expireReply(ctx, action.reply);
     case "endByTimeLimit":
       return endGame(ctx, "timeLimit");
     case "build":
@@ -114,12 +113,19 @@ function dispatch(ctx: Ctx, actor: string, action: EstatesAction): void {
   }
 }
 
-/** Applies the default move for whoever the game is waiting on. */
+/** A reply's own timer ran out (`pending().replies`): for a trade offer, it is rejected. */
+function expireReply(ctx: Ctx, reply: string): void {
+  const match = /^trade:(\d+)$/.exec(reply);
+  if (!match) return fail("INVALID_ACTION", `Unknown reply "${reply}"`);
+  expireOffer(ctx, Number(match[1]));
+}
+
+/**
+ * The main actor's timer ran out: apply the default move for whoever the game is waiting on.
+ * Open trade offers are left alone; they have their own timers.
+ */
 function timeout(ctx: Ctx): void {
   const s = ctx.s;
-  // Answerable trade offers expire first (matching pending()'s trade timer); the next timeout
-  // acts for whoever the game waits on.
-  if (s.trades.length > 0 && canRespond(s)) return rejectAllOffers(ctx);
   const actor = primaryActor(s);
   if (actor === null) return fail("GAME_OVER", "The game is over");
   const phase = s.turn.phase;

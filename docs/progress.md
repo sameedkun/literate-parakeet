@@ -49,6 +49,42 @@ are recorded in the doc (§10–11). Milestone 1 (the game screen with a bot-onl
 - OK to merge PR #8 (0006 amendments), which extends the `Pending` contract (`clock` keys,
   `replies`).
 
+## 2026-12-15 — Session 2 (cont.): decision 0006 amendments
+
+**Done**
+
+- Merged PR #7 (end of Phase 1). Decision 0006 approved with five amendments, implemented here:
+  1. **Trade timing:** every timer has a `clock` key; the turn clock is one key per turn, so trades
+     can't pause, extend or reset it. Trade replies are listed in `pending().replies`, each with its
+     own timer, and expired with `timeout { reply }`. Max 3 offers per player per turn. Tests show
+     the turn clock unchanged through repeated proposals and the 4th offer refused. I-007 closed.
+  2. **`mortgageTransferInterest`** (default on): one rule for trades and bankruptcy; an
+     unaffordable bankruptcy interest becomes a debt. I-006 closed.
+  3. **Round cap:** a statistic (alarm above 0.5% of games); the action cap stays a hard failure.
+     The bot now swaps lots so both sides complete sets, values its own completions like handing
+     one over, mortgages tiles outside complete sets to build, and shrinks its cash reserve after
+     round 30. I-009 closed.
+  4. **Report:** round of first bankruptcy, net-worth spread after round 20 (Gini, richest −
+     poorest), and games stopped at the round cap replace the winner's share. I-008 closed.
+  5. **Presets:** Classic and Quick set `randomizeTurnOrder: true` explicitly.
+- **Bot before/after** (CI, the same 10,000 games, seeds `bench-*`, 0 failures in both):
+
+  | Variant          | Rounds mean | p90     | Longest        | Round-cap games | First bankruptcy (mean round) | Gini after round 20 |
+  | ---------------- | ----------- | ------- | -------------- | --------------- | ----------------------------- | ------------------- |
+  | classic/classic  | 44 → **38** | 66 → 57 | 1001 → **155** | 1 → **0**       | 27.9 → 23.6                   | 0.29 → 0.38         |
+  | pakistan/classic | 43 → **38** | 66 → 55 | 251 → 259      | 0 → 0           | 27.5 → 22.9                   | 0.32 → 0.42         |
+  | classic/quick    | 26 → 25     | 31 → 31 | 31 → 31        | 0 → 0           | 13.9 → 13.2                   | 0.62 → 0.65         |
+  | pakistan/quick   | 27 → 25     | 31 → 31 | 31 → 31        | 0 → 0           | 14.0 → 13.4                   | 0.64 → 0.64         |
+
+  Classic games are ~13% shorter and the stalemate tail is gone; Quick is bounded by its 30-round
+  limit. Wealth diverges a little faster (higher Gini after round 20), as expected when sets are
+  completed and built sooner.
+
+- The CI simulation caught a bot bug introduced here (swap offers ignoring mortgage interest); fixed
+  before merge.
+
+**Next:** Phase 2 UI proposal (doc only), then stop for approval.
+
 ## 2026-12-15 — Session 2: merge rules, branch protection
 
 **Next:** the user reviews Phase 1 (PR for milestone 6 is open, unmerged). Then Phase 2: real game UI,

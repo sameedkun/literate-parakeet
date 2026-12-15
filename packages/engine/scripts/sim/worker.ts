@@ -20,6 +20,9 @@ for (const index of indices) {
     ended: s.result?.reason ?? null,
     winnerSeats: (s.result?.winners ?? []).map((id) => s.players.findIndex((p) => p.id === id)),
     netWorths: s.players.map((p) => netWorth(s, p.id)),
+    capped: r.capped,
+    firstBankruptcyRound: r.stats.firstBankruptcyRound,
+    netWorthsAtRound20: r.stats.netWorthsAtRound20,
     failure: r.failure?.message ?? null,
   };
   parentPort?.postMessage({

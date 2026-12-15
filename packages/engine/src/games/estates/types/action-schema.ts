@@ -44,6 +44,6 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: t("payDebt") }),
   z.strictObject({ type: t("declareBankruptcy") }),
   z.strictObject({ type: t("resign") }),
-  z.strictObject({ type: t("timeout") }),
+  z.strictObject({ type: t("timeout"), reply: z.string().min(1).optional() }),
   z.strictObject({ type: t("endByTimeLimit") }),
 ]) satisfies z.ZodType<EstatesAction>;

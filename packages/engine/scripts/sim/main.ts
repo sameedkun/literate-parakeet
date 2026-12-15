@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
-import { buildReport, printReport } from "./report";
+import { buildReport, printReport, ROUND_CAP_ALARM } from "./report";
 import type { GameSummary, SimOptions } from "./shared";
 
 function arg(name: string): string | undefined {
@@ -75,7 +75,18 @@ summaries.sort((a, b) => a.index - b.index);
 const report = buildReport(summaries);
 printReport(report);
 const seconds = (performance.now() - started) / 1000;
-console.log(`\n${opts.games} games in ${seconds.toFixed(1)}s; ${failures} failure(s).`);
-if (reportFile)
-  writeFileSync(reportFile, JSON.stringify({ options: opts, seconds, report }, null, 2));
-process.exitCode = failures > 0 ? 1 : 0;
+const capped = summaries.filter((g) => g.capped).length;
+const cappedShare = capped / Math.max(1, summaries.length);
+const capAlarm = cappedShare > ROUND_CAP_ALARM;
+console.log(
+  `\n${opts.games} games in ${seconds.toFixed(1)}s; ${failures} failure(s); ${capped} stopped at the round cap (${(cappedShare * 100).toFixed(2)}%).`,
+);
+if (capAlarm) {
+  console.error(
+    `ALARM: more than ${ROUND_CAP_ALARM * 100}% of games hit the ${opts.maxRounds}-round cap: the bots may be stalling.`,
+  );
+}
+if (reportFile) {
+  writeFileSync(reportFile, JSON.stringify({ options: opts, seconds, capped, report }, null, 2));
+}
+process.exitCode = failures > 0 || capAlarm ? 1 : 0;
