@@ -21,13 +21,16 @@ export interface ServerConfig {
   /** Rooms open at once, and rooms one guest may have open. */
   maxRooms: number;
   maxRoomsPerGuest: number;
-  /** Live connections per client address, and join/create attempts per address per minute. */
+  /** Live connections per client address, and matchmaking requests per address per minute. */
   maxConnectionsPerIp: number;
   joinsPerMinute: number;
   /** Proxies in front of the server that append to X-Forwarded-For (0 = use the socket address). */
   trustedProxyHops: number;
   /** false: rooms are never listed publicly, whatever the host chooses. */
   publicRooms: boolean;
+  /** Disk cap: the largest one saved game may be, and all saved games together. */
+  maxSavedGameBytes: number;
+  maxDataBytes: number;
 }
 
 export const DEFAULT_CONFIG: ServerConfig = {
@@ -47,6 +50,8 @@ export const DEFAULT_CONFIG: ServerConfig = {
   joinsPerMinute: 30,
   trustedProxyHops: 0,
   publicRooms: true,
+  maxSavedGameBytes: 1024 * 1024,
+  maxDataBytes: 200 * 1024 * 1024,
 };
 
 function num(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -76,5 +81,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     joinsPerMinute: num(env, "JOINS_PER_MINUTE", d.joinsPerMinute),
     trustedProxyHops: num(env, "TRUSTED_PROXY_HOPS", d.trustedProxyHops),
     publicRooms: env.PUBLIC_ROOMS !== "false",
+    maxSavedGameBytes: num(env, "MAX_SAVED_GAME_KB", d.maxSavedGameBytes / 1024) * 1024,
+    maxDataBytes: num(env, "MAX_DATA_MB", d.maxDataBytes / (1024 * 1024)) * 1024 * 1024,
   };
 }

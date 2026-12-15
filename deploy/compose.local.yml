@@ -4,3 +4,8 @@ services:
   web:
     ports:
       - "127.0.0.1:8080:80"
+
+  server:
+    environment:
+      # Locally only nginx is in front of the server (no Traefik).
+      TRUSTED_PROXY_HOPS: 1

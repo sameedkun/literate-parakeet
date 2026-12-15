@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CloseCode, matchMaker } from "@colyseus/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameHost } from "../src/host/GameHost";
 import type { RoomStateInfo } from "../src/protocol";
 import type { RunningServer } from "../src/server";
@@ -230,6 +230,25 @@ describe("online game", () => {
       await sleep(100);
       expect(await readdir(dir)).not.toContain(`${code}.json`);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps playing when the disk cap stops it from saving", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "estates-"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const store = new FileStore(dir, { maxRecordBytes: Infinity, maxTotalBytes: 1 });
+      srv = await boot({}, store);
+      clients = new TestClients(srv.port);
+      const players = await startGame({ humans: ["Ann", "Bob"], tweaks: { turnLimit: 6 } });
+      for (const p of players) stops.push(autoplay(p));
+      await waitUntil(() => finished(players), 25_000, "game over");
+      expect(await readdir(dir)).toEqual([]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toMatch(/disk cap is full/);
+    } finally {
+      warn.mockRestore();
       await rm(dir, { recursive: true, force: true });
     }
   });
