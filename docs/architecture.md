@@ -1,7 +1,9 @@
 # Architecture
 
-Status: Phase 1, milestones 1–4 implemented (the full rule set). Parts not built yet are still specified in
-`docs/proposals/0001-phase-1-engine-types.md` (approved; decisions in `decisions/0005`).
+Status: Phase 1 complete (engine, bot, simulation, debug viewer). The approved Phase 1 proposal
+has been folded into this document, `game/rules.md` and `game/maps.md`; the original is in git
+history (`git show 31ffeb0:docs/proposals/0001-phase-1-engine-types.md`, decisions in
+`decisions/0005`).
 
 ## Big picture
 

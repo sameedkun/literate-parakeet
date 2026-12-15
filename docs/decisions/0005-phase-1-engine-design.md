@@ -9,7 +9,8 @@ before implementation.
 
 ## Decision
 
-Adopt `docs/proposals/0001-phase-1-engine-types.md` with the answers recorded in its §12. Main
+Adopt the Phase 1 proposal (`docs/proposals/0001-phase-1-engine-types.md`, now in git history:
+`git show 31ffeb0:docs/proposals/0001-phase-1-engine-types.md`) with the answers in its §12. Main
 points:
 
 - `applyAction(state, { actor, action })`, where `actor` is a seat id or `"system"` (the host). A
@@ -28,4 +29,5 @@ points:
 
 - On the server, `actor` must come from the authenticated session, and clients can never act as
   `"system"` (rule in CLAUDE.md).
-- The proposal file is folded into architecture/rules/maps docs as milestones land.
+- The proposal was folded into the architecture, rules and maps docs as milestones landed, and
+  removed at the end of Phase 1.

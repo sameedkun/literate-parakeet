@@ -1,8 +1,8 @@
 # Game rules — "Estates" (working name)
 
 Every rule, its config key (`RuleConfig`, `packages/engine/src/games/estates/config/rules.ts`),
-its default, and the exact behaviour. Sections marked _(milestone N)_ aren't implemented yet; until
-then the proposal (`docs/proposals/0001-phase-1-engine-types.md`) is the spec for them.
+its default, and the exact behaviour. Everything here is implemented and tested in
+`packages/engine`.
 
 Money is always a whole number. Derived amounts are rounded against the player: mortgage value =
 `floor(price / 2)` unless the map sets it; interest = `ceil(mortgage × pct / 100)`; sell-back =
