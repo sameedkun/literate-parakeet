@@ -170,7 +170,10 @@ describe("card decks", () => {
     expect(player(s, "p1").cash).toBe(1520);
     expect(s.turn.phase).toMatchObject({ kind: "debt", debts: [{ debtor: "p3" }] });
     expect(getLegalActions(s, "p1")).toEqual([]);
-    expect(getLegalActions(s, "p3")).toEqual([{ type: "declareBankruptcy" }]);
+    expect(getLegalActions(s, "p3")).toEqual([
+      { type: "declareBankruptcy" },
+      { type: "proposeTrade", partners: ["p1", "p2"] },
+    ]);
     s = act(setCash(s, "p3", 25), "p3", { type: "payDebt" }).state;
     expect(player(s, "p1").cash).toBe(1540);
     expect(s.turn).toMatchObject({ player: "p1", phase: { kind: "postRoll" } });

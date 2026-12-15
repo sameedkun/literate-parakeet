@@ -73,7 +73,7 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
     expect(actError(s, "p1", { type: "roll" })).toBe("UNKNOWN_ACTOR");
   });
 
-  it("bankruptcy to the bank returns properties and buildings to the bank", () => {
+  it("bankruptcy to the bank: buildings sold back, cash to the bank, properties auctioned", () => {
     let s = edit(newGame({ players: 3 }), (x) => {
       const p1 = player(x, "p1");
       p1.cash = 100;
@@ -93,11 +93,17 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
       buildings: 0,
     });
     expect(s.bank.hotels).toBe(12);
+    // Hotel sold back at half of (4 houses + hotel) = 112, so 212 goes to the bank.
+    expect(s.turn.phase).toMatchObject({
+      kind: "auction",
+      auction: { tile: 5, queue: [6, 8], payout: null },
+    });
+    if (s.turn.phase.kind === "auction") expect(s.turn.phase.auction.active).toEqual(["p2", "p3"]);
     expect(r.events).toContainEqual({
       type: "transfer",
       from: "p1",
       to: "bank",
-      amount: 100,
+      amount: 212,
       reason: "bankruptcy",
     });
   });
