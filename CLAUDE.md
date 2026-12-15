@@ -6,6 +6,8 @@ content (see `docs/decisions/0002-original-game-content.md`). More games come la
 
 ## Session workflow
 
+Project skills live in `.claude/skills/` (currently `frontend-design`, used for UI work).
+
 1. **Start of session:** read `docs/roadmap.md` (what's next) and `docs/progress.md` (last session,
    open questions). Check `docs/issues.md` for known bugs.
 2. **End of session:** append a dated entry to `docs/progress.md`, update statuses in

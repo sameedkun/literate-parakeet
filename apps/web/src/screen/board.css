@@ -1,0 +1,283 @@
+.board-frame {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.board {
+  display: grid;
+  aspect-ratio: 1;
+  width: 100%;
+  gap: 0.25cqi;
+  padding: 0.25cqi;
+  background: var(--ink);
+  border-radius: var(--radius-sign);
+  /* Tile text scales with the board. */
+  font-size: 1.32cqi;
+  line-height: 1.1;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--signboard);
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.tile.side-bottom {
+  flex-direction: column;
+}
+.tile.side-top {
+  flex-direction: column-reverse;
+}
+.tile.side-left {
+  flex-direction: row-reverse;
+}
+.tile.side-right {
+  flex-direction: row;
+}
+.tile.side-corner {
+  flex-direction: column;
+  justify-content: center;
+  background: var(--platform);
+}
+
+/* The colour group is drawn as a transit line along the tile's inner edge. */
+.line {
+  position: relative;
+  flex: 0 0 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stops {
+  display: flex;
+  gap: 0.35cqi;
+}
+.side-left .stops,
+.side-right .stops {
+  flex-direction: column;
+}
+.stop {
+  width: 0.95cqi;
+  height: 0.95cqi;
+  border-radius: 50%;
+  background: var(--signboard);
+  box-shadow: 0 0 0 0.25cqi var(--ink);
+}
+.station {
+  width: 2.6cqi;
+  height: 1.1cqi;
+  border-radius: 0.6cqi;
+  background: var(--signboard);
+  box-shadow: 0 0 0 0.25cqi var(--ink);
+}
+.side-left .station,
+.side-right .station {
+  width: 1.1cqi;
+  height: 2.6cqi;
+}
+
+.tile-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.3em;
+  padding: 0.45em 0.25em;
+}
+.side-top .tile-body {
+  justify-content: flex-end;
+}
+.side-left .tile-body,
+.side-right .tile-body {
+  justify-content: center;
+}
+.side-corner .tile-body {
+  justify-content: center;
+}
+
+.tile-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.side-corner .tile-name {
+  font-weight: 800;
+  font-size: 1.25em;
+}
+.tile-meta {
+  color: var(--ink-soft);
+}
+
+/* The owner is a strip in their colour along the outer edge, with their initial. */
+.owner {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85em;
+}
+.side-bottom .owner {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14%;
+}
+.side-top .owner {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14%;
+}
+.side-left .owner {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14%;
+}
+.side-right .owner {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 14%;
+}
+
+.tile.mortgaged .tile-body {
+  background: repeating-linear-gradient(-45deg, transparent 0 0.5cqi, var(--platform) 0.5cqi 1cqi);
+}
+.tile.mortgaged .tile-name {
+  color: var(--ink-soft);
+}
+
+.tile.highlight {
+  box-shadow: inset 0 0 0 0.45cqi var(--signal);
+}
+.tile.selected {
+  box-shadow: inset 0 0 0 0.45cqi var(--ink);
+}
+.tile:focus-visible {
+  box-shadow:
+    inset 0 0 0 0.5cqi var(--ink),
+    inset 0 0 0 0.9cqi var(--signal);
+}
+
+/* The route a token just travelled fades out behind it. */
+.trail {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: trail 900ms ease-out;
+  pointer-events: none;
+}
+@keyframes trail {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Tokens: up to three, offset diagonally; then a "+N" badge. */
+.tokens {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.side-corner .tokens {
+  top: 70%;
+}
+.token {
+  --size: clamp(14px, 3.1cqi, 30px);
+  --i: 0;
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: calc(var(--size) * 0.52);
+  line-height: 1;
+  box-shadow:
+    0 0 0 2px var(--signboard),
+    0 1px 0 3px rgb(20 33 61 / 0.35);
+  transform: translate(calc(var(--i) * 32%), calc(var(--i) * -32%));
+  z-index: calc(10 - var(--i));
+  animation: land 160ms ease-out;
+}
+.tokens[data-count="2"] {
+  margin-left: calc(clamp(14px, 3.1cqi, 30px) * -0.16);
+}
+.tokens[data-count="3"],
+.tokens[data-count="4"] {
+  margin-left: calc(clamp(14px, 3.1cqi, 30px) * -0.32);
+}
+.token.current {
+  box-shadow:
+    0 0 0 2px var(--signboard),
+    0 0 0 4px var(--ink);
+}
+.token.jailed {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 28%,
+    rgb(20 33 61 / 0.55) 28% 36%
+  );
+}
+.token.more {
+  z-index: 11;
+  background: var(--ink);
+  font-size: calc(var(--size) * 0.42);
+  /* Drawn on top and a little further out, so the count is always readable. */
+  transform: translate(calc(var(--i) * 32% + 24%), calc(var(--i) * -32%));
+}
+@keyframes land {
+  from {
+    transform: translate(calc(var(--i) * 32%), calc(var(--i) * -32% - 18%)) scale(1.08);
+  }
+}
+
+.stage-area {
+  position: relative;
+  background: var(--platform);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 1rem;
+  container-type: size;
+}
+
+/* Small boards (phones): only corners keep their names; tiles show lines, owners and tokens. */
+@container (max-width: 560px) {
+  .tile:not(.side-corner) .tile-body {
+    display: none;
+  }
+  .side-corner .tile-name {
+    font-size: max(8px, 2.1cqi);
+  }
+  .owner {
+    font-size: 0;
+  }
+  .line {
+    flex-basis: 34%;
+  }
+  .tokens {
+    top: 60%;
+  }
+}

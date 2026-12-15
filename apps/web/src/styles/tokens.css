@@ -1,0 +1,83 @@
+/* Design tokens: wayfinding direction (docs/proposals/0002-phase-2-ui.md §1). */
+/* Latin and Latin Extended only (covers $ and ₨); self-hosted for offline play. */
+@import "@fontsource/overpass/latin-400.css";
+@import "@fontsource/overpass/latin-ext-400.css";
+@import "@fontsource/overpass/latin-600.css";
+@import "@fontsource/overpass/latin-ext-600.css";
+@import "@fontsource/overpass/latin-800.css";
+@import "@fontsource/overpass/latin-ext-800.css";
+
+:root {
+  --ink: #14213d;
+  --ink-soft: #4a5670;
+  --platform: #dce3e8;
+  --platform-deep: #c9d3da;
+  --signboard: #ffffff;
+  --signal: #ffc845;
+  --money: #0e7c66;
+  --alarm: #c8433a;
+
+  --font: "Overpass", system-ui, sans-serif;
+  /* Type scale (1.25 ratio) */
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+
+  --radius-sign: 6px;
+  --gap: 12px;
+  --focus: 0 0 0 3px var(--signboard), 0 0 0 6px var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--platform);
+  font-feature-settings: "tnum" 1;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  line-height: 1.4;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

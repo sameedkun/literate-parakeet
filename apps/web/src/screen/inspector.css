@@ -1,0 +1,71 @@
+.inspector {
+  background: var(--signboard);
+  border-radius: var(--radius-sign);
+  overflow: hidden;
+}
+.inspector-head {
+  --line: var(--ink);
+  padding: 12px 14px 10px;
+  border-top: 10px solid var(--line);
+}
+.inspector-name {
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.inspector-kind {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+  padding: 0 14px 8px;
+  row-gap: 3px;
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.owner-name {
+  --who: var(--ink);
+  border-bottom: 3px solid var(--who);
+}
+.rents {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.rents caption {
+  text-align: left;
+  padding: 6px 14px 4px;
+  font-weight: 800;
+}
+.rents th,
+.rents td {
+  padding: 3px 14px;
+  border-top: 1px solid var(--platform);
+}
+.rents th {
+  text-align: left;
+  font-weight: 400;
+}
+.rents td {
+  text-align: right;
+  font-weight: 600;
+}
+.rents tr.now {
+  background: var(--signal);
+}
+.inspector-here {
+  margin: 0;
+  padding: 8px 14px 12px;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
