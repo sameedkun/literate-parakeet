@@ -33,8 +33,9 @@ Newest entry first.
 
 **Where things stand**
 
-- **Open PRs:** #14 (UX polish), to be squash-merged when CI is green. No other open PRs. Branch
-  `ux/polish-1` goes once #14 is merged.
+- **Open PRs:** #14 (UX polish), queued with `gh pr merge --squash --auto`: it merges by itself
+  when the required checks pass. No other open PRs. Auto-merge is now allowed on the repo, and
+  CLAUDE.md says to queue every PR this way.
 - **`main`:** M1, M2, the play-test fixes and (after #14) the UX polish. Every check passes
   locally:
   - typecheck, lint, format;
@@ -49,8 +50,11 @@ Newest entry first.
   - I-005: `structuredClone` per action (perf, fine for now);
   - I-012: e2e seeds depend on the bots; re-pick them when bots change (M5);
   - I-013: the log is ~60 px tall at 1366×650; consider inspector/log tabs (polish milestone);
-  - I-014: saves must keep each bot's memory (offer rationing, bid attempts), or bots repeat
-    offers after a reload (M3).
+  - I-014: bot memory (offer rationing, offer attempts, own-turn count) sits outside the action
+    log. M3 fix: derive it from the log rather than store it, as a pure fold over the events
+    (`turnStarted`, `tradeProposed`, `tradeResolved`) with the human seats from the setup.
+    That keeps a game reproducible from (config, seed, log). Restoring rebuilds it while replaying,
+    with a test that a restored game's bots move as in the uninterrupted game.
 - **Not verified by hand:** real touch on a phone. The e2e phone tests use emulated touch.
 
 **Next** (moving to a cloud project with parallel threads; not started here)
@@ -58,7 +62,7 @@ Newest entry first.
 - **M3, saved games and undo:**
   - autosave;
   - Continue on Home;
-  - restore by replaying the action log, plus bot memory (I-014);
+  - restore by replaying the action log, rebuilding bot memory from it (I-014);
   - compatibility fixture replay tests;
   - `engineVersion`.
   - The leave-game confirmation can go once saving works.
