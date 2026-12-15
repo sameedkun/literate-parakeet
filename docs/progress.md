@@ -19,7 +19,7 @@ Newest entry first.
 - **Leaving a game.** Until saving exists, reloading or closing a game with humans asks first
   (the browser's prompt), and so does the Back button (an in-app "Leave game? It isn't saved yet"
   dialog).
-- **E2E tests.** Playwright e2e tests (`pnpm --filter @game/web e2e`, 16 tests, about 1.5 minutes)
+- **E2E tests.** Playwright e2e tests (`pnpm --filter @game/web e2e`, 17 tests, about 1.5 minutes)
   run in CI's build job. They play real games through the UI with fixed seeds:
   - jail exits (fine, card, doubles, forced fine);
   - a speed-die choice;
