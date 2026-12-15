@@ -2,6 +2,50 @@
 
 Newest entry first.
 
+## 2026-12-15 — Overnight summary (read this first)
+
+**Merged tonight** (all with green CI, squash-merged)
+
+- **PR #22** Deploy checklist: `docs/deploy-checklist.md`, exactly what to click in Dokploy and
+  Cloudflare DNS, every env var, verify, roll back, back up.
+- **PR #23** Server protection gaps closed: disk cap on saved games, every matchmaking request
+  rate-limited, client address taken only from the trusted proxy (`TRUSTED_PROXY_HOPS`).
+- **PR #24** Online play-test against the real Docker stack, with fixes: standard HTTP error
+  statuses (so Cloudflare doesn't replace them), in-game chat on laptop screens, log height (I-013).
+- **PR #25** I-019 to I-022: kick close code, recent log and results stats in snapshots, smoother
+  catch-up when an online screen lags behind.
+- **PR #26** Japan map: 40 tiles, ¥, cities by region (Osaka and Tokyo top, Kyoto leads Kansai),
+  Omikuji and Matsuri Fund decks, its own board art; layout check now runs on every map.
+
+**Play-test result:** 15 scenarios with 2–4 browser clients (desktop, laptop, emulated phone)
+through nginx's `/ws` proxy: create with key, join by link, full game to the results, auction,
+trade, chat, mute, kick, reload, drop and reconnect, bot takeover, server restart mid-game, and
+the offline PWA/saved game/undo checks. 14 of 15 passed first time; 3 bugs found and fixed, each with a
+regression test. Report: `docs/playtests/2026-12-15-online.md`.
+
+**Open issues** (`docs/issues.md`): none block playing with friends. Left open: I-001 (real-time
+auctions), I-002 (TypeScript pin), I-003 (map caching by hash), I-005 (state cloning speed), I-012
+(e2e seeds tied to bots), I-016 (clock after a crash), I-017 (web store mutation), I-018 (manual
+airplane-mode check on a real phone).
+
+**Questions I decided for you** (`docs/progress/overnight-questions.md`, change any of them):
+grey-cloud DNS first; Auto Deploy off for the first deploy; manual volume backup; over-cap games
+keep playing unsaved; one rate-limit knob (`JOINS_PER_MINUTE`); `TRUSTED_PROXY_HOPS` 2 (3 with
+the orange cloud); standard HTTP statuses; laptop player cards drop their second line; protocol
+additions kept backward compatible; 4 s animation lag limit online; Japan's cities, tile order and
+theme.
+
+**What you must do to deploy** (details in `docs/deploy-checklist.md`, ~20 minutes):
+
+1. Cloudflare DNS: `A` record for your subdomain to the Dokploy server's IP, **DNS only (grey
+   cloud)**; ports 80 and 443 open.
+2. Dokploy: new **Compose** service from this repo, branch `main`, and add your domain (HTTPS,
+   Let's Encrypt).
+3. Environment: `CREATE_KEY=<openssl rand -base64 18 | tr '+/' '-_'>` and `TRUSTED_PROXY_HOPS=2`.
+   Keep the key in your password manager.
+4. **Deploy**, then check `https://<host>/ws/health` and play a test game from two devices.
+5. Optional: add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` repo secrets for PR previews.
+
 ## 2026-12-15 — Session 2 (cont.): UX polish; handover to the cloud project
 
 **Done**
