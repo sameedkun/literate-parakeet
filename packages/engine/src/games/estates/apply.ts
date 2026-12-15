@@ -4,7 +4,8 @@ import { cloneState, getPlayer, type Ctx } from "./context";
 import { debtTotal, declareBankruptcy, payDebt } from "./mechanics/debt";
 import { endGame } from "./mechanics/endgame";
 import { bid, buy, decline, passBid } from "./mechanics/purchase";
-import { endTurn, payJailFine, roll } from "./mechanics/turn";
+import { useJailCard } from "./mechanics/cards";
+import { chooseDestination, chooseShortcut, endTurn, payJailFine, roll } from "./mechanics/turn";
 import { primaryActor } from "./pending";
 import { actionSchema } from "./types/action-schema";
 import type { EstatesAction } from "./types/actions";
@@ -68,13 +69,16 @@ function dispatch(ctx: Ctx, actor: string, action: EstatesAction): void {
       return payDebt(ctx, actor);
     case "declareBankruptcy":
       return declareBankruptcy(ctx, actor);
+    case "useJailCard":
+      return useJailCard(ctx, actor, action.deck);
+    case "chooseShortcut":
+      return chooseShortcut(ctx, actor, action.steps);
+    case "chooseDestination":
+      return chooseDestination(ctx, actor, action.tile);
     case "timeout":
       return timeout(ctx);
     case "endByTimeLimit":
       return endGame(ctx, "timeLimit");
-    case "useJailCard":
-    case "chooseShortcut":
-    case "chooseDestination":
     case "build":
     case "sellBuilding":
     case "mortgage":
@@ -109,8 +113,11 @@ function timeout(ctx: Ctx): void {
       if (debt && getPlayer(s, actor).cash >= debtTotal(debt)) return payDebt(ctx, actor);
       return declareBankruptcy(ctx, actor);
     }
-    case "speedChoice":
-      return fail("WRONG_PHASE", "Speed die arrives in milestone 2");
+    case "speedChoice": {
+      const o = phase.options;
+      if (o.kind === "shortcut") return chooseShortcut(ctx, actor, Math.max(...o.steps));
+      return chooseDestination(ctx, actor, getPlayer(s, actor).position);
+    }
     case "gameOver":
       return fail("GAME_OVER", "The game is over");
   }

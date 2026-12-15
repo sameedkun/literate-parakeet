@@ -4,30 +4,30 @@ import { fail } from "../types/errors";
 import type { AuctionState, Continuation } from "../types/state";
 import { continueWith, requireTurnPlayer } from "./turn";
 
-function requireBuyDecision(ctx: Ctx, actor: PlayerId): number {
+function requireBuyDecision(ctx: Ctx, actor: PlayerId): { tile: number; resume: Continuation } {
   requireTurnPlayer(ctx, actor);
   const phase = ctx.s.turn.phase;
   if (phase.kind !== "buyDecision") return fail("WRONG_PHASE", "There is nothing to buy");
-  return phase.tile;
+  return { tile: phase.tile, resume: phase.resume };
 }
 
 export function buy(ctx: Ctx, actor: PlayerId): void {
-  const tileIndex = requireBuyDecision(ctx, actor);
+  const { tile: tileIndex, resume } = requireBuyDecision(ctx, actor);
   const tile = tileAt(ctx.s, tileIndex);
   const player = getPlayer(ctx.s, actor);
   if (!isBuyable(tile)) return fail("NOT_BUYABLE", "This tile cannot be bought");
   if (player.cash < tile.price) fail("INSUFFICIENT_FUNDS", `${tile.name} costs ${tile.price}`);
   transfer(ctx, actor, "bank", tile.price, "purchase");
   giveProperty(ctx, tileIndex, actor, "buy");
-  continueWith(ctx, { kind: "postRoll" });
+  continueWith(ctx, resume);
 }
 
 export function decline(ctx: Ctx, actor: PlayerId): void {
-  const tileIndex = requireBuyDecision(ctx, actor);
+  const { tile: tileIndex, resume } = requireBuyDecision(ctx, actor);
   if (ctx.s.config.rules.auctionOnDecline) {
-    startAuction(ctx, [tileIndex], { kind: "postRoll" });
+    startAuction(ctx, [tileIndex], resume);
   } else {
-    continueWith(ctx, { kind: "postRoll" });
+    continueWith(ctx, resume);
   }
 }
 

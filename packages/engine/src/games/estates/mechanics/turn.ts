@@ -9,7 +9,7 @@ import {
   type Ctx,
 } from "../context";
 import { fail } from "../types/errors";
-import type { Continuation, PlayerState } from "../types/state";
+import type { Continuation, PlayerState, SpeedFace } from "../types/state";
 import { charge } from "./debt";
 import { endGame } from "./endgame";
 import { landOn } from "./landing";
@@ -27,8 +27,16 @@ export function jailIndex(ctx: Ctx): number {
   return ctx.s.config.map.tiles.findIndex((t) => t.kind === "jail");
 }
 
-/** Moves forward, paying salary when passing (or landing on) GO. Does not resolve the tile. */
-export function moveForward(ctx: Ctx, player: PlayerState, steps: number): void {
+/**
+ * Moves forward, paying salary when passing (or landing on) GO unless `salary` is false.
+ * Does not resolve the tile.
+ */
+export function moveForward(
+  ctx: Ctx,
+  player: PlayerState,
+  steps: number,
+  opts: { salary?: boolean } = {},
+): void {
   const size = boardSize(ctx);
   const from = player.position;
   const raw = from + steps;
@@ -38,6 +46,7 @@ export function moveForward(ctx: Ctx, player: PlayerState, steps: number): void 
   emit(ctx, { type: "moved", player: player.id, from, to, via: "forward", passedGo });
   if (passedGo) {
     player.hasPassedGo = true;
+    if (opts.salary === false) return;
     const rules = ctx.s.config.rules;
     transfer(ctx, "bank", player.id, rules.goSalary, "salary");
     if (to === 0 && rules.goExactLandingBonus) {
@@ -59,12 +68,27 @@ export function sendToJail(ctx: Ctx, player: PlayerState, reason: "tile" | "card
   }
 }
 
-/** Moves forward and resolves the tile. Phase is postRoll unless landing interrupts it. */
-export function moveAndLand(ctx: Ctx, player: PlayerState, steps: number): void {
+/**
+ * Moves forward and resolves the tile. Phase is postRoll unless landing interrupts it. When the
+ * landing resolves without interruption, `then` runs straight away; otherwise the interruption
+ * (buy decision, auction, debt) carries `then` and runs it when it is settled.
+ */
+export function moveAndLand(
+  ctx: Ctx,
+  player: PlayerState,
+  steps: number,
+  then: Continuation = { kind: "postRoll" },
+): void {
   ctx.s.turn.phase = { kind: "postRoll" };
   moveForward(ctx, player, steps);
-  landOn(ctx, player);
+  landOn(ctx, player, { then });
+  if (then.kind === "postRoll" || ctx.s.result) return;
+  if (ctx.s.turn.phase.kind === "postRoll" && !player.jail && player.status === "active") {
+    continueWith(ctx, then);
+  }
 }
+
+const SPEED_FACES: SpeedFace[] = [1, 2, 3, "express", "express", "shortcut"];
 
 export function roll(ctx: Ctx, actor: PlayerId): void {
   const turn = ctx.s.turn;
@@ -77,12 +101,24 @@ export function roll(ctx: Ctx, actor: PlayerId): void {
   const d2 = die(ctx);
   const doubles = d1 === d2;
   const total = d1 + d2;
-  turn.lastRoll = { dice: [d1, d2] };
+  const useSpeed = ctx.s.config.rules.speedDie && player.hasPassedGo && !player.jail;
+  const speed = useSpeed ? SPEED_FACES[die(ctx) - 1] : undefined;
+  turn.lastRoll = speed === undefined ? { dice: [d1, d2] } : { dice: [d1, d2], speed };
   turn.rollAgain = false;
   emit(ctx, { type: "diceRolled", player: player.id, roll: turn.lastRoll, doubles });
 
   if (player.jail) {
     rollInJail(ctx, player, doubles, total);
+    return;
+  }
+
+  // Triples (speed die shows the same number as both white dice): move to any tile, no extra roll.
+  if (typeof speed === "number" && doubles && speed === d1) {
+    const size = boardSize(ctx);
+    turn.phase = {
+      kind: "speedChoice",
+      options: { kind: "destination", tiles: Array.from({ length: size }, (_, i) => i) },
+    };
     return;
   }
 
@@ -94,7 +130,65 @@ export function roll(ctx: Ctx, actor: PlayerId): void {
     }
     turn.rollAgain = true;
   }
-  moveAndLand(ctx, player, total);
+
+  if (speed === "shortcut") {
+    const steps = [...new Set([d1, d2, total])].sort((a, b) => a - b);
+    turn.phase = { kind: "speedChoice", options: { kind: "shortcut", steps } };
+    return;
+  }
+  if (speed === "express") {
+    moveAndLand(ctx, player, total, { kind: "speedExpress" });
+    return;
+  }
+  moveAndLand(ctx, player, total + (typeof speed === "number" ? speed : 0));
+}
+
+export function chooseShortcut(ctx: Ctx, actor: PlayerId, steps: number): void {
+  const player = requireTurnPlayer(ctx, actor);
+  const phase = ctx.s.turn.phase;
+  if (phase.kind !== "speedChoice" || phase.options.kind !== "shortcut") {
+    return fail("WRONG_PHASE", "There is no shortcut to choose");
+  }
+  if (!phase.options.steps.includes(steps))
+    fail("INVALID_CHOICE", `Choose ${phase.options.steps.join(", ")}`);
+  moveAndLand(ctx, player, steps);
+}
+
+export function chooseDestination(ctx: Ctx, actor: PlayerId, tile: number): void {
+  const player = requireTurnPlayer(ctx, actor);
+  const phase = ctx.s.turn.phase;
+  if (phase.kind !== "speedChoice" || phase.options.kind !== "destination") {
+    return fail("WRONG_PHASE", "There is no destination to choose");
+  }
+  if (!phase.options.tiles.includes(tile)) fail("INVALID_CHOICE", "Not a valid destination");
+  const steps = (tile - player.position + boardSize(ctx)) % boardSize(ctx);
+  if (steps === 0) {
+    ctx.s.turn.phase = { kind: "postRoll" };
+    return;
+  }
+  moveAndLand(ctx, player, steps);
+}
+
+/**
+ * Speed die express: advance to the next unowned buyable tile; if every tile is owned, to the
+ * next tile where you would owe rent; otherwise stay.
+ */
+function speedExpressSteps(ctx: Ctx, player: PlayerState): number | null {
+  const s = ctx.s;
+  const tiles = s.config.map.tiles;
+  const ahead = (pred: (i: number) => boolean) => {
+    for (let steps = 1; steps < tiles.length; steps++) {
+      if (pred((player.position + steps) % tiles.length)) return steps;
+    }
+    return null;
+  };
+  const unowned = ahead((i) => s.properties[i]?.owner === null);
+  if (unowned !== null) return unowned;
+  return ahead((i) => {
+    const ps = s.properties[i];
+    if (!ps || ps.owner === null || ps.owner === player.id || ps.mortgaged) return false;
+    return getPlayer(s, ps.owner).status === "active";
+  });
 }
 
 function rollInJail(ctx: Ctx, player: PlayerState, doubles: boolean, total: number): void {
@@ -158,6 +252,15 @@ export function continueWith(ctx: Ctx, next: Continuation): void {
       emit(ctx, { type: "releasedFromJail", player: turnPlayer.id, how: "forcedFine" });
       moveAndLand(ctx, turnPlayer, next.steps);
       return;
+    case "speedExpress": {
+      const steps = speedExpressSteps(ctx, turnPlayer);
+      if (steps === null) {
+        ctx.s.turn.phase = { kind: "postRoll" };
+        return;
+      }
+      moveAndLand(ctx, turnPlayer, steps);
+      return;
+    }
   }
 }
 
