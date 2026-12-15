@@ -26,11 +26,32 @@ export type ActionLog<Action> = ActionEnvelope<Action>[];
 
 export type TimeoutKind = "turn" | "bid" | "tradeResponse" | "debt" | "choice";
 
+export interface Timer {
+  kind: TimeoutKind;
+  seconds: number;
+  /**
+   * Identifies one deadline. Hosts keep a single deadline per clock key: start it the first time the
+   * key appears and never extend or reset it while the key stays the same (e.g. a whole turn has
+   * one turn clock, whatever else happens during it).
+   */
+  clock: string;
+}
+
+/** An optional reply someone may give while the game waits on the main actor (e.g. a trade). */
+export interface PendingReply {
+  /** Sent back as `{ type: "timeout", reply: id }` when this reply's timer runs out. */
+  id: string;
+  actor: PlayerId;
+  timeout: Timer | null;
+}
+
 export interface Pending {
-  /** Who the game is waiting on. */
+  /** Who may act: the player the game waits on first, then anyone with an optional reply. */
   actors: PlayerId[];
-  /** Timer that applies; null when no timer is configured. Hosts run the clock. */
-  timeout: { kind: TimeoutKind; seconds: number } | null;
+  /** The main actor's timer; null when no timer is configured. Hosts run the clock. */
+  timeout: Timer | null;
+  /** Optional replies, each with its own timer. They never block or delay the main actor. */
+  replies: PendingReply[];
 }
 
 export interface GameResult {

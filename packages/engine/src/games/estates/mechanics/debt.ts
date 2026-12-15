@@ -1,5 +1,6 @@
 import type { PlayerId } from "../../../core/game-module";
 import { buildingCostOnTile } from "../board";
+import { transferInterest } from "./building";
 import { emit, getPlayer, transfer, type Ctx } from "../context";
 import { fail } from "../types/errors";
 import type { TransferReason } from "../types/events";
@@ -206,6 +207,7 @@ export function goBankrupt(
   const creditor = target.kind === "player" ? getPlayer(s, target.to) : null;
   const rate = s.config.rules.buildingSellbackRate;
   const lots: number[] = [];
+  const received: number[] = []; // tiles a player creditor receives
 
   for (const [key, ps] of Object.entries(s.properties)) {
     if (ps.owner !== playerId) continue;
@@ -222,6 +224,7 @@ export function goBankrupt(
     }
     if (creditor) {
       ps.owner = creditor.id;
+      received.push(tile);
       emit(ctx, { type: "propertyAcquired", player: creditor.id, tile, how: "bankruptcy" });
       continue;
     }
@@ -236,6 +239,24 @@ export function goBankrupt(
 
   if (creditor) {
     transfer(ctx, playerId, creditor.id, player.cash, "bankruptcy");
+    // Same rule as trades: receiving mortgaged tiles costs their interest now (if the rule is on).
+    // A creditor who can't pay it gets a debt, settled before the game moves on.
+    const interest = transferInterest(s, received);
+    if (creditor.cash >= interest) {
+      transfer(ctx, creditor.id, "bank", interest, "mortgageInterest");
+    } else {
+      const debt: Debt = {
+        debtor: creditor.id,
+        payments: [{ to: "bank", amount: interest }],
+        reason: "mortgageInterest",
+      };
+      emit(ctx, { type: "debtOpened", debt });
+      const base: Continuation = after ?? { kind: "postRoll" };
+      after =
+        base.kind === "debts"
+          ? { kind: "debts", debts: [debt, ...base.debts], resume: base.resume }
+          : { kind: "debts", debts: [debt], resume: base };
+    }
   } else if (target.kind === "claims") {
     payClaims(ctx, playerId, player.cash, target.claims, "bankruptcy");
   } else {

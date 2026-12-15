@@ -243,6 +243,17 @@ export function continueWith(ctx: Ctx, next: Continuation): void {
     beginNextTurn(ctx);
     return;
   }
+  // Queued debts are settled even if the turn player has just gone bankrupt (e.g. the creditor
+  // owes interest on tiles they received); the turn passes on afterwards.
+  if (next.kind === "debts") {
+    const debts = next.debts.filter((d) => getPlayer(ctx.s, d.debtor).status === "active");
+    if (debts.length > 0) {
+      ctx.s.turn.phase = { kind: "debt", debts, resume: next.resume };
+      return;
+    }
+    continueWith(ctx, next.resume);
+    return;
+  }
   const turnPlayer = getPlayer(ctx.s, ctx.s.turn.player);
   if (turnPlayer.status === "bankrupt") {
     nextTurn(ctx);
@@ -256,16 +267,6 @@ export function continueWith(ctx: Ctx, next: Continuation): void {
       turnPlayer.jail = null;
       emit(ctx, { type: "releasedFromJail", player: turnPlayer.id, how: "forcedFine" });
       moveAndLand(ctx, turnPlayer, next.steps);
-      return;
-    case "debts":
-      ctx.s.turn.phase = {
-        kind: "debt",
-        debts: next.debts.filter((d) => getPlayer(ctx.s, d.debtor).status === "active"),
-        resume: next.resume,
-      };
-      if (ctx.s.turn.phase.kind === "debt" && ctx.s.turn.phase.debts.length === 0) {
-        continueWith(ctx, next.resume);
-      }
       return;
     case "speedExpress": {
       const steps = speedExpressSteps(ctx, turnPlayer);
@@ -333,6 +334,7 @@ function beginNextTurn(ctx: Ctx): void {
     doublesThisTurn: 0,
     lastRoll: null,
     rollAgain: false,
+    offers: {},
     phase: { kind: "preRoll" },
   };
   emit(ctx, { type: "turnStarted", player: next.id, round: s.round });

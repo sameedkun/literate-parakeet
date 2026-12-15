@@ -48,6 +48,8 @@ export interface RuleConfig {
 
   // Mortgage
   mortgageInterestPct: number;
+  /** Receiving a mortgaged tile (trade or bankruptcy) costs its interest immediately. */
+  mortgageTransferInterest: boolean;
 
   // Ending
   /** Rounds; null = no limit. */
@@ -89,6 +91,7 @@ export const DEFAULT_RULES: RuleConfig = {
   hotelSupply: 12,
   buildingSellbackRate: 0.5,
   mortgageInterestPct: 10,
+  mortgageTransferInterest: true,
   turnLimit: null,
   timeLimitMinutes: null,
   timers: {
@@ -136,6 +139,7 @@ export const ruleConfigSchema = z.strictObject({
   hotelSupply: z.number().int().min(0).max(1000),
   buildingSellbackRate: z.number().min(0).max(1),
   mortgageInterestPct: z.number().int().min(0).max(100),
+  mortgageTransferInterest: z.boolean(),
   turnLimit: z.number().int().positive().nullable(),
   timeLimitMinutes: z.number().int().positive().nullable(),
   timers: z.strictObject({

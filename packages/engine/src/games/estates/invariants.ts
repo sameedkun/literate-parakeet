@@ -114,10 +114,12 @@ export function checkInvariants(
     if (seen.size !== all.length) add(`deck ${deck.id} has unknown cards`);
   }
 
-  // 6. The turn belongs to an active player unless the game is over. (If the turn player resigned
-  // while an auction was running, the auction finishes first and then the turn passes on.)
+  // 6. The turn belongs to an active player unless the game is over. (If the turn player went
+  // bankrupt or resigned, a running auction or other players' queued debts finish first; then the
+  // turn passes on.)
   const turnPlayer = next.players.find((p) => p.id === next.turn.player);
-  if (!next.result && turnPlayer?.status !== "active" && next.turn.phase.kind !== "auction") {
+  const finishing = next.turn.phase.kind === "auction" || next.turn.phase.kind === "debt";
+  if (!next.result && turnPlayer?.status !== "active" && !finishing) {
     add(`turn player ${next.turn.player} is not active`);
   }
   if (next.result && next.turn.phase.kind !== "gameOver")

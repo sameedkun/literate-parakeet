@@ -113,6 +113,7 @@ export function setup({ config, seed, seats }: GameSetup<GameConfig>): SetupResu
       doublesThisTurn: 0,
       lastRoll: null,
       rollAgain: false,
+      offers: {},
       phase: { kind: "preRoll" },
     },
     trades: [],
