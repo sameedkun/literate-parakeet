@@ -1,5 +1,5 @@
 import { estates } from "@game/engine";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { money } from "../game/format";
 import { playerStatus, waitingOn } from "../game/status";
 import type { MoneyFx, Snapshot } from "../game/store";
@@ -41,8 +41,11 @@ function Piece({ state, id }: { state: estates.EstatesState; id: string }) {
   );
 }
 
+/** Next to a player's name: online games show the connection and the clock there. */
+type Badge = (playerId: string) => ReactNode;
+
 /** Desktop: one row per player in seat order. */
-export function PlayerList({ snap }: { snap: Snapshot }) {
+export function PlayerList({ snap, badge }: { snap: Snapshot; badge?: Badge | undefined }) {
   const s = snap.display;
   const waiting = waitingOn(snap.committed, snap.animating);
   return (
@@ -73,6 +76,7 @@ export function PlayerList({ snap }: { snap: Snapshot }) {
                 `, ${p.jailCards.length === 1 ? "a jail card" : `${p.jailCards.length} jail cards`}`}
             </span>
             {status && <span className="status-pill player-status">{status}</span>}
+            {badge?.(p.id)}
             <Deltas moneyFx={snap.money} player={p.id} state={s} />
           </li>
         );
@@ -82,7 +86,15 @@ export function PlayerList({ snap }: { snap: Snapshot }) {
 }
 
 /** Phone: a strip in fixed seat order that scrolls to the current player. */
-export function PlayerStrip({ snap, reducedMotion }: { snap: Snapshot; reducedMotion: boolean }) {
+export function PlayerStrip({
+  snap,
+  reducedMotion,
+  badge,
+}: {
+  snap: Snapshot;
+  reducedMotion: boolean;
+  badge?: Badge | undefined;
+}) {
   const s = snap.display;
   const refs = useRef(new Map<string, HTMLLIElement>());
   const current = s.turn.player;
@@ -121,6 +133,7 @@ export function PlayerStrip({ snap, reducedMotion }: { snap: Snapshot; reducedMo
                 {p.status === "bankrupt" ? "Bankrupt" : money(s, p.cash)}
               </span>
               {status && status !== "Bankrupt" && <span className="chip-status">{status}</span>}
+              {badge?.(p.id)}
             </span>
             <Deltas moneyFx={snap.money} player={p.id} state={s} />
           </li>

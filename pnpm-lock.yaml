@@ -243,6 +243,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@colyseus/sdk':
+        specifier: ~0.18.10
+        version: 0.18.10(@colyseus/core@0.18.30)(typescript@6.0.3)(zod@4.6.7)
       '@fontsource/fredoka':
         specifier: ^5.3.1
         version: 5.3.1
@@ -252,6 +255,9 @@ importers:
       '@game/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@game/server':
+        specifier: workspace:*
+        version: link:../server
       lucide-react:
         specifier: 1.91.0
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)

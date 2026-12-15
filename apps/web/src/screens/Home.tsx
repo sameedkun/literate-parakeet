@@ -93,7 +93,7 @@ export function Home() {
         <h1 className="home-logo">Estates</h1>
         <p className="home-lead">
           Buy streets, build them up and collect rent until everyone else runs out of money. Play on
-          one device with friends, against bots, or both.
+          one device with friends, against bots, or online with friends anywhere.
         </p>
         {saved?.ok && (
           <section className="home-continue" aria-label="Saved game">
@@ -127,6 +127,9 @@ export function Home() {
               onClick={() => navigate("/new")}
             >
               New game
+            </button>
+            <button type="button" className="button big" onClick={() => navigate("/online")}>
+              Play online
             </button>
             <button type="button" className="button big" onClick={watch}>
               Watch the bots play

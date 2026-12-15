@@ -1,0 +1,558 @@
+/* Play online, the room lobby, chat, and what online games add to the game screen. */
+
+/* The room code is read aloud and typed by friends: big, spaced, on the primary yellow. */
+.room-code {
+  display: inline-block;
+  padding: 0 0.35em;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Play online ------------------------------------------------------------------------- */
+
+.online .online-name {
+  width: min(100%, 22rem);
+}
+.online-start .button.big {
+  margin-top: 4px;
+}
+/* Optional: only servers started with an invite key ask for it, and only to create rooms. */
+.invite-key {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 22rem);
+  margin: 6px 0 4px;
+}
+.invite-key label {
+  font-weight: 800;
+}
+.invite-key-input[aria-invalid="true"] {
+  border-color: var(--money-out);
+}
+.online-join {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.room-code-input {
+  width: 10rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-family: var(--font-display);
+}
+.room-code-input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.online-problem {
+  margin: 0;
+}
+.online-offline,
+.online-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  font-weight: 700;
+}
+.online-offline {
+  background: var(--surface-quiet);
+}
+
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "host seats join"
+    "meta seats join";
+  align-items: center;
+  gap: 0 14px;
+  padding: 8px 8px 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.room-row-host {
+  grid-area: host;
+  font-weight: 800;
+}
+.room-row-meta {
+  grid-area: meta;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.room-row-seats {
+  grid-area: seats;
+  font-weight: 700;
+}
+.room-row .button {
+  grid-area: join;
+}
+
+/* --- Room lobby -------------------------------------------------------------------------- */
+
+.room {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 16px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.room .setup-section {
+  margin-top: 0;
+}
+.room-head {
+  flex-wrap: wrap;
+}
+.room-head .setup-title {
+  flex: 1;
+}
+.invite {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.invite-link {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.room-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.room-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.room-count {
+  font-size: var(--step-0);
+  color: var(--ink-soft);
+}
+.seat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-row {
+  --who: var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 52px;
+  padding: 6px 8px 6px 6px;
+  border: 2px solid var(--ink);
+  border-left: 10px solid var(--who);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.seat-row.empty {
+  border-style: dashed;
+  border-left-width: 2px;
+  background: transparent;
+  padding-left: 14px;
+}
+.seat-row.empty .seat-name {
+  color: var(--ink-soft);
+}
+.seat-piece {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+}
+.seat-row.empty .seat-piece {
+  display: none;
+}
+.seat-piece .piece {
+  width: 34px;
+  height: 34px;
+}
+.seat-name {
+  flex: 1;
+  min-width: 8rem;
+  font-weight: 800;
+}
+.seat-tags {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.seat-pill {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface-quiet);
+  font-size: var(--step--1);
+  font-weight: 800;
+}
+.seat-row.ready .seat-state {
+  background: #d8f5e6;
+}
+.seat-actions,
+.seat-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.room-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.room-field + .room-field {
+  margin-top: 14px;
+}
+.room-field .segmented {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.room-field legend {
+  margin-bottom: 8px;
+  font-weight: 800;
+}
+.room-summary {
+  margin: 0;
+  font-weight: 700;
+}
+.room-tweaks {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+.room-chat {
+  position: sticky;
+  top: 12px;
+}
+.room-chat .chat {
+  height: min(60dvh, 520px);
+}
+.room-start {
+  padding-inline: max(16px, calc((100vw - 1180px) / 2 + 16px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 16px;
+}
+.room-waiting {
+  margin: 0;
+  flex: 1;
+  font-weight: 700;
+}
+
+@media (max-width: 899px) {
+  .room {
+    padding: 10px 10px 150px;
+  }
+  .room-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .room-chat {
+    position: static;
+  }
+  .room-chat .chat {
+    height: 340px;
+  }
+  .invite {
+    width: 100%;
+  }
+  .invite-link {
+    flex: 1;
+  }
+  .room-start .button.big {
+    flex: 1;
+  }
+}
+
+/* --- Chat -------------------------------------------------------------------------------- */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+.chat-empty {
+  flex: 1;
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 2px 4px 2px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-msg {
+  --who: var(--ink-soft);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  padding: 6px 10px;
+  border-left: 5px solid var(--who);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.chat-msg.mine {
+  background: var(--surface-current);
+}
+.chat-name {
+  font-weight: 800;
+  font-size: var(--step--1);
+}
+.chat-time {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.chat-text {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* --- The game screen, online --------------------------------------------------------------- */
+
+.side-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.side-tabs button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-0);
+  cursor: pointer;
+}
+.side-tabs button.on {
+  background: var(--surface);
+  box-shadow: var(--shadow-small);
+}
+.side-chat {
+  flex: 1;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-chat {
+  height: min(70dvh, 560px);
+  display: flex;
+  flex-direction: column;
+}
+.unread {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--money-out);
+  color: #fff;
+  font-size: var(--step--1);
+  font-weight: 800;
+  text-align: center;
+}
+.event-row {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .event-row {
+    grid-area: event;
+    display: flex;
+    gap: 8px;
+    margin: 0 10px;
+    min-width: 0;
+  }
+  .event-row .event-line {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  .event-chat {
+    flex: none;
+  }
+}
+
+.player-online {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.player .player-online {
+  grid-area: status;
+  justify-self: end;
+  margin-top: 4px;
+  font-size: var(--step--1);
+}
+.chip .player-online {
+  font-size: 12px;
+}
+.conn-pill {
+  padding: 0 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 800;
+}
+.seat-conn {
+  background: #fff1c7;
+}
+.seat-conn.bot {
+  background: var(--corner);
+}
+.seat-clock {
+  padding: 0 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--step--1);
+  font-weight: 800;
+}
+.seat-clock.low,
+.my-clock.low {
+  background: var(--money-out);
+  color: #fff;
+}
+.my-clock {
+  align-self: center;
+  margin: 0 0 6px;
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 800;
+}
+
+.conn-banner,
+.notice {
+  position: fixed;
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 10px 18px;
+  border: var(--outline) solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-weight: 800;
+}
+.conn-banner {
+  top: 12px;
+  background: #fff1c7;
+}
+.notice {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.menu-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.menu-person {
+  font-weight: 800;
+}
+.menu-note {
+  margin: 8px 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+/* --- Joining, refusals, connection lost ---------------------------------------------------- */
+
+.room-notice {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.notice-card {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 30rem;
+  text-align: center;
+}
+.notice-card p {
+  margin: 0;
+}
+.notice-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  font-weight: 800;
+  text-align: left;
+}

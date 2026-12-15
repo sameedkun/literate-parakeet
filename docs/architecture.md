@@ -215,6 +215,23 @@ web client needs are exported as `@game/server/protocol` (no Node APIs).
 - Tests: `GameHost` with a fake clock; integration tests in `apps/server/test` start real servers
   and drive real `@colyseus/sdk` clients (durations shortened).
 
+## Online client (`apps/web/src/online`)
+
+- **`session.ts`**: one room as this browser sees it (the SDK room, Schema room state as plain
+  JSON, chat, mutes, the game). Statuses: connecting, joined, reconnecting (the SDK's automatic
+  reconnection, then rejoining by code with backoff, which also covers a server restart), lost,
+  failed, kicked, replaced (same guest in another tab) and closed. The guest secret and name live
+  in `localStorage` (`identity.ts`).
+- **`game-store.ts`**: `OnlineGameStore` extends the local `GameStore`: the same animation queue
+  and screens, but the state comes from the server's snapshot and patches, only `you` is "human",
+  bots are never run here, and moves are sent with a client action id instead of applied. A missed
+  update asks for a snapshot. Legal actions come from the view.
+- **Screens:** `/online` (name, create, join by code or link, live public room list from the lobby
+  room), `/r/CODE` (lobby: seats, host settings, ready/start, chat, mute, kick; then the shared game
+  screen with chat, clocks and seat connection badges, plus its own menu and results).
+- **Server URL:** `VITE_GAME_SERVER` if set; else port 2567 on the same host in development; else
+  `/ws` on the web app's own origin in production (the proxy routes `/ws` to the server).
+
 ## Poor-connection design (Phase 3)
 
 - Server is authoritative; sends small state patches, full snapshot on reconnect.

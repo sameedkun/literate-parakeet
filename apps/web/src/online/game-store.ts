@@ -1,0 +1,185 @@
+/**
+ * The game screen's store for an online game. The server owns the game: it sends a snapshot of the
+ * view on join and a JSON Patch plus the events after every action (proposal 0004 §2). This store
+ * keeps the view, plays the events on the board with the same animation queue as local games, and
+ * works out this player's legal actions from the view. Moves go to the server; nothing is applied
+ * here until the server's update arrives.
+ */
+import type { estates, GameSetup } from "@game/engine";
+import { applyPatch, type GameSnapshot, type GameUpdate } from "@game/server/protocol";
+import { stepsFor, type Speed } from "../game/animation";
+import { GameStore } from "../game/store";
+
+type State = estates.EstatesState;
+type Action = estates.EstatesAction;
+
+export type SendAction = (id: string, action: Action) => void;
+
+/** The view sent by the server, used where the engine expects a state (no RNG or deck order). */
+function asState(view: estates.EstatesView): State {
+  return view as unknown as State;
+}
+
+/** A setup describing the online game for the screen: only `you` plays on this device. */
+function setupFor(view: estates.EstatesView, you: string | null): GameSetup<estates.GameConfig> {
+  return {
+    config: view.config,
+    seed: "",
+    seats: view.players.map((p) => ({ id: p.id, name: p.name, isBot: p.id !== you })),
+  };
+}
+
+let actionCounter = 0;
+
+/** A client action id: unique per page, so a retried send is recognised by the server. */
+export function newActionId(): string {
+  actionCounter += 1;
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${Date.now().toString(36)}-${actionCounter}-${rand}`;
+}
+
+export class OnlineGameStore extends GameStore {
+  private seq: number;
+  private readonly you: string | null;
+  /** The action sent and not answered yet: the panel stays hidden meanwhile. */
+  private sent: string | null = null;
+  /** While the connection is down no moves can be made: the panel hides. */
+  private connected = true;
+
+  constructor(
+    snapshot: GameSnapshot,
+    private readonly send: SendAction,
+    opts: { reducedMotion?: boolean; speed?: Speed } = {},
+  ) {
+    super(
+      { setup: setupFor(snapshot.view, snapshot.you), state: asState(snapshot.view) },
+      { ...opts, handoverMode: "never" },
+    );
+    this.seq = snapshot.seq;
+    this.you = snapshot.you;
+  }
+
+  get player(): string | null {
+    return this.you;
+  }
+
+  get sequence(): number {
+    return this.seq;
+  }
+
+  /** Only the player at this device is "human" here; the server plays everyone else's bots. */
+  override isHuman(id: string | null | undefined): boolean {
+    return !!id && id === this.you;
+  }
+
+  protected override runsBots(): boolean {
+    return false;
+  }
+
+  protected override refreshHuman(): void {
+    super.refreshHuman();
+    // (`connected` is still unset while the base constructor runs: that counts as connected.)
+    if (this.connected === false) {
+      this.snap = { ...this.snap, human: null, handover: null, undo: null };
+    }
+  }
+
+  /** The connection dropped (false) or came back (true). */
+  setConnected(connected: boolean): void {
+    if (connected === this.connected) return;
+    this.connected = connected;
+    if (connected && (this.snap.animating || this.queue.length > 0)) return;
+    this.refreshHuman();
+    this.emit();
+  }
+
+  /** Sends a move to the server. Returns null: refusals arrive later (`onResult`). */
+  override act(action: Action, actor = this.snap.human?.actor): string | null {
+    if (!actor || actor !== this.you) return "NOT_YOUR_TURN";
+    const id = newActionId();
+    this.sent = id;
+    this.send(id, action);
+    this.snap = { ...this.snap, human: null, undo: null };
+    this.emit();
+    return null;
+  }
+
+  /**
+   * Whether a move would be accepted, checked against the view. Moves that need the dice or a
+   * deck can't be checked here (the view has no RNG); those are left to the server.
+   */
+  override check(action: Action, actor = this.snap.human?.actor): string | null {
+    try {
+      return super.check(action, actor);
+    } catch {
+      return null;
+    }
+  }
+
+  override undo(): boolean {
+    return false; // never online (proposal 0002 §9)
+  }
+
+  /**
+   * The server answered a move. A refused one gives the player their buttons back; the caller
+   * shows the reason.
+   */
+  onResult(id: string, ok: boolean): void {
+    if (id !== this.sent) return;
+    this.sent = null;
+    if (!ok && !this.snap.animating && this.queue.length === 0) {
+      this.refreshHuman();
+      this.emit();
+    }
+  }
+
+  /** Applies an update. Returns false if one was missed: the caller asks for a snapshot. */
+  receiveUpdate(update: GameUpdate): boolean {
+    if (update.seq !== this.seq + 1) return false;
+    const prev = this.snap.committed;
+    const { config, ...rest } = prev;
+    const next = { ...applyPatch(rest, update.patch), config } as State;
+    this.seq = update.seq;
+    // Keep up with the server: an earlier action still animating finishes at once.
+    if (this.queue.length > 0) this.skip();
+    this.queue.push(...stepsFor(update.events, this.stepOptions(prev)));
+    this.snap = {
+      ...this.snap,
+      committed: next,
+      human: null,
+      undo: null,
+      actions: this.snap.actions + 1,
+    };
+    this.sent = null;
+    this.emit();
+    if (this.timer === null) this.schedule(0);
+    return true;
+  }
+
+  /** A fresh snapshot (rejoin, resync): the board jumps to it; the log is kept. */
+  receiveSnapshot(snapshot: GameSnapshot): void {
+    const state = asState(snapshot.view);
+    this.clearTimer();
+    this.queue.length = 0;
+    this.seq = snapshot.seq;
+    this.sent = null;
+    this.snap = {
+      ...this.snap,
+      committed: state,
+      display: state,
+      dice: null,
+      card: null,
+      decision: null,
+      trail: [],
+      money: [],
+      highlightTile: null,
+      highlightPlayer: null,
+      animating: false,
+      awaitingContinue: false,
+      human: null,
+      undo: null,
+    };
+    this.refreshHuman();
+    this.emit();
+  }
+}

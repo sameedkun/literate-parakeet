@@ -14,9 +14,11 @@
     "gen:icons": "tsx scripts/gen-icons.ts"
   },
   "dependencies": {
+    "@colyseus/sdk": "~0.18.10",
     "@fontsource/fredoka": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@game/engine": "workspace:*",
+    "@game/server": "workspace:*",
     "lucide-react": "1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

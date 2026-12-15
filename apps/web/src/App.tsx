@@ -9,19 +9,31 @@ const Settings = lazy(() => import("./screens/Settings").then((m) => ({ default:
 const GameScreen = lazy(() =>
   import("./screen/GameScreen").then((m) => ({ default: m.GameScreen })),
 );
+const PlayOnline = lazy(() =>
+  import("./online/PlayOnline").then((m) => ({ default: m.PlayOnline })),
+);
+const RoomScreen = lazy(() =>
+  import("./online/RoomScreen").then((m) => ({ default: m.RoomScreen })),
+);
 
 // The debug viewer exists only in development builds; production builds drop this import.
 const DebugViewer = import.meta.env.DEV
   ? lazy(() => import("./debug/DebugViewer").then((m) => ({ default: m.DebugViewer })))
   : null;
 
-/** Screens: / (home), /new (setup), /game, /settings; in development also /debug. */
+/**
+ * Screens: / (home), /new (setup), /game, /settings, /online (play online), /r/CODE (an online
+ * room); in development also /debug.
+ */
 export function App() {
   const path = usePath();
   let page = <Home />;
   if (path === "/new") page = <Setup />;
   if (path === "/game") page = <GameScreen />;
   if (path === "/settings") page = <Settings />;
+  if (path === "/online") page = <PlayOnline />;
+  const room = /^\/r\/([^/]+)$/.exec(path)?.[1];
+  if (room) page = <RoomScreen code={room} />;
   if (path === "/debug" && DebugViewer) page = <DebugViewer />;
   return (
     <ErrorBoundary key={path}>

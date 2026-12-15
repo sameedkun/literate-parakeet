@@ -1,0 +1,125 @@
+/**
+ * Online play through the UI against a real game server (started by playwright.config.ts with a
+ * short seat hold). Two browser contexts are two different guests.
+ */
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+async function guest(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  return context.newPage();
+}
+
+/** Play online → name → Create a room; returns the room code. */
+async function createRoom(page: Page, name: string): Promise<string> {
+  await page.goto("/online");
+  await page.getByRole("textbox", { name: "Your name" }).fill(name);
+  await page.getByRole("button", { name: "Create a room" }).click();
+  await expect(page).toHaveURL(/\/r\/[A-Z0-9]{6}$/);
+  await expect(page.getByText("Open seat").first()).toBeVisible();
+  return page.url().split("/r/")[1] as string;
+}
+
+const cash = (page: Page) => page.locator(".rail-players .player-cash").allInnerTexts();
+
+/** Clicks the primary move, if this player has one. */
+const playPrimary = (page: Page) =>
+  page.evaluate(() => {
+    const b = document.querySelector<HTMLButtonElement>(".board-col .actions .button.primary");
+    if (!b || b.disabled) return false;
+    b.click();
+    return true;
+  });
+
+test("friends play online: lobby, chat, a game, a reload, mute, and a dropped player", async ({
+  page: host,
+  browser,
+}) => {
+  const code = await createRoom(host, "Hana");
+  await host.getByText("Anyone can join").click();
+
+  // The guest finds the public room in Open rooms.
+  const gus = await guest(browser);
+  await gus.goto("/online");
+  await gus.getByRole("textbox", { name: "Your name" }).fill("Gus");
+  const listed = gus.locator(".room-row", { hasText: "Hana's room" });
+  await expect(listed).toContainText("1 of 4 seats");
+  await listed.getByRole("button", { name: /Join/ }).click();
+  await expect(gus).toHaveURL(new RegExp(`/r/${code}$`));
+
+  // Lobby: the host adds a bot and changes the rules, which asks the guest to be ready again.
+  await gus.getByRole("button", { name: "I'm ready" }).click();
+  await expect(host.locator(".seat-row", { hasText: "Gus" })).toContainText("Ready");
+  await host.getByRole("button", { name: "Add a bot" }).first().click();
+  await host.getByText("Quick", { exact: true }).click();
+  await expect(gus.getByRole("button", { name: "I'm ready" })).toBeVisible();
+  await expect(gus.locator(".room-summary")).toContainText("Quick rules");
+  await expect(host.getByRole("button", { name: "Start game" })).toBeDisabled();
+
+  // Chat.
+  await gus.getByRole("textbox", { name: "Message" }).fill("hello from Gus");
+  await gus.getByRole("button", { name: "Send" }).click();
+  await expect(host.locator(".chat-list")).toContainText("hello from Gus");
+
+  await gus.getByRole("button", { name: "I'm ready" }).click();
+  await host.getByRole("button", { name: "Start game" }).click();
+  for (const p of [host, gus]) {
+    await expect(p.locator(".board")).toBeVisible();
+    await expect(p.locator(".topbar-info")).toContainText(`Room ${code}`);
+    await p.locator(".rail-controls").getByText("Instant").click();
+  }
+
+  // Play a while: both screens follow the server.
+  let moves = 0;
+  for (let i = 0; i < 400 && moves < 25; i++) {
+    if (await playPrimary(host)) moves++;
+    if (await playPrimary(gus)) moves++;
+    await host.waitForTimeout(100);
+  }
+  expect(moves).toBeGreaterThanOrEqual(10);
+  await expect(async () => expect(await cash(gus)).toEqual(await cash(host))).toPass();
+
+  // A reload rejoins the same seat with the same game.
+  await gus.reload();
+  await expect(gus.locator(".board")).toBeVisible();
+  await expect(async () => expect(await cash(gus)).toEqual(await cash(host))).toPass();
+
+  // Mute: the host stops seeing Gus's messages.
+  await host.locator(".rail-controls").getByRole("button", { name: "Menu" }).click();
+  await host.getByRole("button", { name: "Mute Gus" }).click();
+  await host.getByRole("button", { name: "Back to the game" }).click();
+  await gus.getByRole("tab", { name: /Chat/ }).click();
+  await gus.getByRole("textbox", { name: "Message" }).fill("you can't see this");
+  await gus.getByRole("button", { name: "Send" }).click();
+  await expect(gus.locator(".chat-list")).toContainText("you can't see this");
+  await host.getByRole("tab", { name: /Chat/ }).click();
+  await expect(host.locator(".side-chat")).not.toContainText("you can't see this");
+
+  // Gus drops: the seat is held, then the server's bot plays it.
+  await gus.context().close();
+  const gusRow = host.locator(".rail-players .player", { hasText: "Gus" });
+  await expect(gusRow).toContainText("Reconnecting");
+  await expect(gusRow).toContainText("Bot playing", { timeout: 15_000 });
+});
+
+test("the host removes a guest, who can't come back; a bad code is explained", async ({
+  page: host,
+  browser,
+}) => {
+  const code = await createRoom(host, "Hana");
+  const kim = await guest(browser);
+  await kim.goto("/online");
+  await kim.getByRole("textbox", { name: "Your name" }).fill("Kim");
+  await kim.getByLabel("Room code or link").fill(code.toLowerCase());
+  await kim.getByRole("button", { name: "Join", exact: true }).click();
+  await expect(kim.getByRole("button", { name: "I'm ready" })).toBeVisible();
+
+  await host.getByRole("button", { name: "Remove Kim" }).click();
+  await host.getByRole("button", { name: "Remove Kim from the room" }).click();
+  await expect(kim.getByText("You were removed from this room")).toBeVisible();
+  await expect(host.locator(".seat-row", { hasText: "Kim" })).toHaveCount(0);
+  await kim.reload();
+  await expect(kim.getByText("Can't join this room")).toBeVisible();
+
+  await kim.goto("/r/ZZZZZZ");
+  await expect(kim.getByText(/no room with the code ZZZZZZ/)).toBeVisible();
+});
