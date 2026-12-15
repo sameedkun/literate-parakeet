@@ -474,3 +474,65 @@ a.button {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* Home: the install note and the secondary links. */
+.home-nudge {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+.home-nudge p {
+  margin: 0 0 10px;
+  font-weight: 800;
+}
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.home-links .home-install {
+  margin-top: 0;
+}
+
+/* Settings: reuses the setup screen's sections; stacked radio choices with a hint each. */
+.setup-note.first {
+  margin: 0 0 10px;
+}
+.settings-sub {
+  margin: 12px 0 6px;
+  font-size: var(--step-0);
+}
+.settings-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--surface-quiet);
+  cursor: pointer;
+}
+.settings-choice.on {
+  background: var(--surface-current);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.settings-choice:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+.settings-choice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--ink);
+}

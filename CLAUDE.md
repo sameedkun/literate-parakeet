@@ -70,6 +70,7 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 | `pnpm test`                                 | All unit tests (Vitest)                                                                                   |
 | `pnpm test:changed`                         | Only tests related to uncommitted changes                                                                 |
 | `pnpm build`                                | Build all apps                                                                                            |
+| `pnpm --filter @game/engine sim:levels`     | Head-to-head bot levels (Hard > Normal > Easy); `--games N`                                               |
 | `pnpm sim`                                  | Bot-vs-bot simulation (default 50 games; `--games N`, `--seed-prefix`, `--maps`, `--presets`, `--report`) |
 | `pnpm replay <file>`                        | Replay a simulation failure file (`{ setup, log, failure }`)                                              |
 | `pnpm --filter @game/engine gen:maps`       | Regenerate the built-in map JSON from `scripts/gen-builtin-maps.ts`                                       |

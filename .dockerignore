@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/dev-dist
+.git
+.github
+.claude
+docs
+apps/server/data
+apps/web/playwright-report
+apps/web/test-results
+apps/web/layout-shots
+apps/web/playtest
+sim-failures
+**/*.tsbuildinfo
+.env*

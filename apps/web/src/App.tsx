@@ -5,6 +5,7 @@ import "./screens/screens.css";
 
 const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
 const Setup = lazy(() => import("./screens/Setup").then((m) => ({ default: m.Setup })));
+const Settings = lazy(() => import("./screens/Settings").then((m) => ({ default: m.Settings })));
 const GameScreen = lazy(() =>
   import("./screen/GameScreen").then((m) => ({ default: m.GameScreen })),
 );
@@ -21,14 +22,15 @@ const DebugViewer = import.meta.env.DEV
   : null;
 
 /**
- * Screens: / (home), /new (setup), /game, /online (play online), /r/CODE (an online room); in
- * development also /debug.
+ * Screens: / (home), /new (setup), /game, /settings, /online (play online), /r/CODE (an online
+ * room); in development also /debug.
  */
 export function App() {
   const path = usePath();
   let page = <Home />;
   if (path === "/new") page = <Setup />;
   if (path === "/game") page = <GameScreen />;
+  if (path === "/settings") page = <Settings />;
   if (path === "/online") page = <PlayOnline />;
   const room = /^\/r\/([^/]+)$/.exec(path)?.[1];
   if (room) page = <RoomScreen code={room} />;

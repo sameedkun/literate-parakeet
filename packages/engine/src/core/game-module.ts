@@ -5,10 +5,16 @@ export type PlayerId = string;
 /** "system" is the host: timeouts and time limits. Clients can never act as "system". */
 export type Actor = PlayerId | "system";
 
+/** How strong a bot plays. Seats without one play "normal". */
+export type BotLevel = "easy" | "normal" | "hard";
+export const BOT_LEVELS: readonly BotLevel[] = ["easy", "normal", "hard"];
+
 export interface Seat {
   id: PlayerId;
   name: string;
   isBot: boolean;
+  /** Bot seats only; optional so older saved games and online seats stay valid. */
+  botLevel?: BotLevel;
 }
 
 /** Everything needed to start a game. A replay is (GameSetup, ActionLog). */
