@@ -1,0 +1,146 @@
+/* Manage sheet, menu, handover and game over. */
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.sheet-head h2 {
+  margin: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.manage-group {
+  --group: var(--corner);
+  margin-top: 10px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-top: 10px solid var(--group);
+  border-radius: 12px;
+}
+.manage-group h3 {
+  margin: 2px 0 4px;
+  font-size: var(--step-0);
+}
+.manage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 0;
+}
+.manage-row + .manage-row {
+  border-top: 1px solid var(--line);
+}
+.manage-name {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+}
+.manage-state {
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.manage-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.empty {
+  font-weight: 700;
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.menu h3 {
+  margin: 0 0 6px;
+}
+.menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.menu-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.menu-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Handover and game over cover the board until someone acts. */
+.handover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(211 236 251 / 0.97);
+}
+.handover-card {
+  --who: var(--ink);
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border: var(--outline) solid var(--ink);
+  border-top: 12px solid var(--who);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+.handover-card.wide {
+  width: min(100%, 720px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.handover-card .piece {
+  width: 72px;
+  height: 72px;
+  color: var(--ink);
+  overflow: visible;
+}
+.handover-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+}
+.handover-card p {
+  margin: 0;
+  font-weight: 700;
+}
+.ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.ranking th,
+.ranking td {
+  padding: 5px 8px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+.ranking th[scope="row"],
+.ranking thead th:first-child {
+  text-align: left;
+}
+.ranking .out {
+  font-weight: 600;
+  color: var(--ink-soft);
+}

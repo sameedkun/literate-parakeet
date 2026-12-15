@@ -313,3 +313,17 @@
     display: none;
   }
 }
+
+/* While a human chooses, the stage keeps the sign, the deed or card, and the choices. */
+.acting .stage .caption,
+.acting .stage .chose {
+  display: none;
+}
+@container centre (max-height: 560px) {
+  .acting .identity {
+    display: none;
+  }
+  .acting .stage {
+    margin-top: 0;
+  }
+}

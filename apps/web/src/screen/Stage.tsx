@@ -1,5 +1,5 @@
 import { estates } from "@game/engine";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { deckName, money } from "../game/format";
 import { playerStatus } from "../game/status";
 import { stageCaption, type Snapshot } from "../game/store";
@@ -13,7 +13,16 @@ import "./stage.css";
  * the dice, the deed being decided on, the card drawn, and what just happened). A new turn starts
  * with a clean stage.
  */
-export function Stage({ snap }: { snap: Snapshot }) {
+export function Stage({
+  snap,
+  acting,
+  children,
+}: {
+  snap: Snapshot;
+  /** A human is choosing: the stage keeps only what the choice needs. */
+  acting: boolean;
+  children?: ReactNode;
+}) {
   const s = snap.display;
   const map = s.config.map;
   const theme = mapTheme(map.id);
@@ -30,7 +39,7 @@ export function Stage({ snap }: { snap: Snapshot }) {
         ? phase.auction.tile
         : null;
   return (
-    <div className="stage-wrap">
+    <div className={`stage-wrap${acting ? " acting" : ""}`}>
       <Art className="stage-art" />
       <div className="identity">
         {theme.rosettes && <Rosette className="rosette" />}
@@ -54,6 +63,7 @@ export function Stage({ snap }: { snap: Snapshot }) {
                 : "Highest net worth at the round limit"}
               , after {snap.committed.round} rounds.
             </p>
+            {children}
           </div>
         ) : (
           <>
@@ -83,13 +93,14 @@ export function Stage({ snap }: { snap: Snapshot }) {
                 {deedTile !== null && <Deed state={snap.committed} tile={deedTile} />}
               </>
             )}
-            <p className="caption">{stageCaption(snap)}</p>
+            {!snap.card && <p className="caption">{stageCaption(snap)}</p>}
             {snap.decision && (
               <p className="chose" key={snap.decision.id}>
                 {s.players.find((p) => p.id === snap.decision?.actor)?.name} chose:{" "}
                 <b>{snap.decision.label}</b>
               </p>
             )}
+            {children}
           </>
         )}
       </section>

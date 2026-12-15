@@ -1,0 +1,108 @@
+/* The human's actions: on the stage on larger screens, in the bottom panel on phones. */
+.actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.actions-who {
+  --who: var(--ink);
+  margin: 0;
+  padding: 0.15em 0.9em;
+  border: 2px solid var(--ink);
+  border-left: 0.6em solid var(--who);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.actions-info {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+.actions-alarm {
+  margin: 0;
+  padding: 0.4em 0.9em;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #ffe3e8;
+  font-weight: 800;
+  text-align: center;
+}
+.actions-problem {
+  margin: 0;
+  color: var(--money-out);
+  font-weight: 800;
+}
+.bid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.bid-custom {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.bid-custom label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85em;
+  font-weight: 800;
+}
+.bid-custom input {
+  width: 7em;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+.offer {
+  padding: 0.5em 1em;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.offer p {
+  margin: 0.15em 0;
+}
+.button.small {
+  min-height: 36px;
+  padding: 0.25em 0.8em;
+  font-size: var(--step--1);
+}
+.button.danger {
+  background: #ffd5dd;
+}
+
+/* Phones show the actions in the bottom panel; larger screens on the stage. */
+.phone-actions {
+  display: none;
+}
+@media (max-width: 599px) {
+  .stage .actions {
+    display: none;
+  }
+  .phone-actions {
+    display: block;
+  }
+}
+
+.bid-other summary {
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.bid-other .bid-custom {
+  margin-top: 6px;
+}
