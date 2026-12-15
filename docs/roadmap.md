@@ -63,7 +63,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
 - Unit tests pass for every mechanic, including: bankruptcy during a trade in progress,
   mortgaged properties in sets, building shortage, auctions with no bids, chained card effects
   (card moves you onto Go To Jail).
-- 1,000 seeded bot-vs-bot games (2–6 players) pass invariant checks: money conserved apart from
+- 1,000 seeded bot-vs-bot games (2–8 players) pass invariant checks: money conserved apart from
   bank transactions; no negative balance outside debt; buildings within supply; each property
   has exactly one owner or none; every game terminates within a turn cap. Locally a small sample
   (≈50), fully in CI on every PR; 10,000 nightly.

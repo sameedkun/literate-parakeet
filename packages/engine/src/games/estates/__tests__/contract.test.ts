@@ -161,8 +161,8 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
 }
 
 describe("random legal play", () => {
-  it("keeps every invariant over many seeded games with default rules (2–6 players)", () => {
-    for (let i = 0; i < 25; i++) playRandom(`fuzz-${i}`, 2 + (i % 5), 1500);
+  it("keeps every invariant over many seeded games with default rules (2–8 players)", () => {
+    for (let i = 0; i < 25; i++) playRandom(`fuzz-${i}`, 2 + (i % 7), 1500);
   });
 
   it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {
@@ -170,7 +170,7 @@ describe("random legal play", () => {
     let bankruptcies = 0;
     let debts = 0;
     for (let i = 0; i < 25; i++) {
-      const r = playRandom(`pressure-${i}`, 2 + (i % 5), 3000, {
+      const r = playRandom(`pressure-${i}`, 2 + (i % 7), 3000, {
         startingCash: 250,
         turnLimit: 40,
       });

@@ -44,7 +44,7 @@ Presets: **Classic** (no overrides) and **Quick** (`startingCash 2500`, `dealSta
 
 ## 1. Setup
 
-2–8 players (the simulation uses 2–6). Seat ids must be unique and may not be `"system"`. The RNG
+2–8 players (tests and simulations cover every count from 2 to 8). Seat ids must be unique and may not be `"system"`. The RNG
 is seeded from the seed string; turn order (if randomized), each deck's order and dealt properties
 all come from it, in that order. Everyone starts on GO with `startingCash`.
 

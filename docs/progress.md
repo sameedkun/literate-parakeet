@@ -2,6 +2,18 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2: merge rules, branch protection
+
+**Done**
+
+- `main` branch protection via the GitHub API: the CI check "Typecheck, lint, test, build" is
+  required, branches must be up to date, admins are included, history is linear, and force pushes
+  and deletion are blocked. Everything requested was enabled.
+- Merge rules added to CLAUDE.md (squash-merge on green, self-review, docs updated first; stop and
+  ask on departures from decisions, new decision records, installs, or the end of a phase).
+- Player count stays 2–8. The fuzz batches now cycle through 2–8 players; the milestone 5
+  simulation will too.
+
 ## 2026-12-14 — Session 1 (cont.): Phase 1 milestone 1 — engine core
 
 **Done**
@@ -22,7 +34,7 @@ Newest entry first.
     host `timeout` defaults, `pending`, `playerView`.
   - `invariants.ts` (money conservation, cash ≥ 0, building supply, ownership, cards, turn owner).
 - Tests: 64 unit tests across RNG, maps, setup, turn flow, buying/auctions, rent/tax, jail,
-  debt, the engine contract, and fuzz tests (50 random-legal games, 2–6 players, invariants
+  debt, the engine contract, and fuzz tests (50 random-legal games, 2–8 players, invariants
   after every action, exact replay from `(setup, log)`).
 - Docs: `rules.md` and `maps.md` written for everything implemented; architecture updated.
 
@@ -39,8 +51,7 @@ Newest entry first.
   paths are exercised.
 - **Known limits until later milestones:** a player short of cash can only pay or go bankrupt
   (no selling or mortgaging until M3/M4). Card tiles do nothing yet (M2). The Quick preset turns
-  on `speedDie`, which is ignored until M2 (I-004). Setup accepts 2–8 players; the brief only
-  specified 2–6 for the simulation.
+  on `speedDie`, which is ignored until M2 (I-004).
 - Milestone 1 also covers jail rules without cards and a basic debt phase, so games can finish
   and fuzz tests can run end to end. Milestone 4 completes debt: raising cash, bank auctions of a
   bankrupt player's properties, several creditors.

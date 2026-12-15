@@ -585,7 +585,7 @@ get the same view.
 ## 11. Simulation and invariants
 
 `pnpm sim --games N --players 2-6` runs seeded bot games (seed = `<prefix>-<i>`; player count
-cycles through 2–6). After **every** action it checks:
+cycles through 2–8, per the user's 2026-12-15 instruction). After **every** action it checks:
 
 1. Money conservation: Σ cash + pot = starting total + Σ(bank → others) − Σ(others → bank),
    computed from `transfer` events.
