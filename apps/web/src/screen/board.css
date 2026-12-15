@@ -7,7 +7,7 @@
  * rows get wider tiles, so names fit; in portrait it stays square. Sizes inside use cqmin.
  */
 .board-frame {
-  container-type: size;
+  container: board / size;
   width: min(100cqw, 160cqh);
   height: min(100cqh, 120cqw);
   border-radius: calc(var(--radius-board) + 4px);
@@ -266,13 +266,30 @@
     inset 0 0 0 6px var(--surface);
 }
 
-/* Token lane: up to three pieces side by side, slightly overlapping, then "+N". */
+/*
+ * Token lane: up to three pieces side by side, overlapping by --overlap, then "+N". Each lane is a
+ * size container, so pieces are sized to fit their own lane and never spill onto the name or price.
+ */
 .lane {
   position: relative;
   flex: 0 0 clamp(17px, 3cqmin, 38px);
+  container-type: size;
+  --n: 1;
+}
+.lane[data-count="2"] {
+  --n: 2;
+}
+.lane[data-count="3"] {
+  --n: 3;
+}
+.lane[data-count="4"] {
+  --n: 4;
 }
 .token-slot {
-  --size: clamp(16px, 2.6cqmin, 32px);
+  /* Each further piece is shifted by this share of a piece. */
+  --shift: 0.58;
+  /* As tall as the lane, and narrow enough for all of them to fit across it. */
+  --size: min(100cqh, calc(100cqi / (1 + (var(--n) - 1) * var(--shift))));
   --i: 0;
   position: absolute;
   left: 50%;
@@ -280,17 +297,8 @@
   width: var(--size);
   height: var(--size);
   margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  transform: translateX(calc(var(--i) * var(--step, 58%) - var(--spread, 0%)));
+  transform: translateX(calc((var(--i) - (var(--n) - 1) / 2) * var(--shift) * var(--size)));
   z-index: calc(10 - var(--i));
-}
-.lane[data-count="2"] {
-  --spread: calc(var(--step, 58%) / 2);
-}
-.lane[data-count="3"] {
-  --spread: var(--step, 58%);
-}
-.lane[data-count="4"] {
-  --spread: calc(var(--step, 58%) * 1.5);
 }
 .token-slot .piece,
 .cell .piece {
@@ -418,14 +426,13 @@
   overflow: hidden;
   background: var(--centre);
   border-radius: var(--radius-tile);
-  container-type: size;
+  container: centre / size;
 }
 
 /* Phones: thinner, overlapping lanes. */
-@container (max-width: 560px) {
+@container board (max-width: 560px) {
   .token-slot {
-    --size: 16px;
-    --step: 38%;
+    --shift: 0.38;
   }
   .lane {
     flex-basis: 17px;
@@ -439,47 +446,50 @@
 }
 
 /*
- * Side tiles are wide and short. The name gets the whole width (beside the icon); the bottom
- * row holds the token lane and the price with the owner.
+ * Side tiles on shorter boards are wide and short: the name gets the whole width (beside the
+ * icon), and the bottom row holds the token lane and the price with the owner. Taller boards
+ * (800 px tall and 900 px wide or more) stack name, price and a full-width lane, like the others.
  */
-.side-left .body,
-.side-right .body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "icon name name"
-    "lane lane price";
-  padding: 3px 3px 1px;
-}
-.side-left .label,
-.side-right .label,
-.side-left .label-text,
-.side-right .label-text {
-  display: contents;
-}
-.side-left .tile-icon,
-.side-right .tile-icon {
-  grid-area: icon;
-  margin-right: 4px;
-}
-.side-left .name-box,
-.side-right .name-box {
-  grid-area: name;
-}
-.side-left .price-row,
-.side-right .price-row {
-  grid-area: price;
-  align-self: center;
-}
-.side-left .lane,
-.side-right .lane {
-  grid-area: lane;
-  height: clamp(17px, 3cqmin, 38px);
+@container board (max-height: 799px) or (max-width: 899px) {
+  .side-left .body,
+  .side-right .body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon name name"
+      "lane lane price";
+    padding: 3px 3px 1px;
+  }
+  .side-left .label,
+  .side-right .label,
+  .side-left .label-text,
+  .side-right .label-text {
+    display: contents;
+  }
+  .side-left .tile-icon,
+  .side-right .tile-icon {
+    grid-area: icon;
+    margin-right: 4px;
+  }
+  .side-left .name-box,
+  .side-right .name-box {
+    grid-area: name;
+  }
+  .side-left .price-row,
+  .side-right .price-row {
+    grid-area: price;
+    align-self: center;
+  }
+  .side-left .lane,
+  .side-right .lane {
+    grid-area: lane;
+    height: clamp(17px, 3cqmin, 38px);
+  }
 }
 
 /* Smaller boards: pieces overlap more, so four fit in a narrow lane. */
-@container (max-width: 820px) {
+@container board (max-width: 820px) {
   .band {
     flex-basis: 10%;
   }
@@ -488,8 +498,7 @@
     padding: 2px 2px 1px;
   }
   .token-slot {
-    --size: clamp(15px, 2.6cqmin, 22px);
-    --step: 42%;
+    --shift: 0.42;
   }
   .lane,
   .side-left .lane,

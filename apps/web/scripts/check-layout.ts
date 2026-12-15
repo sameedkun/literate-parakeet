@@ -1,7 +1,7 @@
 /**
  * Layout check for the game screen at 1920, 1366, 1024, 900, 768 and 375 px wide, on both maps,
  * at the start of a turn, a buy decision and a crowded tile. Fails if a tile name or route card
- * overflows (a word that doesn't fit, or more than two lines), if a name is below the readable
+ * overflows (a word that doesn't fit, or more than two lines), if a piece covers a name or price, if a name is below the readable
  * minimum, if a board of tablet size or larger hides names, or if the page scrolls sideways.
  * Saves a screenshot of every case.
  *
@@ -79,6 +79,18 @@ for (const [width, height] of WIDTHS) {
         const priceRow = tile.querySelector(".price-row");
         if (priceRow && priceRow.scrollWidth > priceRow.clientWidth + 1) issues.push(\`\${label}: price row overflows\`);
       }
+      // Pieces never cover a name or a price (each piece stays clear of both).
+      const overlap = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+      for (const tile of tiles) {
+        const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const texts = [...tile.querySelectorAll(".tile-name:not(.probe), .tile-price, .stamp")].map((e) => e.getBoundingClientRect());
+        for (const slot of tile.querySelectorAll(".lane .token-slot")) {
+          const r = slot.getBoundingClientRect();
+          if (texts.some((t) => t.width > 0 && overlap(r, t))) issues.push(\`\${label}: a piece covers the name or price\`);
+          const t = tile.getBoundingClientRect();
+          if (r.left < t.left - 0.5 || r.right > t.right + 0.5) issues.push(\`\${label}: a piece sticks out of the tile\`);
+        }
+      }
       for (const card of document.querySelectorAll(".route-name")) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);
       }
@@ -106,4 +118,4 @@ if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("No overflowing or hidden tile names.");
+console.log("No overflowing or hidden tile names, and no piece covers a name or price.");

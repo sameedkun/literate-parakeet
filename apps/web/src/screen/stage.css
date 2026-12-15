@@ -279,7 +279,7 @@
 }
 
 /* Small centres (phones): logo, turn sign and dice only. */
-@container (max-height: 260px) {
+@container centre (max-height: 260px) {
   .map-name,
   .stage-art,
   .caption,
