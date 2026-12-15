@@ -70,13 +70,36 @@ packages/engine/src/
     context.ts          Ctx (draft state + events), transfer(), helpers
     board.ts            pure queries: rent, net worth, groups (shared with bots/UI)
     invariants.ts       checks used by tests, the simulator and the debug viewer
+    bot/               heuristic bot (view + legal actions only)
+    sim/               runBotGame + replay (pure)
     mechanics/          turn, landing, purchase (incl. auctions), debt, endgame, cards…
     config/             rules (RuleConfig, defaults, zod), presets
     maps/               schema (types + zod + semantic validation), classic/pakistan JSON
     types/              state, actions (+ zod schema), events, errors
     __tests__/          per-mechanic tests, contract + fuzz tests
-  scripts/              Node-only tools (map JSON Schema generator; simulator in M5)
+  scripts/              Node-only tools: gen-builtin-maps, gen-map-schema, sim/ (CLI), replay
 ```
+
+## Bot and simulation
+
+- **Bot** (`games/estates/bot/heuristic.ts`): `chooseAction(view, legal, me, memory, profile)`.
+  It sees only `playerView` and `getLegalActions`, plus a small per-bot memory object the host
+  keeps (which turns it already proposed on, how often it bid for each wanted tile).
+  Deterministic. It buys while keeping a cash reserve, and stretches for lots that complete or block
+  a set. It bids up to a lot's worth, builds for the best rent gain per cost, and unmortgages when
+  rich. In debt it sells buildings, then mortgages the least useful tiles, then goes bankrupt. It
+  answers trades by comparing values, refusing to hand over a set cheaply. It proposes cash for a
+  lot in a nearly complete group, offering more each time, which breaks the split-group stalemates
+  that otherwise stall games with 4+ players. Difficulty levels (Phase 2) will be `BotProfile`s.
+- **`runBotGame(setup, opts)`** (`games/estates/sim/run-game.ts`, pure): plays a game with bots,
+  checks invariants after every action and (optionally) that every legal action really applies, and
+  returns the log plus the first failure. `replay(setup, log)` re-runs a log with the same checks.
+  The unit tests, the CLI and the debug viewer share these.
+- **CLI** (`packages/engine/scripts/sim/`, Node-only): spreads games across worker threads. Game
+  `i` has `2 + i % 7` players and cycles map × preset variants. Failures are written as
+  `<out>/<seed>.json`, and `--report` writes a JSON balance report per map/preset: endings, game
+  length, win rate by seat for each player count, first-seat advantage, and money distribution
+  (winner's share of net worth, Gini).
 
 ## Platform ↔ game boundary
 

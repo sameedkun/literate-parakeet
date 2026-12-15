@@ -55,7 +55,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
 2. Cards, jail cards and the speed die — done
 3. Building and mortgages — done
 4. Trades, full debt and bankruptcy, resignation — done
-5. Bot and simulation (+ CI simulation jobs) — todo
+5. Bot, simulation, balance report and CI simulation jobs — done
 6. Debug viewer — todo
 
 **Acceptance criteria**

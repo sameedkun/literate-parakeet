@@ -57,25 +57,28 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 
 ## Commands (PowerShell-friendly)
 
-| Command                                     | What                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `pnpm install`                              | Install workspace deps                                              |
-| `pnpm dev`                                  | Start all apps in dev mode; prints Local + Network (LAN) URLs       |
-| `pnpm preview`                              | Build web and serve the production build (PWA/offline testing)      |
-| `pnpm typecheck`                            | `tsc` in every package                                              |
-| `pnpm lint`                                 | ESLint (includes engine purity rules)                               |
-| `pnpm format:check`                         | Prettier check (`pnpm format` to fix)                               |
-| `pnpm test`                                 | All unit tests (Vitest)                                             |
-| `pnpm test:changed`                         | Only tests related to uncommitted changes                           |
-| `pnpm build`                                | Build all apps                                                      |
-| `pnpm --filter @game/engine gen:maps`       | Regenerate the built-in map JSON from `scripts/gen-builtin-maps.ts` |
-| `pnpm --filter @game/engine gen:map-schema` | Regenerate `map.schema.json` after changing the map schema          |
+| Command                                     | What                                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                              | Install workspace deps                                                                                    |
+| `pnpm dev`                                  | Start all apps in dev mode; prints Local + Network (LAN) URLs                                             |
+| `pnpm preview`                              | Build web and serve the production build (PWA/offline testing)                                            |
+| `pnpm typecheck`                            | `tsc` in every package                                                                                    |
+| `pnpm lint`                                 | ESLint (includes engine purity rules)                                                                     |
+| `pnpm format:check`                         | Prettier check (`pnpm format` to fix)                                                                     |
+| `pnpm test`                                 | All unit tests (Vitest)                                                                                   |
+| `pnpm test:changed`                         | Only tests related to uncommitted changes                                                                 |
+| `pnpm build`                                | Build all apps                                                                                            |
+| `pnpm sim`                                  | Bot-vs-bot simulation (default 50 games; `--games N`, `--seed-prefix`, `--maps`, `--presets`, `--report`) |
+| `pnpm replay <file>`                        | Replay a simulation failure file (`{ setup, log, failure }`)                                              |
+| `pnpm --filter @game/engine gen:maps`       | Regenerate the built-in map JSON from `scripts/gen-builtin-maps.ts`                                       |
+| `pnpm --filter @game/engine gen:map-schema` | Regenerate `map.schema.json` after changing the map schema                                                |
 
 **Locally:** run only tests related to what you changed (`pnpm test:changed`, or
-`pnpm vitest run <path>`), plus a small simulation sample once it exists.
-**CI (GitHub Actions):** typecheck, lint, format check, full unit tests, build on every PR and push
-to main; the 1,000-game simulation on PRs and the 10,000-game nightly run are added in Phase 1;
-Playwright e2e later. Heavy work belongs in CI, not on the user's machine.
+`pnpm vitest run <path>`), plus a small simulation sample (`pnpm sim`, 50 games).
+**CI (GitHub Actions):** on every PR and push to main, typecheck, lint, format check, full unit tests,
+build, generated-files check, and a separate **1,000-game simulation** job (fixed seeds `ci-*`; failing
+games uploaded as artifacts). A **nightly** workflow runs 10,000 games with new seeds. Playwright e2e
+comes later. Heavy work belongs in CI, not on the user's machine.
 
 ## Git workflow and merge rules
 
@@ -83,8 +86,8 @@ Small, reviewable commits. Always branch from up-to-date `main` (one branch per 
 stacked PRs) and open a PR with `gh`. Never commit straight to `main`. Never hardcode the repo name
 anywhere except the git remote.
 
-`main` is protected: the CI check **"Typecheck, lint, test, build"** must pass (this is the
-CI job's name, so renaming the job breaks protection), branches must be up to date, admins are
+`main` is protected: the CI checks **"Typecheck, lint, test, build"** and **"Simulation (1,000
+games)"** must pass (these are the CI job names, so renaming a job breaks protection), branches must be up to date, admins are
 included, history is linear, and force pushes and deletion are blocked.
 
 Claude may merge its own PRs when CI is green:

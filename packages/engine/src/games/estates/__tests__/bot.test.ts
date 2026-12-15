@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { chooseAction, newBotMemory } from "../bot/heuristic";
+import { configFromPreset } from "../config/presets";
+import { getLegalActions } from "../legal";
+import { runBotGame } from "../sim/run-game";
+import type { EstatesState } from "../types/state";
+import { playerView } from "../view";
+import { act, edit, newGame, own, placeAt, rigDice, seats, setCash } from "./helpers";
+
+const decide = (s: EstatesState, me: string, memory = newBotMemory()) =>
+  chooseAction(playerView(s, me), getLegalActions(s, me), me, memory);
+
+function atWillowWalk(cash: number): EstatesState {
+  rigDice(2, 3);
+  return act(setCash(newGame({ players: 3 }), "p1", cash), "p1", { type: "roll" }).state;
+}
+
+describe("heuristic bot", () => {
+  it("buys when it can keep a reserve, declines otherwise", () => {
+    expect(decide(atWillowWalk(1500), "p1")).toEqual({ type: "buy" });
+    expect(decide(atWillowWalk(160), "p1")).toEqual({ type: "decline" });
+  });
+
+  it("stretches for a lot that completes its group", () => {
+    let s = own(newGame({ players: 3 }), "p1", "ferry-road", "boathouse-row");
+    s = setCash(s, "p1", 150);
+    rigDice(2, 3);
+    s = act(s, "p1", { type: "roll" }).state;
+    expect(decide(s, "p1")).toEqual({ type: "buy" });
+  });
+
+  it("bids up to the lot's worth and then passes", () => {
+    let s = act(atWillowWalk(1500), "p1", { type: "decline" }).state;
+    expect(decide(s, "p2")).toEqual({ type: "bid", amount: 1 });
+    s = edit(s, (x) => {
+      if (x.turn.phase.kind === "auction") {
+        x.turn.phase.auction.highBid = 500;
+        x.turn.phase.auction.highBidder = "p3";
+      }
+    });
+    expect(decide(s, "p2")).toEqual({ type: "passBid" });
+  });
+
+  it("in debt: sells buildings, then mortgages, then settles", () => {
+    let s = own(newGame({ players: 3 }), "p2", "mill-lane");
+    s = own(s, "p1", "willow-walk", "ferry-road", "boathouse-row", "north-station");
+    s = edit(s, (x) => {
+      for (const t of [5, 6, 8]) x.properties[t]!.buildings = 1;
+      x.bank.houses = 29;
+      x.properties[1]!.buildings = 0;
+    });
+    s = own(s, "p2", "tanners-yard");
+    s = edit(s, (x) => {
+      x.properties[1]!.buildings = 5;
+      x.properties[3]!.buildings = 5;
+      x.bank.hotels = 10;
+    });
+    s = setCash(placeAt(s, "p1", 39), "p1", 0);
+    rigDice(1, 1); // -> 1 Mill Lane with a hotel
+    s = act(s, "p1", { type: "roll" }).state;
+    expect(s.turn.phase.kind).toBe("debt");
+    const steps: string[] = [];
+    while (s.turn.phase.kind === "debt") {
+      const action = decide(s, "p1");
+      steps.push(action.type);
+      s = act(s, "p1", action).state;
+    }
+    // All three houses go first, then mortgages until it can pay (or runs out and goes bankrupt).
+    expect(steps.slice(0, 3)).toEqual(["sellBuilding", "sellBuilding", "sellBuilding"]);
+    expect(new Set(steps.slice(3, -1))).toEqual(new Set(["mortgage"]));
+    expect(["payDebt", "declareBankruptcy"]).toContain(steps.at(-1));
+  });
+
+  it("builds on a complete group when it has the cash", () => {
+    const s = own(newGame({ players: 3 }), "p1", "willow-walk", "ferry-road", "boathouse-row");
+    expect(decide(s, "p1").type).toBe("build");
+  });
+
+  it("offers cash for the last lot of a group, once per turn, more each time", () => {
+    const s = own(
+      own(newGame({ players: 3 }), "p1", "willow-walk", "ferry-road"),
+      "p2",
+      "boathouse-row",
+    );
+    const memory = newBotMemory();
+    const first = decide(s, "p1", memory);
+    expect(first).toMatchObject({ type: "proposeTrade", to: "p2", receive: { tiles: [8] } });
+    expect(decide(s, "p1", memory)).toEqual({ type: "roll" }); // already proposed this turn
+    memory.proposedOn = [];
+    const second = decide(s, "p1", memory);
+    if (first.type !== "proposeTrade" || second.type !== "proposeTrade")
+      throw new Error("expected offers");
+    expect(second.give.cash).toBeGreaterThan(first.give.cash);
+  });
+
+  it("refuses to hand over a set for too little, accepts a generous offer", () => {
+    let s = own(
+      own(newGame({ players: 3 }), "p1", "willow-walk", "ferry-road"),
+      "p2",
+      "boathouse-row",
+    );
+    const ask = (cash: number) =>
+      act(s, "p1", {
+        type: "proposeTrade",
+        to: "p2",
+        give: { cash, tiles: [], jailCards: [] },
+        receive: { cash: 0, tiles: [8], jailCards: [] },
+      }).state;
+    expect(decide(ask(100), "p2")).toEqual({ type: "rejectTrade", tradeId: 1 });
+    s = ask(400);
+    expect(decide(s, "p2")).toEqual({ type: "acceptTrade", tradeId: 1 });
+  });
+});
+
+describe("bot-vs-bot games", { timeout: 60_000 }, () => {
+  it("finish without invariant or legal-action failures (2–8 players, both maps, both presets)", () => {
+    const variants = [
+      ["classic", "classic"],
+      ["classic", "pakistan"],
+      ["quick", "classic"],
+      ["quick", "pakistan"],
+    ] as const;
+    for (let i = 0; i < 14; i++) {
+      const [preset, map] = variants[i % 4]!;
+      const r = runBotGame(
+        {
+          config: configFromPreset(preset, { mapId: map }),
+          seed: `unit-${i}`,
+          seats: seats(2 + (i % 7)),
+        },
+        { checkLegalActions: true },
+      );
+      expect(r.failure, `seed unit-${i}`).toBeNull();
+      expect(r.final.result).not.toBeNull();
+    }
+  });
+});

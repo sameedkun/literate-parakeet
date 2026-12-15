@@ -26,19 +26,22 @@ private networks.
 
 ## Scripts
 
-| Command             | What it does                                                   |
-| ------------------- | -------------------------------------------------------------- |
-| `pnpm dev`          | Start everything in dev mode (web now; server from Phase 3)    |
-| `pnpm preview`      | Build and serve the production web build (PWA/offline testing) |
-| `pnpm test`         | Run all unit tests                                             |
-| `pnpm test:changed` | Run tests related to uncommitted changes                       |
-| `pnpm typecheck`    | Type-check every package                                       |
-| `pnpm lint`         | Lint (includes engine purity rules)                            |
-| `pnpm format`       | Format with Prettier                                           |
-| `pnpm build`        | Build all apps                                                 |
+| Command              | What it does                                                      |
+| -------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`           | Start everything in dev mode (web now; server from Phase 3)       |
+| `pnpm preview`       | Build and serve the production web build (PWA/offline testing)    |
+| `pnpm test`          | Run all unit tests                                                |
+| `pnpm test:changed`  | Run tests related to uncommitted changes                          |
+| `pnpm typecheck`     | Type-check every package                                          |
+| `pnpm lint`          | Lint (includes engine purity rules)                               |
+| `pnpm format`        | Format with Prettier                                              |
+| `pnpm build`         | Build all apps                                                    |
+| `pnpm sim`           | Bot-vs-bot simulation with invariant checks (50 games by default) |
+| `pnpm replay <file>` | Replay a failing simulation game                                  |
 
 CI (GitHub Actions) runs typecheck, lint, format check, the full test suite and the build on
-every PR and push to `main`. Long simulations and end-to-end tests run only in CI.
+every PR and push to `main`, plus a 1,000-game bot simulation. A nightly workflow simulates 10,000
+games. End-to-end tests (later) run only in CI.
 
 ## Repository layout
 

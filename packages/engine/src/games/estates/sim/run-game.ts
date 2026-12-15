@@ -1,0 +1,139 @@
+/**
+ * Plays one seeded bot-vs-bot game, checking invariants after every action. Pure (no I/O), so
+ * tests, the CLI simulator and the debug viewer share it.
+ */
+import type { ActionEnvelope, GameSetup, PlayerId } from "../../../core/game-module";
+import { applyAction } from "../apply";
+import {
+  chooseAction,
+  DEFAULT_PROFILE,
+  newBotMemory,
+  type BotMemory,
+  type BotProfile,
+} from "../bot/heuristic";
+import { checkInvariants } from "../invariants";
+import { getLegalActions } from "../legal";
+import { pending } from "../pending";
+import { setup as setupGame } from "../setup";
+import type { EstatesAction, LegalAction } from "../types/actions";
+import type { EstatesState, GameConfig } from "../types/state";
+import { playerView } from "../view";
+
+export interface RunOptions {
+  maxRounds?: number;
+  maxActions?: number;
+  /** Also apply every concrete legal action (and bid bounds) to check they're really legal. */
+  checkLegalActions?: boolean;
+  profile?: BotProfile;
+}
+
+export interface Failure {
+  atAction: number;
+  message: string;
+}
+
+export interface RunResult {
+  setup: GameSetup<GameConfig>;
+  log: ActionEnvelope<EstatesAction>[];
+  final: EstatesState;
+  failure: Failure | null;
+}
+
+/** Concrete examples of a legal action, for checking that legal actions really apply. */
+export function sampleLegal(legal: LegalAction): EstatesAction[] {
+  switch (legal.type) {
+    case "bid":
+      return [
+        { type: "bid", amount: legal.min },
+        { type: "bid", amount: legal.max },
+      ];
+    case "build":
+    case "sellBuilding":
+    case "mortgage":
+    case "unmortgage":
+      return legal.tiles.map((tile) => ({ type: legal.type, tile }));
+    case "chooseShortcut":
+      return legal.steps.map((steps) => ({ type: "chooseShortcut", steps }));
+    case "chooseDestination":
+      return legal.tiles.slice(0, 3).map((tile) => ({ type: "chooseDestination", tile }));
+    case "proposeTrade":
+    case "counterTrade":
+      return []; // contents are validated on apply
+    default:
+      return [legal];
+  }
+}
+
+export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}): RunResult {
+  const maxRounds = opts.maxRounds ?? 1000;
+  const maxActions = opts.maxActions ?? 50_000;
+  const profile = opts.profile ?? DEFAULT_PROFILE;
+  const log: ActionEnvelope<EstatesAction>[] = [];
+  const created = setupGame(setup);
+  if (!created.ok) throw new Error(created.error.message);
+  let state = created.value;
+  const memory = new Map<PlayerId, BotMemory>(state.players.map((p) => [p.id, newBotMemory()]));
+  const fail = (message: string): RunResult => ({
+    setup,
+    log,
+    final: state,
+    failure: { atAction: log.length, message },
+  });
+
+  while (!state.result) {
+    if (log.length >= maxActions) return fail(`did not finish within ${maxActions} actions`);
+    if (state.round > maxRounds) return fail(`did not finish within ${maxRounds} rounds`);
+    const who = pending(state);
+    if (!who) return fail("no pending actor but the game isn't over");
+    // Responders answer trade offers first; then the player the game waits on acts.
+    const actor = (who.actors[1] ?? who.actors[0]) as PlayerId;
+    const legal = getLegalActions(state, actor);
+    if (legal.length === 0) return fail(`${actor} is pending but has no legal actions`);
+
+    if (opts.checkLegalActions) {
+      for (const candidate of legal.flatMap(sampleLegal)) {
+        const r = applyAction(state, { actor, action: candidate });
+        if (!r.ok)
+          return fail(`legal action ${JSON.stringify(candidate)} was refused: ${r.error.code}`);
+      }
+    }
+
+    let action: EstatesAction;
+    try {
+      action = chooseAction(playerView(state, actor), legal, actor, memory.get(actor), profile);
+    } catch (e) {
+      return fail(`bot error: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    const r = applyAction(state, { actor, action });
+    if (!r.ok)
+      return fail(`bot chose ${JSON.stringify(action)}: ${r.error.code} ${r.error.message}`);
+    log.push({ actor, action });
+    const violations = checkInvariants(state, r.value.state, r.value.events);
+    state = r.value.state;
+    if (violations.length > 0) return fail(`invariant violated: ${violations.join("; ")}`);
+  }
+  return { setup, log, final: state, failure: null };
+}
+
+/** Replays a game from its setup and log, checking invariants; returns the first problem. */
+export function replay(
+  setup: GameSetup<GameConfig>,
+  log: readonly ActionEnvelope<EstatesAction>[],
+): { final: EstatesState; failure: Failure | null } {
+  const created = setupGame(setup);
+  if (!created.ok) throw new Error(created.error.message);
+  let state = created.value;
+  for (const [i, entry] of log.entries()) {
+    const r = applyAction(state, entry);
+    if (!r.ok)
+      return {
+        final: state,
+        failure: { atAction: i, message: `${r.error.code}: ${r.error.message}` },
+      };
+    const violations = checkInvariants(state, r.value.state, r.value.events);
+    state = r.value.state;
+    if (violations.length > 0)
+      return { final: state, failure: { atAction: i, message: violations.join("; ") } };
+  }
+  return { final: state, failure: null };
+}
