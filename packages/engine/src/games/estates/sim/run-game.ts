@@ -4,6 +4,7 @@
  */
 import type { ActionEnvelope, GameSetup, PlayerId } from "../../../core/game-module";
 import { applyAction } from "../apply";
+import { netWorth } from "../board";
 import {
   chooseAction,
   DEFAULT_PROFILE,
@@ -32,11 +33,22 @@ export interface Failure {
   message: string;
 }
 
+export interface GameStats {
+  /** Round in which the first player went bankrupt (null if nobody did). */
+  firstBankruptcyRound: number | null;
+  /** Everyone's net worth when round 20 ended (null if the game ended earlier). */
+  netWorthsAtRound20: number[] | null;
+}
+
 export interface RunResult {
   setup: GameSetup<GameConfig>;
   log: ActionEnvelope<EstatesAction>[];
   final: EstatesState;
+  /** A real problem (invariant, illegal action, bot error, action cap). */
   failure: Failure | null;
+  /** Stopped unfinished at the round cap: a statistic, not a failure. */
+  capped: boolean;
+  stats: GameStats;
 }
 
 /** Concrete examples of a legal action, for checking that legal actions really apply. */
@@ -73,16 +85,21 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
   if (!created.ok) throw new Error(created.error.message);
   let state = created.value;
   const memory = new Map<PlayerId, BotMemory>(state.players.map((p) => [p.id, newBotMemory()]));
-  const fail = (message: string): RunResult => ({
+  const stats: GameStats = { firstBankruptcyRound: null, netWorthsAtRound20: null };
+  const done = (failure: Failure | null, capped = false): RunResult => ({
     setup,
     log,
     final: state,
-    failure: { atAction: log.length, message },
+    failure,
+    capped,
+    stats,
   });
+  const fail = (message: string) => done({ atAction: log.length, message });
 
   while (!state.result) {
+    // The action cap catches loops (a real failure); the round cap is just a statistic.
     if (log.length >= maxActions) return fail(`did not finish within ${maxActions} actions`);
-    if (state.round > maxRounds) return fail(`did not finish within ${maxRounds} rounds`);
+    if (state.round > maxRounds) return done(null, true);
     const who = pending(state);
     if (!who) return fail("no pending actor but the game isn't over");
     // Responders answer trade offers first; then the player the game waits on acts.
@@ -109,10 +126,22 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
       return fail(`bot chose ${JSON.stringify(action)}: ${r.error.code} ${r.error.message}`);
     log.push({ actor, action });
     const violations = checkInvariants(state, r.value.state, r.value.events);
+    const before = state;
     state = r.value.state;
     if (violations.length > 0) return fail(`invariant violated: ${violations.join("; ")}`);
+    if (stats.firstBankruptcyRound === null && r.value.events.some((e) => e.type === "bankrupt")) {
+      stats.firstBankruptcyRound = state.round;
+    }
+    if (
+      stats.netWorthsAtRound20 === null &&
+      before.round <= 20 &&
+      state.round > 20 &&
+      !state.result
+    ) {
+      stats.netWorthsAtRound20 = state.players.map((p) => netWorth(state, p.id));
+    }
   }
-  return { setup, log, final: state, failure: null };
+  return done(null);
 }
 
 /** Replays a game from its setup and log, checking invariants; returns the first problem. */

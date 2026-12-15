@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
+    inputs:
+      games:
+        description: Number of games
+        default: "10000"
+      seed_prefix:
+        description: Seed prefix (reuse one to compare two versions on identical games)
+        default: ""
 
 permissions:
   contents: read
@@ -24,7 +31,7 @@ jobs:
 
       # New seeds every night; replay a failure locally with `pnpm replay <file>`.
       - name: Simulate 10,000 bot games
-        run: pnpm sim --games 10000 --seed-prefix "nightly-${{ github.run_id }}" --out "$GITHUB_WORKSPACE/sim-failures" --report "$GITHUB_WORKSPACE/sim-report.json"
+        run: pnpm sim --games "${{ inputs.games || 10000 }}" --seed-prefix "${{ inputs.seed_prefix || format('nightly-{0}', github.run_id) }}" --out "$GITHUB_WORKSPACE/sim-failures" --report "$GITHUB_WORKSPACE/sim-report.json"
 
       - name: Upload failing games (seed + action log)
         if: failure()

@@ -42,5 +42,9 @@ export interface GameSummary {
   winnerSeats: number[];
   /** Net worth of every player at the end, in turn order. */
   netWorths: number[];
+  /** Stopped unfinished at the round cap (a statistic, not a failure). */
+  capped: boolean;
+  firstBankruptcyRound: number | null;
+  netWorthsAtRound20: number[] | null;
   failure: string | null;
 }
