@@ -4,7 +4,7 @@
  * legal actions and memory always give the same action. The bot never changes the memory; hosts
  * update it with `observeBotMemory` after each applied action.
  */
-import type { PlayerId } from "../../../core/game-module";
+import type { BotLevel, PlayerId } from "../../../core/game-module";
 import {
   buildingCostOnTile,
   getGroup,
@@ -29,17 +29,68 @@ import {
 
 export { HUMAN_OFFER_EVERY, newBotMemory, type BotMemory };
 
-/** Tunables; difficulty levels (Phase 2) are different profiles. */
+/** Tunables; each difficulty level (`BOT_PROFILES`) is one profile. */
 export interface BotProfile {
   /** Cash kept back when buying, building and unmortgaging. */
   reserve: number;
   /** Multiplier on a property's price when bidding for something that isn't strategic. */
   bidFactor: number;
+  /** Multiplier on what a strategic lot (one that completes or blocks a set) is worth in bids. */
+  strategicBidFactor: number;
+  /** Share of the reserve kept back when building: lower builds earlier. */
+  buildReserveFactor: number;
   /** Whether the bot proposes trades to complete its colour groups. */
   proposesTrades: boolean;
+  /** How much an offer must beat even before the bot accepts it (1.1 = 10% better). */
+  acceptMargin: number;
+  /** In debt, mortgage lots outside complete sets before selling buildings. */
+  mortgageBeforeSelling: boolean;
 }
 
-export const DEFAULT_PROFILE: BotProfile = { reserve: 150, bidFactor: 0.9, proposesTrades: true };
+/** Today's bot: the Normal level, and what the CI simulation plays. */
+export const DEFAULT_PROFILE: BotProfile = {
+  reserve: 150,
+  bidFactor: 0.9,
+  strategicBidFactor: 1,
+  buildReserveFactor: 1,
+  proposesTrades: true,
+  acceptMargin: 1.1,
+  mortgageBeforeSelling: false,
+};
+
+/**
+ * Difficulty levels (proposal 0002 §9). Easy keeps a larger reserve, builds late, never proposes
+ * trades, bids under value and accepts weaker offers. Hard keeps less back, builds earlier, bids
+ * less for lots it doesn't need, and in debt mortgages spare lots before selling buildings.
+ * Head-to-head simulations (`pnpm --filter @game/engine sim:levels`) must show
+ * Hard > Normal > Easy; the numbers are in docs/progress/trades-bot-levels.md.
+ */
+export const BOT_PROFILES: Record<BotLevel, BotProfile> = {
+  easy: {
+    reserve: 300,
+    bidFactor: 0.6,
+    strategicBidFactor: 0.7,
+    buildReserveFactor: 3,
+    proposesTrades: false,
+    acceptMargin: 1,
+    mortgageBeforeSelling: false,
+  },
+  normal: DEFAULT_PROFILE,
+  hard: {
+    reserve: 120,
+    bidFactor: 0.8,
+    strategicBidFactor: 1,
+    buildReserveFactor: 0.75,
+    proposesTrades: true,
+    acceptMargin: 1.1,
+    mortgageBeforeSelling: true,
+  },
+};
+
+/** The profile for a seat's level; seats without one (older saves, online seats) play Normal. */
+export function profileFor(level: BotLevel | undefined): BotProfile {
+  return BOT_PROFILES[level ?? "normal"];
+}
 
 /** The legal-action member whose `type` can be T (templates share one member for several types). */
 type Of<T extends LegalAction["type"]> = LegalAction extends infer A
@@ -84,6 +135,11 @@ class Bot {
   private get reserve(): number {
     const late = Math.max(0, this.v.round - 30);
     return this.profile.reserve * Math.max(0.25, 1 - late / 60);
+  }
+
+  /** Cash held back when building (Hard builds earlier). */
+  private get buildReserve(): number {
+    return this.reserve * this.profile.buildReserveFactor;
   }
 
   decide(): EstatesAction {
@@ -193,7 +249,7 @@ class Bot {
         return sum + (handsSet ? this.price(t) * 3 : this.tileWorth(this.me, t));
       }, 0);
     const cashAfter = this.cash - offer.receive.cash + offer.give.cash;
-    return gain >= loss * (completesMine ? 1 : 1.1) && cashAfter >= 0;
+    return gain >= loss * (completesMine ? 1 : this.profile.acceptMargin) && cashAfter >= 0;
   }
 
   /** Who owns each lot (us, them, or someone else) in the groups the given lots belong to. */
@@ -314,7 +370,8 @@ class Bot {
     if (phase.kind !== "auction" || !bid) return { type: "passBid" };
     const tile = phase.auction.tile;
     const worth = this.tileWorth(this.me, tile);
-    const factor = worth > this.price(tile) ? 1 : this.profile.bidFactor;
+    const factor =
+      worth > this.price(tile) ? this.profile.strategicBidFactor : this.profile.bidFactor;
     const limit = Math.min(Math.floor(worth * factor), this.cash - this.reserve / 2);
     return bid.min <= limit ? { type: "bid", amount: bid.min } : { type: "passBid" };
   }
@@ -392,14 +449,15 @@ class Bot {
         return [getGroup(map, t.group).houseCost];
       }),
     );
-    if (!Number.isFinite(cheapest) || this.cash - cheapest >= this.reserve) return null;
+    if (!Number.isFinite(cheapest) || this.cash - cheapest >= this.buildReserve) return null;
     const spare = mortgage.tiles
       .filter((tile) => !this.inCompleteSet(tile))
       .sort((a, b) => this.mortgagePriority(a) - this.mortgagePriority(b));
     const tile = spare[0];
     if (tile === undefined) return null;
     const t = map.tiles[tile];
-    if (!isBuyableTile(t) || this.cash + mortgageValue(t) - cheapest < this.reserve) return null;
+    if (!isBuyableTile(t) || this.cash + mortgageValue(t) - cheapest < this.buildReserve)
+      return null;
     return { type: "mortgage", tile };
   }
 
@@ -423,7 +481,7 @@ class Bot {
       if (t?.kind !== "property" || !ps) continue;
       const g = getGroup(this.v.config.map, t.group);
       const cost = ps.buildings === 4 ? hotelCost(g) : g.houseCost;
-      if (this.cash - cost < this.reserve) continue;
+      if (this.cash - cost < this.buildReserve) continue;
       const gain = (t.rent[ps.buildings + 1] ?? 0) - (t.rent[ps.buildings] ?? 0);
       if (!best || gain / cost > best.gain) best = { tile, gain: gain / cost };
     }
@@ -448,6 +506,12 @@ class Bot {
   private raiseCashOrSettle(): EstatesAction {
     const pay = find(this.legal, "payDebt");
     if (pay) return pay;
+    const spare = this.profile.mortgageBeforeSelling
+      ? find(this.legal, "mortgage")
+          ?.tiles.filter((tile) => !this.inCompleteSet(tile))
+          .sort((a, b) => this.mortgagePriority(a) - this.mortgagePriority(b))[0]
+      : undefined;
+    if (spare !== undefined) return { type: "mortgage", tile: spare };
     const sell = find(this.legal, "sellBuilding");
     if (sell) {
       // Sell where the lost rent per refunded unit is smallest.

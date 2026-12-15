@@ -553,6 +553,7 @@ export class GameStore {
         legal,
         actor,
         this.memories.get(actor),
+        estates.profileFor(this.snap.setup.seats.find((x) => x.id === actor)?.botLevel),
       );
     } catch (e) {
       this.snap = { ...this.snap, error: e instanceof Error ? e.message : String(e) };

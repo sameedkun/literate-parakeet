@@ -4,11 +4,21 @@ import { promptInstall, restartToUpdate, usePwa } from "../app/pwa";
 import { navigate } from "../app/router";
 import { describeSave, downloadSave, saves, type SavedGameInfo } from "../app/saves";
 import { setCurrentGame } from "../app/session";
+import { getSettings, updateSettings, useSettings } from "../app/settings";
 import { Rosette, Skyline } from "../screen/art/Art";
 import { PieceIcon } from "../screen/art/Pieces";
 import { PIECES, PLAYER_COLORS } from "../screen/theme";
 import "../screen/overlays.css";
+import { IosInstallHelp } from "./InstallHelp";
 import "./screens.css";
+
+/** Counts this page load as one visit to Home (for the install note), once. */
+let visitCounted = false;
+function countVisit() {
+  if (visitCounted) return;
+  visitCounted = true;
+  updateSettings({ visits: getSettings().visits + 1 });
+}
 
 /** "5 minutes ago", "yesterday"… */
 export function savedAgo(savedAt: number, now: number): string {
@@ -52,7 +62,15 @@ function useSavedGame(): [SavedGameInfo | null | undefined, number, () => void] 
 export function Home() {
   const [saved, readAt, removeSave] = useSavedGame();
   const pwa = usePwa();
+  const settings = useSettings();
   const [iosHelp, setIosHelp] = useState(false);
+  useEffect(countVisit, []);
+  const install = () => (pwa.install === "ios" ? setIosHelp(true) : void promptInstall());
+  // The one-time install note (proposal 0002 §6): earned by starting a game or coming back.
+  const nudge =
+    !!pwa.install &&
+    !settings.installNudgeDismissed &&
+    (settings.playedOnce || settings.visits >= 2);
   const watch = () => {
     const seed = Math.random().toString(36).slice(2, 8);
     navigate(`/game?seed=${seed}&players=4&map=classic&preset=classic`);
@@ -116,15 +134,33 @@ export function Home() {
           </div>
         )}
         {canContinue && <p className="home-note">A new game replaces the saved one.</p>}
-        {pwa.install && (
-          <button
-            type="button"
-            className="button home-install"
-            onClick={() => (pwa.install === "ios" ? setIosHelp(true) : void promptInstall())}
-          >
-            Install the app, play offline
-          </button>
+        {nudge && (
+          <section className="home-nudge" aria-label="Install the app">
+            <p>Install Estates to play offline, with no browser bar in the way.</p>
+            <div className="home-actions">
+              <button type="button" className="button primary" onClick={install}>
+                Install
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={() => updateSettings({ installNudgeDismissed: true })}
+              >
+                Not now
+              </button>
+            </div>
+          </section>
         )}
+        <div className="home-links">
+          {pwa.install && !nudge && (
+            <button type="button" className="button home-install" onClick={install}>
+              Install the app, play offline
+            </button>
+          )}
+          <button type="button" className="button" onClick={() => navigate("/settings")}>
+            Settings
+          </button>
+        </div>
         {pwa.updateReady && (
           <p className="home-update" role="status">
             A new version is ready.{" "}
@@ -142,25 +178,7 @@ export function Home() {
         </p>
         <Skyline className="home-art" />
       </div>
-      {iosHelp && (
-        <div className="handover" role="dialog" aria-modal="true" aria-labelledby="ios-title">
-          <div className="handover-card">
-            <h2 id="ios-title">Install Estates</h2>
-            <p>
-              Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It then opens
-              like an app and works offline.
-            </p>
-            <button
-              type="button"
-              className="button primary"
-              autoFocus
-              onClick={() => setIosHelp(false)}
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      )}
+      {iosHelp && <IosInstallHelp onClose={() => setIosHelp(false)} />}
     </main>
   );
 }

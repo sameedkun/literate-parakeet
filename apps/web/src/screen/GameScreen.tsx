@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { navigate, setLeaveGuard } from "../app/router";
 import { Autosaver, describeSave, saveRecord, saves, storageWorks } from "../app/saves";
 import { currentGame, setCurrentGame } from "../app/session";
+import { getSettings, updateSettings, useSettings } from "../app/settings";
 import type { Speed } from "../game/animation";
 import { money } from "../game/format";
 import {
@@ -19,6 +20,7 @@ import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Log } from "./Log";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
+import { TradeSheet } from "./TradeSheet";
 import { PlayerList, PlayerStrip } from "./Players";
 import { Stage } from "./Stage";
 import { inkOn, playerColor, playerPiece, setTokens } from "./theme";
@@ -86,7 +88,8 @@ function useMedia(query: string): boolean {
 }
 
 function createStore(source: GameSource, reducedMotion: boolean): GameStore {
-  const store = new GameStore(source, { reducedMotion });
+  const { botSpeed, handover } = getSettings();
+  const store = new GameStore(source, { reducedMotion, speed: botSpeed, handoverMode: handover });
   const at = startAt();
   if (at !== null) {
     store.runSync(at);
@@ -174,21 +177,33 @@ function useAutosave(store: GameStore, enabled: boolean) {
 }
 
 function Game({ source }: { source: GameSource }) {
-  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
+  const settings = useSettings();
+  const reducedMotion =
+    useMedia("(prefers-reduced-motion: reduce)") || settings.motion === "reduced";
   const sheetLayout = useMedia(SHEET_QUERY);
   const [store] = useState(() => createStore(source, reducedMotion));
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const autosave = useAutosave(store, !("params" in source) && startAt() === null);
   const [selected, setSelected] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"log" | "tile" | null>(null);
-  const [overlay, setOverlay] = useState<"manage" | "menu" | "results" | null>(null);
+  const [overlay, setOverlay] = useState<"manage" | "trade" | "menu" | "results" | null>(null);
+  const [counter, setCounter] = useState<estates.TradeOffer | undefined>(undefined);
   setTokens(snap.tokens);
+  const openTrade = (offer?: estates.TradeOffer) => {
+    setCounter(offer);
+    setOverlay("trade");
+  };
 
   useEffect(() => {
     store.start();
     return () => store.dispose();
   }, [store]);
   useEffect(() => store.setReducedMotion(reducedMotion), [store, reducedMotion]);
+  useEffect(() => store.setHandoverMode(settings.handover), [store, settings.handover]);
+  useEffect(() => {
+    // Starting a game earns the install note on Home (proposal 0002 §6).
+    if (!("params" in source) && !getSettings().playedOnce) updateSettings({ playedOnce: true });
+  }, [source]);
   useEffect(() => {
     if (snap.params) writeUrl(snap.params);
   }, [snap.params]);
@@ -262,6 +277,59 @@ function Game({ source }: { source: GameSource }) {
     };
   }, [unsaved]);
 
+  // Keyboard (proposal 0002 §8): Esc closes dialogs; R roll, B buy, A auction, E end turn,
+  // T trade, M manage, unless Settings turns single-key shortcuts off. The trade dialog handles
+  // its own Esc.
+  // Re-bound on every render (cheap), so the handler always sees the current game.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (sheet) setSheet(null);
+        else if (overlay === "manage") setOverlay(null);
+        else if (overlay === "menu") closeMenu();
+        return;
+      }
+      if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      if (overlay || sheet || !snap.human || snap.animating || snap.handover) return;
+      const legal = snap.human.legal;
+      const has = (type: estates.LegalAction["type"]) => legal.some((l) => l.type === type);
+      const run = (action: estates.EstatesAction) => {
+        e.preventDefault();
+        store.act(action);
+      };
+      switch (e.key.toLowerCase()) {
+        case "r":
+          if (has("roll")) run({ type: "roll" });
+          break;
+        case "b":
+          if (has("buy")) run({ type: "buy" });
+          break;
+        case "a":
+          if (has("decline")) run({ type: "decline" });
+          break;
+        case "e":
+          if (has("endTurn") && !has("roll")) run({ type: "endTurn" });
+          break;
+        case "t":
+          if (has("proposeTrade")) {
+            e.preventDefault();
+            openTrade();
+          }
+          break;
+        case "m":
+          if (["build", "sellBuilding", "mortgage", "unmortgage"].some((t) => has(t as never))) {
+            e.preventDefault();
+            setOverlay("manage");
+          }
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
     if (sheetLayout) setSheet("tile");
@@ -282,7 +350,10 @@ function Game({ source }: { source: GameSource }) {
             name={`speed-${where}`}
             value={sp.id}
             checked={snap.speed === sp.id}
-            onChange={() => store.setSpeed(sp.id)}
+            onChange={() => {
+              store.setSpeed(sp.id);
+              updateSettings({ botSpeed: sp.id });
+            }}
           />
           {sp.label}
         </label>
@@ -377,7 +448,12 @@ function Game({ source }: { source: GameSource }) {
       </button>
     </div>
   ) : (
-    <ActionPanel snap={snap} store={store} onManage={() => setOverlay("manage")} />
+    <ActionPanel
+      snap={snap}
+      store={store}
+      onManage={() => setOverlay("manage")}
+      onTrade={openTrade}
+    />
   );
 
   return (
@@ -488,6 +564,15 @@ function Game({ source }: { source: GameSource }) {
 
       {overlay === "manage" && snap.human && (
         <ManageSheet snap={snap} store={store} onClose={() => setOverlay(null)} />
+      )}
+      {overlay === "trade" && snap.human && !snap.animating && (
+        <TradeSheet
+          key={counter?.id ?? "new"}
+          snap={snap}
+          store={store}
+          counter={counter}
+          onClose={() => setOverlay(null)}
+        />
       )}
       {overlay === "menu" && (
         <GameMenu
