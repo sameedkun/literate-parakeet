@@ -30,6 +30,9 @@
   whole app (woff2 fonts only), SPA navigation fallback. **Install the app** on Home (browser prompt
   on Chromium/Android, a Share-sheet hint on iOS). A downloaded update is offered as **Restart to
   update** on Home and the game-over screen only.
+- **Server (merged meanwhile):** `GameHost` now folds every applied action into the bots' memory
+  and rebuilds it when restoring a room from `DATA_DIR` (closes I-015), with a test that a restored
+  game's bots play on exactly as the uninterrupted game (it fails without the rebuild).
 - **Tests.** Engine: fixture replay, memory-fold equality, restored bots move as the uninterrupted
   game, a refused offer isn't repeated after a restore (and is repeated with lost memory, so the
   test can fail). Web: restore rebuilds board and log and plays on identically; I-014 through the

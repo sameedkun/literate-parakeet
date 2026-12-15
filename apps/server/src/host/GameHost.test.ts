@@ -154,4 +154,41 @@ describe("GameHost", () => {
     const again = restored.clockList.find((c) => c.clock === original.clock)!;
     expect(again.remainingMs).toBe(original.endsAt! - savedAt);
   });
+
+  it("a restored game's bots play on exactly as in the uninterrupted game (I-014)", () => {
+    // One person (played here like a bot would) and two bots: the bots ration their offers to
+    // the person, which needs their memory of earlier offers.
+    const setup = { ...makeSetup({ humans: 1, bots: 2 }), seed: "restore-1" };
+    const person = new Map([["p1", estates.newBotMemory()]]);
+    const run = (h: GameHost, sched: FakeScheduler, until: number) => {
+      for (let i = 0; i < 50_000 && !h.result && h.record().log.length < until; i++) {
+        const legal = estates.getLegalActions(h.engineState, "p1");
+        if (legal.length > 0 && !h.isPaused) {
+          const s = h.engineState;
+          const memory = person.get("p1")!;
+          const action = estates.chooseAction(estates.playerView(s, "p1"), legal, "p1", memory);
+          if (h.submit("p1", `a${h.seq}`, action).ok) {
+            person.set("p1", estates.observeBotMemory(memory, s, { actor: "p1", action }));
+            continue;
+          }
+        }
+        sched.advance(100);
+      }
+    };
+    const a = host(setup);
+    run(a.h, a.sched, 1500);
+    const full = a.h.record().log;
+    // Cut right after the person turned down a bot's offer.
+    const cut = full.findIndex(
+      (e, i) => e.actor === "p1" && e.action.type === "rejectTrade" && i > 0,
+    );
+    expect(cut).toBeGreaterThan(0);
+    const record = { ...JSON.parse(JSON.stringify(a.h.record())), log: full.slice(0, cut + 1) };
+    person.set("p1", estates.botMemoriesFromLog(setup, record.log).get("p1")!);
+    const sched = new FakeScheduler();
+    const restored = GameHost.restore(record, sched.now(), { scheduler: sched, botDelayMs: 100 });
+    restored.resume();
+    run(restored, sched, full.length);
+    expect(restored.record().log).toEqual(full);
+  });
 });
