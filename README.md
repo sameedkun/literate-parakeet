@@ -30,6 +30,12 @@ private networks.
 board and the rules, then **New game**. Pause, skip animations and change the speed with the
 controls. Click (or tap) a tile for its details. URL parameters: `?seed=&players=2-8&map=classic|pakistan&preset=classic|quick`.
 
+### Design mockups (development builds only)
+
+`/design/a`, `/design/b` and `/design/c` show the visual directions of proposal 0003 on a frozen
+mid-game position (add `?map=pakistan`). With `pnpm dev` running,
+`pnpm --filter @game/web design:shots design-shots` saves screenshots using the installed Edge.
+
 ### Debug viewer (development builds only)
 
 At `/debug` while running `pnpm dev` (production builds leave it out). It plays a seeded

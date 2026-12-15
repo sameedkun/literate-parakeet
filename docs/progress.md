@@ -2,6 +2,24 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): visual directions (proposal 0003)
+
+**Done**
+
+- Merged PR #8 (0006 amendments; the extended `Pending` contract was approved).
+- The user found the milestone 1 look too plain. Built three directions as dev-only mockups
+  (`/design/a`, `/design/b`, `/design/c`, plus `?map=pakistan`) on one frozen mid-game position
+  built with the engine: A "Game night" (dark, neon), B "Tabletop" (board on a table), C "Playful"
+  (bright, outlined, bouncy).
+- Shared structure: eight original SVG pieces, Lucide icons (bundled), tiles with their own token
+  lane, owner badges, map art in the board centre, map theming through CSS variables, truck-art
+  frame and rosettes for Pakistan, log grouped by turn, phone route strip and deed.
+- Contrast checked for each direction (all text AA). Screenshots at 1920×1080 and 375×812 taken
+  with the installed Edge through `playwright-core` (no browser download).
+- `docs/proposals/0003-visual-directions.md`: the directions, contrast, planned moments, mixing.
+
+**Waiting on the user:** choosing a direction (or a mix). Then step 2: theme tokens and the six fixes.
+
 ## 2026-12-15 — Session 2 (cont.): Phase 2 milestone 1 — the game screen
 
 **Done**

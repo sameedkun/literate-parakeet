@@ -2,18 +2,18 @@
 
 Single source of truth for what's next. Status: `todo` / `in progress` / `done`.
 
-| Phase | Name                                    | Status                                 |
-| ----- | --------------------------------------- | -------------------------------------- |
-| 0     | Repo scaffold, docs, CI                 | done                                   |
-| 1     | Engine + debug viewer                   | done (awaiting review)                 |
-| 2     | Local play (offline modes 1 and 2)      | in progress (M1 game screen in review) |
-| 3     | Online multiplayer                      | todo                                   |
-| 4     | Accounts, friends, stats                | todo                                   |
-| 5     | Content (maps, variants, editor)        | todo                                   |
-| 6     | Desktop app + LAN play (offline mode 3) | todo                                   |
-| 7     | Deployment (Docker, Dokploy)            | todo                                   |
-| 8     | Android (Capacitor APK)                 | todo                                   |
-| Later | More games on the same platform         | todo                                   |
+| Phase | Name                                    | Status                                    |
+| ----- | --------------------------------------- | ----------------------------------------- |
+| 0     | Repo scaffold, docs, CI                 | done                                      |
+| 1     | Engine + debug viewer                   | done (awaiting review)                    |
+| 2     | Local play (offline modes 1 and 2)      | in progress (choosing a visual direction) |
+| 3     | Online multiplayer                      | todo                                      |
+| 4     | Accounts, friends, stats                | todo                                      |
+| 5     | Content (maps, variants, editor)        | todo                                      |
+| 6     | Desktop app + LAN play (offline mode 3) | todo                                      |
+| 7     | Deployment (Docker, Dokploy)            | todo                                      |
+| 8     | Android (Capacitor APK)                 | todo                                      |
+| Later | More games on the same platform         | todo                                      |
 
 ---
 
