@@ -91,7 +91,8 @@
 .strip,
 .route,
 .event-line,
-.phone-panel {
+.phone-panel,
+.phone-more {
   display: none;
 }
 
@@ -272,14 +273,15 @@
     padding: 8px 0 0;
     gap: 8px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr auto;
     grid-template-areas:
       "top"
       "strip"
       "board"
       "route"
       "event"
-      "panel";
+      "panel"
+      "more";
   }
   .topbar {
     padding: 0 14px;
@@ -420,10 +422,18 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    padding: 12px 14px;
     background: var(--surface);
     border-top: var(--outline) solid var(--ink);
     border-radius: 20px 20px 0 0;
+  }
+  .phone-more {
+    grid-area: more;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+    background: var(--surface);
   }
   .phone-panel .deed {
     font-size: 14px;
@@ -451,7 +461,25 @@
 }
 
 /* Tablets in portrait have height to spare: the board may grow taller than wide. */
+/* Phones: the move stays on screen while the page scrolls, above the route cards and log. */
+@media (max-width: 599px) {
+  .phone-panel {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+  }
+}
+
+/* Tablets: the stage carries the actions, so only the controls show below the board. */
 @media (min-width: 600px) and (max-width: 1199px) {
+  .phone-panel {
+    display: none;
+  }
+  .phone-more {
+    padding-top: 12px;
+    border-top: var(--outline) solid var(--ink);
+    border-radius: 20px 20px 0 0;
+  }
   .board-col {
     height: min(calc(100dvh - 128px), calc((100vw - 8px) * 1.2));
   }

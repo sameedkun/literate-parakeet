@@ -4,6 +4,7 @@ import { navigate } from "../app/router";
 import { setCurrentGame } from "../app/session";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
+import { resignNote, resultLine } from "../game/results";
 import { gameStats } from "../game/stats";
 import type { GameStore, Snapshot } from "../game/store";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
@@ -145,6 +146,26 @@ export function ManageSheet({
   );
 }
 
+/** Asked when the browser's Back button would leave a game that can't be saved yet. */
+export function LeaveGame({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  return (
+    <div className="handover" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+      <div className="handover-card">
+        <h2 id="leave-title">Leave game?</h2>
+        <p>It isn't saved yet: leaving ends it.</p>
+        <div className="menu-confirm">
+          <button type="button" className="button primary" autoFocus onClick={onStay}>
+            Keep playing
+          </button>
+          <button type="button" className="button danger" onClick={onLeave}>
+            Leave game
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Pass-and-play handover (proposal 0002 §4): covers the board until the right person confirms. */
 export function Handover({ snap, store }: { snap: Snapshot; store: GameStore }) {
   const s = snap.committed;
@@ -205,10 +226,7 @@ export function GameMenu({
             <h3>Resign a player</h3>
             {resigning ? (
               <div className="menu-confirm">
-                <p>
-                  {s.players.find((p) => p.id === resigning)?.name} leaves the game. Their
-                  properties go back to the bank. This can't be undone.
-                </p>
+                <p>{resignNote(s.players.find((p) => p.id === resigning)?.name ?? "")}</p>
                 <button
                   type="button"
                   className="button danger"
@@ -290,12 +308,7 @@ export function GameOver({ snap, store }: { snap: Snapshot; store: GameStore }) 
           />
         )}
         <h2 id="over-title">{winner ? `${winner.name} won` : "Game over"}</h2>
-        <p>
-          {s.result?.reason === "lastPlayerStanding"
-            ? "Last player standing"
-            : "Richest at the round limit"}
-          , after {s.round} rounds.
-        </p>
+        <p>{resultLine(s)}</p>
         <table className="ranking">
           <thead>
             <tr>

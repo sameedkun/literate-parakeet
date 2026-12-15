@@ -1,6 +1,6 @@
 import { estates } from "@game/engine";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { navigate } from "../app/router";
+import { navigate, setLeaveGuard } from "../app/router";
 import { currentGame } from "../app/session";
 import type { Speed } from "../game/animation";
 import { money } from "../game/format";
@@ -17,7 +17,7 @@ import { TileIcon } from "./art/TileIcon";
 import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Log } from "./Log";
-import { GameMenu, GameOver, Handover, ManageSheet } from "./Overlays";
+import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
 import { PlayerList, PlayerStrip } from "./Players";
 import { Stage } from "./Stage";
 import { inkOn, playerColor, playerPiece, setTokens } from "./theme";
@@ -131,6 +131,23 @@ function Game({ source }: { source: GameSource }) {
   const here = s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
   const focusTile = selected ?? here;
   const over = !!snap.committed.result && !snap.animating;
+
+  // Until saving exists, leaving a game with humans in it loses it: ask first (reload, close, Back).
+  const unsaved = humans > 0 && !snap.committed.result;
+  const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!unsaved) return;
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", onUnload);
+    setLeaveGuard({
+      path: window.location.pathname + window.location.search,
+      onBlocked: setLeavingTo,
+    });
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      setLeaveGuard(null);
+    };
+  }, [unsaved]);
 
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
@@ -309,8 +326,11 @@ function Game({ source }: { source: GameSource }) {
         <span className="event-more">Log</span>
       </button>
 
-      <section className="phone-panel" aria-label="Game controls">
+      {/* Phones: the actions stay on screen (sticky); the rest of the controls follow below. */}
+      <section className="phone-panel" aria-label="Your move">
         <div className="phone-actions">{actions}</div>
+      </section>
+      <section className="phone-more" aria-label="Game controls">
         {controls("phone", false)}
         <details className="phone-watch">
           <summary>{watching ? "Speed and new game" : "Speed"}</summary>
@@ -347,6 +367,15 @@ function Game({ source }: { source: GameSource }) {
         <GameMenu snap={snap} store={store} onClose={() => setOverlay(null)} />
       )}
       {overlay === "results" && over && <GameOver snap={snap} store={store} />}
+      {leavingTo !== null && (
+        <LeaveGame
+          onStay={() => setLeavingTo(null)}
+          onLeave={() => {
+            setLeaveGuard(null);
+            navigate(leavingTo);
+          }}
+        />
+      )}
       {snap.handover && !snap.animating && <Handover snap={snap} store={store} />}
 
       <p className="visually-hidden" aria-live="polite">

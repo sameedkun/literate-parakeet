@@ -257,15 +257,17 @@
 .player-row {
   --who: var(--ink);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 6px 8px;
   border: 2px solid var(--ink);
   border-left: 8px solid var(--who);
   border-radius: 12px;
 }
+/* The name keeps a readable width; on phones the Human/Bot switch wraps to its own line. */
 .name-input {
-  flex: 1;
+  flex: 1 1 9rem;
   min-width: 0;
   min-height: 40px;
   padding: 0 10px;
