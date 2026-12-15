@@ -25,3 +25,6 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 sim-report.json
+
+# Design review screenshots (pnpm --filter @game/web design:shots)
+apps/web/design-shots/

@@ -1,0 +1,225 @@
+/* Direction A: Game night. Deep indigo room, colour groups glow like neon, gold for the one action. */
+@import "@fontsource/russo-one/latin-400.css";
+@import "@fontsource/rubik/latin-400.css";
+@import "@fontsource/rubik/latin-600.css";
+@import "@fontsource/rubik/latin-800.css";
+
+.mock.dir-a {
+  --bg: radial-gradient(1400px 900px at 28% 18%, #33267a 0%, #1b1350 42%, #120c36 100%);
+  --surface: rgb(255 255 255 / 0.07);
+  --text: #f4f2ff;
+  --text-soft: #b9b3e6;
+  --tile-bg: #221b57;
+  --tile-ink: #f4f2ff;
+  --tile-soft: #b9b3e6;
+  --board-bg: #0f0a2e;
+  --corner-bg: #2b2270;
+  --centre-bg: radial-gradient(circle at 50% 38%, #3a2d8c 0%, #1d1554 60%, #150f40 100%);
+  --primary: #ffcf4a;
+  --primary-ink: #1b1240;
+  --secondary-ink: #f4f2ff;
+  --font-display: "Russo One", "Rubik", sans-serif;
+  --font-body: "Rubik", system-ui, sans-serif;
+  --art-back: rgb(124 92 255 / 0.28);
+  --art-front: rgb(66 40 170 / 0.75);
+  --art-window: #a8f0ff;
+  --route-plain: #3b3285;
+  --pill-bg: rgb(255 255 255 / 0.16);
+  --pill-ink: #ffffff;
+  --board-gap: 3px;
+  --radius-tile: 5px;
+  --radius-board: 14px;
+  --radius-panel: 14px;
+  background: var(--bg);
+}
+
+.dir-a .logo {
+  color: #fff;
+  text-shadow:
+    0 0 12px #b18cff,
+    0 0 32px #7048e8;
+}
+.dir-a .mock-players .player,
+.dir-a .turn-block,
+.dir-a .strip-chip,
+.dir-a .action-bar {
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+.dir-a .player.current {
+  background: rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 0 0 2px var(--who),
+    0 0 22px -4px var(--who);
+}
+
+/* The board glows from within; colour groups are neon tubes. */
+.dir-a .board {
+  box-shadow:
+    0 0 0 2px #3b2f8f,
+    0 0 70px -10px rgb(140 100 255 / 0.55),
+    0 30px 60px rgb(0 0 0 / 0.5);
+}
+.dir-a .tile,
+.dir-a .route-stop {
+  --flag-piece: #120c36;
+}
+.dir-a .tile {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.dir-a .band {
+  flex-basis: 13%;
+  background: var(--group);
+  box-shadow:
+    0 0 14px 1px var(--group),
+    inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  z-index: 1;
+}
+.dir-a .house {
+  color: #fff;
+  fill: #fff;
+  filter: drop-shadow(0 0 3px #fff);
+}
+.dir-a .hotel {
+  background: #fff;
+  color: #120c36;
+  box-shadow: 0 0 10px #fff;
+}
+.dir-a .tile-icon {
+  color: #d9ccff;
+  filter: drop-shadow(0 0 6px rgb(177 140 255 / 0.8));
+}
+.dir-a .kind-goToJail .tile-icon {
+  color: #ff8fb1;
+}
+.dir-a .side-corner .tile-name {
+  letter-spacing: 0.01em;
+}
+.dir-a .tile.mortgaged .label {
+  opacity: 0.55;
+}
+.dir-a .tile.mortgaged {
+  background: repeating-linear-gradient(-45deg, #221b57 0 8px, #1a1446 8px 16px);
+}
+.dir-a .mortgage-tag {
+  background: #ff5d8f;
+  color: #120c36;
+  opacity: 1;
+}
+.dir-a .tile.landed {
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 18px 2px rgb(255 255 255 / 0.6);
+  z-index: 2;
+}
+.dir-a .owner-flag {
+  box-shadow: 0 0 10px var(--owner);
+}
+.dir-a .cell {
+  background: rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 0 0 2px #6b5fc0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 18%,
+    rgb(185 170 255 / 0.55) 18% 22%
+  );
+}
+
+/* Pieces glow in their player's colour. */
+.dir-a .piece {
+  color: #0f0a2e;
+  filter: drop-shadow(0 0 5px var(--piece));
+  overflow: visible;
+}
+.dir-a .piece-shine {
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 1.4;
+}
+.dir-a .token-slot.more {
+  background: #fff;
+  color: #120c36;
+  box-shadow: 0 0 10px #fff;
+}
+.dir-a .token.current {
+  animation: a-pulse 1.6s ease-in-out infinite;
+}
+@keyframes a-pulse {
+  50% {
+    filter: drop-shadow(0 0 11px var(--piece));
+  }
+}
+
+/* Centre */
+.dir-a .identity-logo {
+  color: #fff;
+  text-shadow:
+    0 0 18px #b18cff,
+    0 0 48px #7048e8;
+}
+.dir-a .identity-map {
+  color: #a8f0ff;
+  letter-spacing: 0.04em;
+}
+.dir-a .turn-name {
+  color: #fff;
+  text-shadow: 0 0 14px var(--who);
+}
+.dir-a .die {
+  background: linear-gradient(160deg, #3a2f91, #1c1554);
+  border-radius: 18%;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.35),
+    0 0 22px -4px #b18cff;
+}
+.dir-a .pip {
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+}
+.dir-a .deed {
+  background: rgb(20 14 58 / 0.85);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 0 30px -6px var(--group);
+}
+.dir-a .deed-band {
+  color: #120c36;
+  box-shadow: 0 0 20px var(--group);
+}
+.dir-a .deed-row {
+  color: var(--text);
+}
+.dir-a .deed-row.hint {
+  color: var(--text-soft);
+}
+.dir-a .choices .primary {
+  border-radius: 12px;
+  box-shadow:
+    0 0 26px -2px #ffcf4a,
+    inset 0 -3px 0 rgb(0 0 0 / 0.2);
+}
+.dir-a .choices .secondary {
+  border-radius: 12px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+}
+.dir-a .turn-head {
+  color: #fff;
+}
+
+/* Pakistan: a truck-art frame around a glowing board; warmer room. */
+.dir-a[data-map="pakistan"] {
+  --bg: radial-gradient(1400px 900px at 28% 18%, #3d1f63 0%, #22124a 45%, #160b33 100%);
+  --frame-bg: var(--truck-border);
+  --frame-pad: 14px;
+  --frame-radius: 18px;
+  --centre-bg: radial-gradient(circle at 50% 38%, #4a2178 0%, #24124f 60%, #180c3a 100%);
+  --art-back: rgb(255 140 0 / 0.25);
+  --art-front: rgb(230 57 70 / 0.55);
+  --art-window: #ffb3c7;
+}
+.dir-a[data-map="pakistan"] .identity-rosette {
+  opacity: 0.55;
+  filter: drop-shadow(0 0 18px #ff8c00);
+}
+.dir-a[data-map="pakistan"] .identity-map {
+  color: #ffb3c7;
+}

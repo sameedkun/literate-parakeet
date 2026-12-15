@@ -1,0 +1,855 @@
+/*
+ * Shared structure for the design mockups. Each direction (dir-*.css) sets the variables and adds
+ * its own surface treatment; maps ([data-map]) override accents and the frame.
+ */
+.mock {
+  --bg: #20263a;
+  --surface: #2b3350;
+  --text: #f2f4ff;
+  --text-soft: #b8bfdb;
+  --tile-bg: #ffffff;
+  --tile-ink: #14213d;
+  --tile-soft: #4a5670;
+  --board-bg: #14213d;
+  --corner-bg: #eef1f6;
+  --centre-bg: #dce3e8;
+  --primary: #ffc845;
+  --primary-ink: #14213d;
+  --secondary-bg: transparent;
+  --secondary-ink: var(--text);
+  --radius-tile: 4px;
+  --radius-panel: 10px;
+  --font-display: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
+  --art-back: rgb(0 0 0 / 0.12);
+  --art-front: rgb(0 0 0 / 0.22);
+  --art-window: rgb(255 255 255 / 0.6);
+  --route-plain: #c7ccd6;
+  --pill-bg: #14213d;
+  --pill-ink: #ffffff;
+
+  min-height: 100dvh;
+  display: grid;
+  gap: 16px;
+  padding: 16px 20px;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top top"
+    "players board side";
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-feature-settings: "tnum" 1;
+}
+.mock *,
+.mock *::before,
+.mock *::after {
+  box-sizing: border-box;
+}
+.mock .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top bar */
+.mock-top {
+  grid-area: top;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+}
+.logo {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1;
+}
+.mock-where {
+  color: var(--text-soft);
+}
+.mock-direction {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+}
+
+/* Players (desktop) */
+.mock-players {
+  grid-area: players;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.player {
+  --who: #888;
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  grid-template-areas:
+    "piece name cash"
+    "piece sub sub"
+    "piece status status";
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+}
+.player-piece {
+  grid-area: piece;
+  width: 48px;
+  height: 48px;
+}
+.player-piece .piece {
+  width: 100%;
+  height: 100%;
+}
+.player-name {
+  grid-area: name;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.player-cash {
+  grid-area: cash;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+}
+.player-sub {
+  grid-area: sub;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+/* Status by phase: text on a neutral pill, with a dot in the player's colour. */
+.player-status {
+  grid-area: status;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 2px 10px 2px 7px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+}
+.player-status::before,
+.turn-status::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--who);
+  box-shadow: 0 0 0 1.5px var(--pill-ink);
+}
+.mock-bank {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+}
+
+/* Board column: the board takes all the height it can. */
+.mock-board-col {
+  grid-area: board;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.mock-board-frame {
+  container-type: inline-size;
+  width: min(100%, calc(100dvh - 92px));
+  padding: var(--frame-pad, 0);
+  background: var(--frame-bg, none);
+  border-radius: var(--frame-radius, 0);
+}
+.board {
+  display: grid;
+  aspect-ratio: 1;
+  gap: var(--board-gap, 2px);
+  padding: var(--board-gap, 2px);
+  background: var(--board-bg);
+  border-radius: var(--radius-board, 8px);
+}
+
+/*
+ * Tiles: a colour band on the inner edge; then the body: the label (icon, name, price, owner)
+ * and a lane for tokens on the outer side, so tokens never cover a name or price.
+ */
+.tile {
+  --flag-piece: #ffffff;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: var(--tile-bg);
+  color: var(--tile-ink);
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+}
+.side-bottom,
+.side-corner {
+  flex-direction: column;
+}
+.side-top {
+  flex-direction: column-reverse;
+}
+.side-left {
+  flex-direction: row-reverse;
+}
+.side-right {
+  flex-direction: row;
+}
+.side-corner {
+  background: var(--corner-bg);
+}
+
+.band {
+  flex: 0 0 16%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--group);
+}
+.buildings {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.side-left .buildings,
+.side-right .buildings {
+  flex-direction: column;
+}
+.house {
+  width: clamp(9px, 1.3cqi, 16px);
+  height: clamp(9px, 1.3cqi, 16px);
+}
+.hotel {
+  width: clamp(12px, 1.9cqi, 22px);
+  height: clamp(12px, 1.9cqi, 22px);
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.side-top .body {
+  flex-direction: column-reverse;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 3px 0;
+  text-align: center;
+}
+/* Side tiles are wide and short: icon beside the text. */
+.side-left .label,
+.side-right .label {
+  flex-direction: row;
+  gap: 6px;
+  padding: 3px 6px 0;
+}
+.label-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.tile-name {
+  font-weight: 700;
+  font-size: clamp(12px, 1.32cqi, 16px);
+  line-height: 1.08;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.tile-price {
+  font-size: clamp(12px, 1.22cqi, 15px);
+  color: var(--tile-soft);
+}
+.tile-icon {
+  width: clamp(14px, 2.1cqi, 28px);
+  height: clamp(14px, 2.1cqi, 28px);
+  flex: none;
+}
+.side-corner .tile-icon {
+  width: clamp(18px, 3.6cqi, 50px);
+  height: clamp(18px, 3.6cqi, 50px);
+}
+.side-corner .tile-name {
+  font-family: var(--font-display);
+  font-size: clamp(11px, 1.55cqi, 20px);
+}
+.mortgage-tag {
+  font-size: clamp(9px, 0.9cqi, 11px);
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+/* The owner's piece, small, next to the price. */
+.owner-flag {
+  width: clamp(14px, 1.6cqi, 20px);
+  height: clamp(14px, 1.6cqi, 20px);
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--owner);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.owner-flag .piece {
+  width: 100%;
+  height: 100%;
+}
+.owner-flag .piece-outline,
+.owner-flag .piece-shine {
+  display: none;
+}
+
+/* Token lane: three tokens side by side (slightly overlapping), then "+N". */
+.lane {
+  position: relative;
+  flex: 0 0 clamp(18px, 3.1cqi, 40px);
+  background: var(--lane-bg, transparent);
+}
+.token-slot {
+  --size: clamp(16px, 2.6cqi, 34px);
+  --i: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  transform: translateX(calc(var(--i) * 58% - var(--spread, 0%)));
+  z-index: calc(10 - var(--i));
+}
+.lane[data-count="2"] {
+  --spread: 29%;
+}
+.lane[data-count="3"] {
+  --spread: 58%;
+}
+.lane[data-count="4"] {
+  --spread: 87%;
+}
+.token-slot .piece,
+.cell .piece {
+  width: 100%;
+  height: 100%;
+}
+.token-slot.more {
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: calc(var(--size) * 0.42);
+}
+
+/* Jail: a cell for prisoners in the corner; visitors use the lane. */
+.cell {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  width: 46%;
+  height: 46%;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.cell .cell-icon {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  top: 4px;
+  left: 4px;
+  opacity: 0.5;
+}
+.cell .token {
+  width: 62%;
+  height: 62%;
+}
+.kind-jail .label {
+  align-items: flex-start;
+  padding-left: 8px;
+}
+.kind-jail .label-text {
+  align-items: flex-start;
+}
+
+/* Centre */
+.centre {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--centre-bg);
+  container-type: size;
+}
+.centre-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4cqh 6cqw 0;
+}
+.identity {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+.identity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.identity-logo {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 9cqw, 96px);
+}
+.identity-map {
+  font-size: clamp(11px, 2.6cqw, 22px);
+  font-weight: 700;
+  margin-top: 0.3em;
+}
+.identity-rosette {
+  width: clamp(30px, 11cqw, 110px);
+  height: clamp(30px, 11cqw, 110px);
+  flex: none;
+}
+.identity-art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 28%;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  margin-top: 3cqh;
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.2cqh;
+}
+.turn-sign {
+  --who: #888;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: clamp(14px, 4cqw, 34px);
+  line-height: 1;
+}
+.turn-sign .piece {
+  width: 1.6em;
+  height: 1.6em;
+}
+.turn-name {
+  font-family: var(--font-display);
+}
+.turn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.55em;
+  font-weight: 700;
+  padding: 0.3em 0.8em 0.3em 0.6em;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+}
+.dice {
+  display: flex;
+  gap: 14px;
+}
+.die {
+  --size: clamp(26px, 9cqw, 66px);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7%;
+  padding: 15%;
+}
+.pip {
+  border-radius: 50%;
+}
+.pip.off {
+  visibility: hidden;
+}
+.deed {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(11px, 2.6cqw, 17px);
+  overflow: hidden;
+}
+.deed-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1em;
+  padding: 0.5em 0.9em;
+  background: var(--group);
+}
+.deed-name {
+  font-family: var(--font-display);
+  font-size: 1.3em;
+}
+.deed-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35em 0.9em;
+}
+.deed-row.hint {
+  font-size: 0.85em;
+}
+.choices {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.choices button {
+  flex: 1;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 800;
+  font-size: clamp(14px, 2.9cqw, 20px);
+  cursor: pointer;
+}
+/* The primary-action colour is used for the one primary action and nothing else. */
+.choices .primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border: 0;
+}
+.choices .secondary {
+  background: var(--secondary-bg);
+  color: var(--secondary-ink);
+}
+
+/* Log, grouped by turn: newest turn first, its events in order. */
+.mock-side {
+  grid-area: side;
+  min-width: 0;
+}
+.side-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+.turn-log,
+.turn-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.turn-block {
+  margin-bottom: 10px;
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.turn-head {
+  --who: #888;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  border-left: 6px solid var(--who);
+}
+.turn-lines li {
+  padding: 5px 12px 5px 18px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.mock-strip,
+.route,
+.action-bar {
+  display: none;
+}
+
+/* Phones: strip on top, board full width, route of upcoming tiles, action bar at the bottom. */
+@media (max-width: 999px) {
+  .mock {
+    gap: 10px;
+    padding: 10px 0 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "top"
+      "strip"
+      "board"
+      "route"
+      "actions";
+  }
+  .mock-top {
+    padding: 0 14px;
+  }
+  .logo {
+    font-size: 1.4rem;
+  }
+  .mock-where {
+    font-size: 0.85rem;
+  }
+  .mock-direction {
+    display: none;
+  }
+  .mock-players,
+  .mock-side {
+    display: none;
+  }
+  .mock-strip {
+    grid-area: strip;
+    display: flex;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .strip-chip {
+    --who: #888;
+    flex: none;
+    display: grid;
+    grid-template-columns: 30px auto;
+    grid-template-rows: auto auto;
+    column-gap: 6px;
+    align-items: center;
+    padding: 5px 12px 5px 6px;
+    background: var(--surface);
+    border-radius: 999px;
+  }
+  .strip-chip .piece {
+    grid-row: span 2;
+    width: 30px;
+    height: 30px;
+  }
+  .strip-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .strip-cash {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+  .mock-board-col {
+    padding: 0 6px;
+  }
+  .mock-board-frame {
+    width: 100%;
+  }
+  /* On a phone the board shows bands, icons, owners and pieces; names live in the route and deed. */
+  .tile .tile-name,
+  .tile .tile-price,
+  .mortgage-tag {
+    display: none;
+  }
+  .label,
+  .side-left .label,
+  .side-right .label {
+    padding: 1px;
+    gap: 2px;
+  }
+  .tile-icon {
+    width: 14px;
+    height: 14px;
+  }
+  .side-corner .tile-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .owner-flag {
+    width: 13px;
+    height: 13px;
+    padding: 1.5px;
+  }
+  .lane {
+    flex-basis: 17px;
+  }
+  .token-slot {
+    --size: 16px;
+    transform: translateX(calc(var(--i) * 36% - var(--spread, 0%)));
+  }
+  .lane[data-count="2"] {
+    --spread: 18%;
+  }
+  .lane[data-count="3"] {
+    --spread: 36%;
+  }
+  .lane[data-count="4"] {
+    --spread: 54%;
+  }
+  .die {
+    --size: 40px;
+    padding: 11%;
+  }
+  .dir-c .die {
+    border-width: 2px;
+  }
+  .stage {
+    margin-top: 2cqh;
+  }
+  .stage .deed,
+  .stage .choices,
+  .identity-map,
+  .identity-art {
+    display: none;
+  }
+  .identity-logo {
+    font-size: clamp(18px, 10cqw, 40px);
+  }
+  .route {
+    grid-area: route;
+    display: block;
+    padding: 0 10px;
+  }
+  .route-stops {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .route-stop {
+    --group: var(--route-plain);
+    --flag-piece: #ffffff;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--tile-bg);
+    color: var(--tile-ink);
+    border-radius: var(--radius-tile);
+    overflow: hidden;
+  }
+  .route-band {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    background: var(--group);
+  }
+  .route-band .tile-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .route-name {
+    padding: 4px 7px 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    min-height: 2.4em;
+  }
+  .route-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px 5px;
+    font-size: 12px;
+  }
+  .route-price {
+    color: var(--tile-soft);
+  }
+  .route-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px 1px 2px;
+    border-radius: 999px;
+    background: var(--owner);
+    color: var(--flag-piece);
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .route-owner .piece {
+    width: 14px;
+    height: 14px;
+  }
+  .route-owner .piece-outline,
+  .route-owner .piece-shine {
+    display: none;
+  }
+  .route-stop.here {
+    outline: 3px solid var(--text);
+    outline-offset: -1px;
+  }
+  .action-bar {
+    grid-area: actions;
+    align-self: end;
+    display: block;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+  .action-bar {
+    padding-top: 10px;
+  }
+  .action-bar .deed {
+    display: flex;
+    margin-bottom: 10px;
+    font-size: 13px;
+    transform: none;
+  }
+  .action-bar .deed-band {
+    padding: 0.35em 0.8em;
+  }
+  .action-bar .choices button {
+    min-height: 46px;
+  }
+  .action-bar .choices button {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock *,
+  .mock *::before,
+  .mock *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

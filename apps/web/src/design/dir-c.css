@@ -1,0 +1,297 @@
+/* Direction C: Playful. Bright, thick outlines, round shapes, hard cartoon shadows, bouncy pieces. */
+@import "@fontsource/fredoka/latin-500.css";
+@import "@fontsource/fredoka/latin-700.css";
+@import "@fontsource/nunito/latin-600.css";
+@import "@fontsource/nunito/latin-800.css";
+
+.mock.dir-c {
+  --ink: #1d1b4c;
+  --surface: #ffffff;
+  --text: #1d1b4c;
+  --text-soft: #4b4886;
+  --tile-bg: #ffffff;
+  --tile-ink: #1d1b4c;
+  --tile-soft: #4b4886;
+  --board-bg: #1d1b4c;
+  --corner-bg: #d9d2ff;
+  --centre-bg: #c8f5dd;
+  --primary: #ffd23f;
+  --primary-ink: #1d1b4c;
+  --secondary-bg: #ffffff;
+  --secondary-ink: #1d1b4c;
+  --font-display: "Fredoka", "Nunito", sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+  --art-back: #8fe0b8;
+  --art-front: #5cc995;
+  --art-window: #ffffff;
+  --route-plain: #e4e2ff;
+  --pill-bg: #ffffff;
+  --pill-ink: #1d1b4c;
+  --board-gap: 3px;
+  --radius-tile: 9px;
+  --radius-board: 20px;
+  --radius-panel: 18px;
+  background:
+    radial-gradient(circle at 20px 20px, rgb(255 255 255 / 0.35) 4px, transparent 5px) 0 0 / 46px
+      46px,
+    radial-gradient(900px 600px at 85% 10%, #8ad9ff 0%, transparent 70%),
+    #4fb8f5;
+  color: var(--text);
+}
+
+.dir-c .mock-top .logo {
+  font-weight: 700;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+.dir-c .mock-where,
+.dir-c .mock-direction,
+.dir-c .mock-bank,
+.dir-c .side-heading {
+  color: var(--ink);
+  font-weight: 800;
+}
+.dir-c .player,
+.dir-c .turn-block,
+.dir-c .strip-chip,
+.dir-c .action-bar {
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.dir-c .action-bar {
+  border-radius: 22px 22px 0 0;
+  box-shadow: none;
+}
+.dir-c .player.current {
+  background: #dff1ff;
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+.dir-c .player-name,
+.dir-c .player-cash,
+.dir-c .turn-head {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.dir-c .player-status,
+.dir-c .turn-status {
+  border: 2px solid var(--ink);
+}
+.dir-c .turn-lines li {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+.dir-c .turn-head {
+  border-left-width: 10px;
+}
+
+/* Board: chunky outlines, rounded tiles, a fat drop shadow. */
+.dir-c .board {
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.dir-c .band {
+  flex-basis: 19%;
+  border-bottom: 3px solid var(--ink);
+}
+.dir-c .side-top .band {
+  border-bottom: 0;
+  border-top: 3px solid var(--ink);
+}
+.dir-c .side-left .band {
+  border-bottom: 0;
+  border-left: 3px solid var(--ink);
+}
+.dir-c .side-right .band {
+  border-bottom: 0;
+  border-right: 3px solid var(--ink);
+}
+.dir-c .tile-name,
+.dir-c .side-corner .tile-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.dir-c .tile-price {
+  font-weight: 800;
+}
+.dir-c .house {
+  color: var(--ink);
+  fill: #5ee07a;
+  stroke-width: 2.5;
+}
+.dir-c .hotel {
+  background: #ff4f6d;
+  color: #fff;
+  border: 2px solid var(--ink);
+}
+.dir-c .tile-icon {
+  color: var(--ink);
+  stroke-width: 2.6;
+}
+.dir-c .kind-card .tile-icon,
+.dir-c .kind-tax .tile-icon {
+  fill: #ffc2dc;
+}
+.dir-c .kind-transit .tile-icon,
+.dir-c .kind-utility .tile-icon {
+  fill: #a5e8ff;
+}
+.dir-c .tile.mortgaged {
+  background: #ecebff;
+}
+.dir-c .tile.mortgaged .label {
+  opacity: 0.5;
+}
+.dir-c .mortgage-tag {
+  background: #fff;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  transform: rotate(-10deg);
+  opacity: 1;
+}
+.dir-c .tile.landed {
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+.dir-c .owner-flag {
+  border: 2px solid var(--ink);
+}
+.dir-c .cell {
+  background: #fff;
+  border: 3px solid var(--ink);
+  background-image: repeating-linear-gradient(90deg, transparent 0 17%, var(--ink) 17% 22%);
+}
+
+/* Pieces: fat outline, a shine, and the current player's piece hops. */
+.dir-c .tile,
+.dir-c .route-stop {
+  --flag-piece: #1d1b4c;
+}
+.dir-c .piece {
+  color: var(--ink);
+  overflow: visible;
+}
+.dir-c .piece-outline path {
+  stroke-width: 4.2;
+}
+.dir-c .piece-shine {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.dir-c .token-slot.more {
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+}
+.dir-c .token.current {
+  animation: c-hop 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+}
+@keyframes c-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-22%);
+  }
+}
+
+/* Centre: sunny, confetti, big rounded logo. */
+.dir-c .centre {
+  background:
+    radial-gradient(circle at 12% 18%, #9be7c4 0 9px, transparent 10px),
+    radial-gradient(circle at 86% 24%, #ff9fc8 0 7px, transparent 8px),
+    radial-gradient(circle at 78% 64%, #8fd3ff 0 10px, transparent 11px),
+    radial-gradient(circle at 16% 60%, #b6a6ff 0 8px, transparent 9px), var(--centre-bg);
+}
+.dir-c .identity-logo {
+  font-weight: 700;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 5px 5px 0 var(--ink);
+}
+.dir-c .identity-map {
+  font-family: var(--font-display);
+  color: var(--ink);
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.15em 0.8em;
+}
+.dir-c .turn-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+.dir-c .die {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 26%;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-8deg);
+}
+.dir-c .die:nth-child(2) {
+  transform: rotate(10deg);
+}
+.dir-c .pip {
+  background: var(--ink);
+}
+.dir-c .deed {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--ink);
+  transform: rotate(1.5deg);
+}
+.dir-c .deed-band {
+  border-bottom: 3px solid var(--ink);
+  color: var(--ink);
+}
+.dir-c .deed-name {
+  font-weight: 700;
+}
+.dir-c .choices button {
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.dir-c .choices .primary {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.dir-c .choices .secondary {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.dir-c .route-stop {
+  border: 2px solid var(--ink);
+}
+
+/* Pakistan: truck-art everywhere: bold border, hot colours, a big rosette. */
+.dir-c[data-map="pakistan"] {
+  background:
+    radial-gradient(circle at 20px 20px, rgb(255 255 255 / 0.3) 4px, transparent 5px) 0 0 / 46px
+      46px,
+    #ff8c42;
+  --corner-bg: #b8f0d4;
+  --centre-bg: #ffe9f1;
+  --art-back: #ffb3c7;
+  --art-front: #e63946;
+  --frame-bg: var(--truck-border);
+  --frame-pad: 18px;
+  --frame-radius: 26px;
+}
+.dir-c[data-map="pakistan"] .mock-board-frame {
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.dir-c[data-map="pakistan"] .board {
+  box-shadow: none;
+}
+.dir-c[data-map="pakistan"] .identity-rosette {
+  opacity: 0.9;
+}
+.dir-c[data-map="pakistan"] .identity-map {
+  background: #2b9348;
+  color: #fff;
+}
