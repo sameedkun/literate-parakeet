@@ -1,0 +1,781 @@
+{
+  "$schema": "./map.schema.json",
+  "schemaVersion": 1,
+  "id": "japan",
+  "name": "Japan",
+  "currency": {
+    "symbol": "¥",
+    "position": "prefix"
+  },
+  "groups": [
+    {
+      "id": "tohoku",
+      "name": "Tohoku",
+      "color": "#8a5a3c",
+      "houseCost": 35
+    },
+    {
+      "id": "chugoku-shikoku",
+      "name": "Chugoku & Shikoku",
+      "color": "#6cc0c9",
+      "houseCost": 45
+    },
+    {
+      "id": "kyushu-okinawa",
+      "name": "Kyushu & Okinawa",
+      "color": "#b04fa0",
+      "houseCost": 60
+    },
+    {
+      "id": "hokkaido",
+      "name": "Hokkaido",
+      "color": "#f08a3c",
+      "houseCost": 80
+    },
+    {
+      "id": "chubu",
+      "name": "Chubu",
+      "color": "#cf3b3b",
+      "houseCost": 100
+    },
+    {
+      "id": "kanto",
+      "name": "Kanto",
+      "color": "#e0b520",
+      "houseCost": 135
+    },
+    {
+      "id": "kansai",
+      "name": "Kansai",
+      "color": "#3a9a5b",
+      "houseCost": 180
+    },
+    {
+      "id": "great-cities",
+      "name": "The Great Cities",
+      "color": "#3557b7",
+      "houseCost": 225
+    }
+  ],
+  "tiles": [
+    {
+      "kind": "go",
+      "name": "Start"
+    },
+    {
+      "kind": "property",
+      "id": "aomori",
+      "name": "Aomori",
+      "group": "tohoku",
+      "price": 55,
+      "rent": [
+        4,
+        20,
+        55,
+        150,
+        255,
+        360
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Matsuri Fund",
+      "shortName": "Matsuri",
+      "deck": "matsuri-fund"
+    },
+    {
+      "kind": "property",
+      "id": "sendai",
+      "name": "Sendai",
+      "group": "tohoku",
+      "price": 65,
+      "rent": [
+        5,
+        25,
+        65,
+        175,
+        300,
+        420
+      ]
+    },
+    {
+      "kind": "tax",
+      "name": "Income Tax",
+      "amount": 160
+    },
+    {
+      "kind": "transit",
+      "id": "shin-osaka-station",
+      "name": "Shin-Osaka Station",
+      "shortName": "Shin-Osaka",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "matsuyama",
+      "name": "Matsuyama",
+      "group": "chugoku-shikoku",
+      "price": 75,
+      "rent": [
+        5,
+        25,
+        75,
+        205,
+        345,
+        480
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Omikuji",
+      "deck": "omikuji"
+    },
+    {
+      "kind": "property",
+      "id": "okayama",
+      "name": "Okayama",
+      "group": "chugoku-shikoku",
+      "price": 80,
+      "rent": [
+        6,
+        30,
+        80,
+        220,
+        365,
+        510
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "hiroshima",
+      "name": "Hiroshima",
+      "group": "chugoku-shikoku",
+      "price": 85,
+      "rent": [
+        6,
+        30,
+        85,
+        235,
+        385,
+        540
+      ]
+    },
+    {
+      "kind": "jail",
+      "name": "Jail"
+    },
+    {
+      "kind": "property",
+      "id": "naha",
+      "name": "Naha",
+      "group": "kyushu-okinawa",
+      "price": 95,
+      "rent": [
+        7,
+        35,
+        100,
+        265,
+        430,
+        600
+      ]
+    },
+    {
+      "kind": "utility",
+      "id": "kurobe-dam",
+      "name": "Kurobe Dam",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "nagasaki",
+      "name": "Nagasaki",
+      "group": "kyushu-okinawa",
+      "price": 100,
+      "rent": [
+        7,
+        35,
+        105,
+        275,
+        455,
+        630
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "fukuoka",
+      "name": "Fukuoka",
+      "group": "kyushu-okinawa",
+      "price": 110,
+      "rent": [
+        8,
+        40,
+        115,
+        305,
+        495,
+        685
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "tokyo-station",
+      "name": "Tokyo Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "hakodate",
+      "name": "Hakodate",
+      "group": "hokkaido",
+      "price": 125,
+      "rent": [
+        9,
+        45,
+        135,
+        350,
+        560,
+        770
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Matsuri Fund",
+      "shortName": "Matsuri",
+      "deck": "matsuri-fund"
+    },
+    {
+      "kind": "property",
+      "id": "otaru",
+      "name": "Otaru",
+      "group": "hokkaido",
+      "price": 135,
+      "rent": [
+        9,
+        50,
+        145,
+        380,
+        605,
+        825
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "sapporo",
+      "name": "Sapporo",
+      "group": "hokkaido",
+      "price": 145,
+      "rent": [
+        10,
+        55,
+        160,
+        415,
+        645,
+        880
+      ]
+    },
+    {
+      "kind": "freeParking",
+      "name": "Onsen"
+    },
+    {
+      "kind": "property",
+      "id": "nagano",
+      "name": "Nagano",
+      "group": "chubu",
+      "price": 165,
+      "rent": [
+        12,
+        65,
+        180,
+        475,
+        730,
+        990
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Omikuji",
+      "deck": "omikuji"
+    },
+    {
+      "kind": "property",
+      "id": "kanazawa",
+      "name": "Kanazawa",
+      "group": "chubu",
+      "price": 175,
+      "rent": [
+        12,
+        65,
+        195,
+        505,
+        770,
+        1040
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "nagoya",
+      "name": "Nagoya",
+      "group": "chubu",
+      "price": 190,
+      "rent": [
+        13,
+        75,
+        215,
+        555,
+        830,
+        1115
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "nagoya-station",
+      "name": "Nagoya Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "nikko",
+      "name": "Nikko",
+      "group": "kanto",
+      "price": 220,
+      "rent": [
+        15,
+        85,
+        255,
+        655,
+        950,
+        1260
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "kamakura",
+      "name": "Kamakura",
+      "group": "kanto",
+      "price": 235,
+      "rent": [
+        16,
+        95,
+        275,
+        705,
+        1010,
+        1330
+      ]
+    },
+    {
+      "kind": "utility",
+      "id": "lake-biwa-waterworks",
+      "name": "Lake Biwa Waterworks",
+      "shortName": "Biwa Water",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "yokohama",
+      "name": "Yokohama",
+      "group": "kanto",
+      "price": 255,
+      "rent": [
+        18,
+        105,
+        305,
+        770,
+        1090,
+        1420
+      ]
+    },
+    {
+      "kind": "goToJail",
+      "name": "Go To Jail"
+    },
+    {
+      "kind": "property",
+      "id": "nara",
+      "name": "Nara",
+      "group": "kansai",
+      "price": 290,
+      "rent": [
+        20,
+        120,
+        355,
+        895,
+        1220,
+        1570
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "kobe",
+      "name": "Kobe",
+      "group": "kansai",
+      "price": 305,
+      "rent": [
+        21,
+        130,
+        380,
+        950,
+        1280,
+        1625
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Matsuri Fund",
+      "shortName": "Matsuri",
+      "deck": "matsuri-fund"
+    },
+    {
+      "kind": "property",
+      "id": "kyoto",
+      "name": "Kyoto",
+      "group": "kansai",
+      "price": 335,
+      "rent": [
+        23,
+        145,
+        425,
+        1060,
+        1385,
+        1740
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "narita-airport",
+      "name": "Narita Airport",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Omikuji",
+      "deck": "omikuji"
+    },
+    {
+      "kind": "property",
+      "id": "osaka",
+      "name": "Osaka",
+      "group": "great-cities",
+      "price": 360,
+      "rent": [
+        25,
+        155,
+        465,
+        1150,
+        1475,
+        1830
+      ]
+    },
+    {
+      "kind": "tax",
+      "name": "Expressway Toll",
+      "shortName": "Toll",
+      "amount": 80
+    },
+    {
+      "kind": "property",
+      "id": "tokyo",
+      "name": "Tokyo",
+      "group": "great-cities",
+      "price": 415,
+      "rent": [
+        29,
+        185,
+        560,
+        1365,
+        1665,
+        2000
+      ]
+    }
+  ],
+  "decks": [
+    {
+      "id": "omikuji",
+      "name": "Omikuji",
+      "cards": [
+        {
+          "id": "to-nagoya",
+          "text": "Craving hitsumabushi. Advance to Nagoya.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 24,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-sapporo",
+          "text": "Snow Festival week! Advance to Sapporo.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 19,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-kyoto",
+          "text": "Cherry blossoms are out. Advance to Kyoto.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 34,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-tokyo-station",
+          "text": "Catch the bullet train at Tokyo Station.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 15,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "nearest-station",
+          "text": "A typhoon grounds your flight! Go to the nearest station or airport. If it is owned, pay the owner twice the rent.",
+          "effect": {
+            "kind": "moveToNearest",
+            "tileKind": "transit",
+            "rentMultiplier": 2
+          }
+        },
+        {
+          "id": "nearest-utility",
+          "text": "Earthquake safety inspection. Go to the nearest utility. If it is owned, roll and pay eight times the dice.",
+          "effect": {
+            "kind": "moveToNearest",
+            "tileKind": "utility",
+            "fixedDiceMultiplier": 8
+          }
+        },
+        {
+          "id": "bullet-train",
+          "text": "The bullet train is on time to the second. Move forward four spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": 4
+          }
+        },
+        {
+          "id": "missed-stop",
+          "text": "You dozed off and missed your stop. Move back four spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -4
+          }
+        },
+        {
+          "id": "jaywalking",
+          "text": "Caught jaywalking at a busy crossing. Go directly to Jail.",
+          "effect": {
+            "kind": "goToJail"
+          }
+        },
+        {
+          "id": "omamori",
+          "text": "A lucky omamori charm. Keep this card to leave Jail for free.",
+          "effect": {
+            "kind": "getOutOfJail"
+          }
+        },
+        {
+          "id": "typhoon",
+          "text": "Typhoon season: pay 30 per house and 90 per hotel.",
+          "effect": {
+            "kind": "repairs",
+            "perHouse": 30,
+            "perHotel": 90
+          }
+        },
+        {
+          "id": "daikichi",
+          "text": "Daikichi, great blessing! Collect 75.",
+          "effect": {
+            "kind": "bank",
+            "amount": 75
+          }
+        },
+        {
+          "id": "fan-art",
+          "text": "Your anime fan art went viral. Collect 120.",
+          "effect": {
+            "kind": "bank",
+            "amount": 120
+          }
+        },
+        {
+          "id": "last-train",
+          "text": "You missed the last train home. Taxi fare: pay 30.",
+          "effect": {
+            "kind": "bank",
+            "amount": -30
+          }
+        },
+        {
+          "id": "umbrella",
+          "text": "Your new umbrella was left on the train. Pay 60.",
+          "effect": {
+            "kind": "bank",
+            "amount": -60
+          }
+        },
+        {
+          "id": "karaoke",
+          "text": "Karaoke night is on you. Pay every player 25.",
+          "effect": {
+            "kind": "eachPlayer",
+            "amount": -25
+          }
+        }
+      ]
+    },
+    {
+      "id": "matsuri-fund",
+      "name": "Matsuri Fund",
+      "cards": [
+        {
+          "id": "to-start",
+          "text": "A fresh start. Advance to Start.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 0,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "transit-card",
+          "text": "Forgot your transit card. Go back two spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -2
+          }
+        },
+        {
+          "id": "hanko",
+          "text": "You stamped the wrong form with your hanko. Go directly to Jail.",
+          "effect": {
+            "kind": "goToJail"
+          }
+        },
+        {
+          "id": "neighbours",
+          "text": "Your neighbours vouch for you. Keep this card to leave Jail for free.",
+          "effect": {
+            "kind": "getOutOfJail"
+          }
+        },
+        {
+          "id": "bonus",
+          "text": "Your year-end bonus arrived. Collect 150.",
+          "effect": {
+            "kind": "bank",
+            "amount": 150
+          }
+        },
+        {
+          "id": "otoshidama",
+          "text": "Otoshidama from your relatives. Collect 80.",
+          "effect": {
+            "kind": "bank",
+            "amount": 80
+          }
+        },
+        {
+          "id": "tutoring",
+          "text": "Weekend tutoring classes. Collect 60.",
+          "effect": {
+            "kind": "bank",
+            "amount": 60
+          }
+        },
+        {
+          "id": "manga",
+          "text": "You sold your old manga collection. Collect 40.",
+          "effect": {
+            "kind": "bank",
+            "amount": 40
+          }
+        },
+        {
+          "id": "goldfish",
+          "text": "You won the goldfish-scooping game at the matsuri. Collect 30.",
+          "effect": {
+            "kind": "bank",
+            "amount": 30
+          }
+        },
+        {
+          "id": "dentist",
+          "text": "Dentist bill. Pay 120.",
+          "effect": {
+            "kind": "bank",
+            "amount": -120
+          }
+        },
+        {
+          "id": "wedding-gift",
+          "text": "Wedding gift envelope for a colleague. Pay 80.",
+          "effect": {
+            "kind": "bank",
+            "amount": -80
+          }
+        },
+        {
+          "id": "recycling",
+          "text": "Fined for sorting the recycling wrong. Pay 40.",
+          "effect": {
+            "kind": "bank",
+            "amount": -40
+          }
+        },
+        {
+          "id": "housewarming",
+          "text": "Housewarming party! Collect 20 from every player.",
+          "effect": {
+            "kind": "eachPlayer",
+            "amount": 20
+          }
+        },
+        {
+          "id": "retrofit",
+          "text": "Earthquake retrofit: pay 35 per house and 120 per hotel.",
+          "effect": {
+            "kind": "repairs",
+            "perHouse": 35,
+            "perHotel": 120
+          }
+        }
+      ]
+    }
+  ]
+}

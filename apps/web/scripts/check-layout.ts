@@ -1,5 +1,5 @@
 /**
- * Layout check for the game screen at 1920, 1366, 1024, 900, 768 and 375 px wide, on both maps,
+ * Layout check for the game screen at 1920, 1366, 1024, 900, 768 and 375 px wide, on every map,
  * at the start of a turn, a buy decision and a crowded tile. Fails if a tile name or route card
  * overflows (a word that doesn't fit, or more than two lines), if a piece covers a name or price, if a name is below the readable
  * minimum, if a board of tablet size or larger hides names, or if the page scrolls sideways.
@@ -34,8 +34,10 @@ const VIEWPORTS: [number, number][] = [
 /** Boards at least this wide must show every name and price (narrower ones are phone boards). */
 const NAMES_FROM = 600;
 
-const positions = findPositions(["classic", "pakistan"]);
-if (positions.length !== 6) throw new Error(`expected 6 positions, found ${positions.length}`);
+const MAPS = ["classic", "pakistan", "japan"];
+const positions = findPositions(MAPS);
+if (positions.length !== MAPS.length * 3)
+  throw new Error(`expected ${MAPS.length * 3} positions, found ${positions.length}`);
 
 const server = await createServer({
   root: fileURLToPath(new URL("..", import.meta.url)),
@@ -76,7 +78,7 @@ for (const [width, height] of VIEWPORTS) {
       for (const tile of tiles) {
         const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
         const name = tile.querySelector(".tile-name:not(.probe)");
-        const hasPrice = /, (\\$|₨)[0-9]/.test(tile.getAttribute("aria-label") ?? "");
+        const hasPrice = /, (\\$|₨|¥)[0-9]/.test(tile.getAttribute("aria-label") ?? "");
         const price = tile.querySelector(".tile-price, .stamp");
         if (!visible(name) || !name.textContent.trim()) missing.push(label + " (name)");
         if (hasPrice && !visible(price)) missing.push(label + " (price)");

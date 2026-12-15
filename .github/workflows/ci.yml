@@ -43,7 +43,7 @@ jobs:
           git diff --exit-code
 
       # Tile names fit (no overflow, no broken words, no hidden names on tablet-size boards and up)
-      # at 1920, 1366, 1024, 900, 768 and 375 px, on both maps. Uses the Chrome on the runner.
+      # at 1920, 1366, 1024, 900, 768 and 375 px, on every map. Uses the Chrome on the runner.
       - name: Layout check
         run: pnpm --filter @game/web check:layout "$GITHUB_WORKSPACE/layout-shots"
 

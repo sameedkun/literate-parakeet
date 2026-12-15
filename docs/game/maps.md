@@ -5,8 +5,8 @@ groups, prices, rent tables, building costs and card decks. The types and valida
 `maps/schema.ts`. `map.schema.json` (generated) gives editors autocompletion: each map file starts
 with `"$schema": "./map.schema.json"`.
 
-Built-in maps: `classic` (original 40-tile board) and `pakistan` (40 tiles, cities by region).
-Both are **generated** by `packages/engine/scripts/gen-builtin-maps.ts` (price ladder, rent
+Built-in maps: `classic` (original 40-tile board), `pakistan` and `japan` (40 tiles each, cities by
+region). All are **generated** by `packages/engine/scripts/gen-builtin-maps.ts` (price ladder, rent
 curve, decks): edit the script and run `pnpm --filter @game/engine gen:maps`, not the JSON. CI
 fails if the committed JSON is out of date. New community maps can be hand-written JSON.
 
@@ -99,6 +99,9 @@ Built-in maps are validated when the engine loads; a broken map fails every test
 4. Write the deck text in the country's flavour, keeping the same effects and fixing the `moveTo`
    tile indices.
 5. Register the map in `maps/index.ts` (`BUILT_IN_MAPS`).
+   Add it to `.prettierignore` (generated JSON), to the map list in `apps/web/scripts/check-layout.ts`
+   (and its currency symbol to the price pattern there), and give it a theme in
+   `apps/web/src/screen/theme.ts` (centre art, optional frame, accents).
 6. Run `pnpm vitest run packages/engine` locally. Every built-in map is validated, and the
    built-in map tests run against it. Then run the simulation (`pnpm sim --maps <id>`) and compare its
    balance report (win rate by seat, game length, money distribution) with Classic's.

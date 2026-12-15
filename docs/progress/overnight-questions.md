@@ -42,3 +42,14 @@
 4. **How far may an online screen lag behind the server (I-022)?** Decided: 4 s of queued
    animation at Normal speed (6 s at Relaxed, about 2 s at Fast); beyond that the oldest steps are
    played instantly. Bots act every 800 ms, so without slack every move was cut short.
+
+## Japan map
+
+1. **Which cities?** Decided: the best-known city per region, priced so the famous ones are
+   dearest: Osaka and Tokyo top, Kyoto leads Kansai, Yokohama leads Kanto, Nagoya leads Chubu,
+   Sapporo leads Hokkaido. Okinawa (Naha) joins Kyushu, as in Japan's official regions.
+2. **Long names on tablet boards:** Matsuyama, Hiroshima and Shin-Osaka don't fit the left column
+   at 768–900 px. Decided: reorder groups and stations so they sit on the bottom row, instead of
+   abbreviating city names.
+3. **Theme:** a snow-capped volcano with a pagoda and a gate, and a blue wave-scale frame, in the
+   style of the other two maps. Easy to restyle in `apps/web/src/screen/theme.ts` if you prefer.

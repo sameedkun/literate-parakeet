@@ -105,6 +105,71 @@ export function Minarets({ className }: { className?: string }) {
   );
 }
 
+/** Japan: a snow-capped volcano behind a five-storey pagoda and a gate, all invented shapes. */
+export function Fuji({ className }: { className?: string }) {
+  // Pagoda roofs, bottom to top: [half width, y].
+  const roofs: [number, number][] = [
+    [30, 112],
+    [26, 94],
+    [22, 77],
+    [18, 61],
+    [14, 46],
+  ];
+  return (
+    <svg
+      className={["art", "fuji", className].filter(Boolean).join(" ")}
+      viewBox="0 0 400 130"
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+    >
+      <g fill="var(--art-back)">
+        <path d="M40 130 L172 26 Q200 14 228 26 L360 130 Z" />
+      </g>
+      <g fill="var(--art-window)">
+        <path d="M172 26 Q200 14 228 26 L248 42 L234 38 L222 46 L208 38 L196 48 L184 38 L170 46 L152 42 Z" />
+      </g>
+      <g fill="var(--art-front)">
+        <rect x="83" y="40" width="4" height="12" />
+        {roofs.map(([w, y]) => (
+          <g key={y}>
+            <path d={`M${85 - w} ${y} Q85 ${y - 9} ${85 + w} ${y} Z`} />
+            <rect x={85 - w * 0.55} y={y} width={w * 1.1} height={y === 112 ? 18 : 8} />
+          </g>
+        ))}
+        <path d="M282 86 Q315 80 348 86 L346 92 Q315 87 284 92 Z" />
+        <rect x="288" y="98" width="54" height="4" />
+        <rect x="294" y="88" width="6" height="42" />
+        <rect x="330" y="88" width="6" height="42" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * A wave-scale (seigaiha) border tile of nested arcs, as a data URI for CSS backgrounds.
+ * `size` is the tile height in px.
+ */
+export function waveBorder(size = 24): string {
+  const r = size / 2;
+  const arcs = (cx: number, cy: number) =>
+    [1, 0.72, 0.44]
+      .map(
+        (k, i) =>
+          `<circle cx="${cx}" cy="${cy}" r="${r * k}" fill="${i % 2 ? "#1f3f8f" : "#f4f1e8"}"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r * k - 1.5}" fill="${i % 2 ? "#f4f1e8" : "#1f3f8f"}"/>`,
+      )
+      .join("");
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
+    `<rect width="${size}" height="${size}" fill="#1f3f8f"/>` +
+    arcs(r, 0) +
+    arcs(0, r) +
+    arcs(size, r) +
+    arcs(r, size) +
+    `</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 const TRUCK = ["#e63946", "#ffd60a", "#2b9348", "#1d4ed8", "#d6336c", "#ff8c00"] as const;
 
 /**

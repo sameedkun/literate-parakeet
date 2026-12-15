@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Minarets, Skyline, truckArtBorder } from "./art/Art";
+import { Fuji, Minarets, Skyline, truckArtBorder, waveBorder } from "./art/Art";
 
 /** Pieces, one per seat. */
 export const PIECES = [
@@ -111,6 +111,17 @@ const THEMES: Record<string, MapTheme> = {
       "--art-back": "#f6c7d2",
       "--art-front": "#e98fa4",
       "--art-window": "#fff4f6",
+    },
+  },
+  japan: {
+    art: Fuji,
+    frame: waveBorder(24),
+    rosettes: false,
+    vars: {
+      "--accent": "#ffd6d6",
+      "--art-back": "#b9cdea",
+      "--art-front": "#e07a6a",
+      "--art-window": "#ffffff",
     },
   },
 };
