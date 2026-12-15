@@ -132,6 +132,19 @@ class Bot {
     return this.v.players.filter((p) => p.status === "active" && p.id !== this.me).map((p) => p.id);
   }
 
+  /** Interest due on receiving this tile from another player (0 unless it's mortgaged). */
+  private interestOn(tile: number): number {
+    const t = this.v.config.map.tiles[tile];
+    const rules = this.v.config.rules;
+    if (!isBuyableTile(t) || !this.v.properties[tile]?.mortgaged || !rules.mortgageTransferInterest)
+      return 0;
+    return Math.ceil((mortgageValue(t) * rules.mortgageInterestPct) / 100);
+  }
+
+  private cashOf(player: PlayerId): number {
+    return this.v.players.find((p) => p.id === player)?.cash ?? 0;
+  }
+
   /** What a tile is worth to `who` (price, more if it completes or blocks a set). */
   private tileWorth(who: PlayerId, tile: number): number {
     const base = this.price(tile);
@@ -216,7 +229,7 @@ class Bot {
       // Start where a "hands them a set" refusal would be, then climb 15% of price per attempt.
       const multiplier = (missing === 1 ? 3.0 : 1.6) + 0.15 * attempts;
       const cash = Math.round(this.price(tile) * multiplier);
-      if (this.cash - cash < this.reserve) continue;
+      if (this.cash - cash - this.interestOn(tile) < this.reserve) continue;
       this.memory.attempts[tile] = attempts + 1;
       this.memory.proposedOn.push(key);
       if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
@@ -256,7 +269,9 @@ class Bot {
         const attempts = this.memory.attempts[attemptKey] ?? 0;
         if (attempts >= 2) continue;
         const cash = Math.max(0, Math.ceil(3 * (this.price(want) - this.price(give)))) + 1;
-        if (this.cash - cash < this.reserve / 2) continue;
+        // Both sides must cover the mortgage interest on what they receive, or the trade is refused.
+        if (this.cash - cash - this.interestOn(want) < this.reserve / 2) continue;
+        if (this.cashOf(partner) - this.interestOn(give) < 0) continue;
         this.memory.attempts[attemptKey] = attempts + 1;
         return {
           type: "proposeTrade",
