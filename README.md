@@ -64,7 +64,7 @@ bot-vs-bot game in your browser and lets you step through it:
 
 | Command              | What it does                                                      |
 | -------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`           | Start everything in dev mode (web now; server from Phase 3)       |
+| `pnpm dev`           | Start everything in dev mode (web, and the game server on :2567)  |
 | `pnpm preview`       | Build and serve the production web build (PWA/offline testing)    |
 | `pnpm test`          | Run all unit tests                                                |
 | `pnpm test:changed`  | Run tests related to uncommitted changes                          |

@@ -1,6 +1,6 @@
 # Proposal 0004: Online play protocol (Phase 3 server)
 
-**Status:** draft, waiting for the user's OK.
+**Status:** approved by the user on 2026-12-15 as written; built in `apps/server`.
 
 How `apps/server` hosts online games: rooms, identity, messages, reconnection, timers and chat. It
 uses Colyseus 0.18 (`colyseus`, `@colyseus/schema`, `@colyseus/sdk` for clients, `@colyseus/testing`
