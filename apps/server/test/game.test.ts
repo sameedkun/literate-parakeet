@@ -141,6 +141,9 @@ describe("online game", () => {
     const back = await clients!.join(ann.room.roomId, "Bob", bob.secret);
     const snap = await back.latest("game:snapshot");
     expect(snap.you).toBe(bob.you);
+    // The snapshot brings the recent log with it (I-020).
+    expect(snap.recent?.[0]?.type).toBe("turnStarted");
+    expect(snap.recent?.some((e) => e.type === "diceRolled")).toBe(true);
     await waitUntil(() => bobSeat()?.connection === "online", 3000, "seat back");
     stops.push(autoplay(back));
     await waitUntil(() => finished([ann, back]), 25_000, "game over");

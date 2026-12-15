@@ -12,6 +12,7 @@ import {
   type TimeoutKind,
 } from "@game/engine";
 import { diff, type PatchOp } from "../protocol/patch";
+import { gameStats, type GameStats } from "../protocol/stats";
 
 type State = estates.EstatesState;
 type Action = estates.EstatesAction;
@@ -54,6 +55,8 @@ export interface HostUpdate {
   seq: number;
   events: estates.EstatesEvent[];
   patch: PatchOp[];
+  /** With the update that ends the game. */
+  stats?: GameStats;
 }
 
 export interface HostOptions {
@@ -73,11 +76,18 @@ const TIME_LIMIT_CLOCK = "timeLimit";
 /** Client action ids remembered per seat, for idempotent retries. */
 export const DEDUPE_WINDOW = 64;
 
+/** How much history a snapshot carries for the joining client's log. */
+const RECENT_TURNS = 10;
+const RECENT_MAX_EVENTS = 400;
+
 export class GameHost {
   readonly setup: Setup;
   private state: State;
   private currentView: View;
   private readonly log: ActionLog<Action> = [];
+  /** The events of the last few turns, for the log of a client that joins mid-game (I-020). */
+  private recent: estates.EstatesEvent[] = [];
+  private finalStats: GameStats | null = null;
   private readonly clocks = new Map<string, ClockRecord>();
   private readonly bots: Set<PlayerId>;
   /** Each seat's bot memory: a fold over the action log (I-014), rebuilt when a game is restored. */
@@ -104,6 +114,10 @@ export class GameHost {
     if (!created.ok) throw new Error(created.error.message);
     this.state = created.value;
     this.currentView = estates.playerView(this.state, null);
+    // The first turn starts with the game, not with an event: begin the history with it.
+    this.recent = [
+      { type: "turnStarted", player: this.state.turn.player, round: this.state.round },
+    ];
     this.bots = new Set(bots);
     this.memories = estates.initialBotMemories(setup);
     this.paused = paused;
@@ -135,6 +149,7 @@ export class GameHost {
       host.remember(host.state, entry);
       host.state = r.value.state;
       host.log.push(entry);
+      host.keepRecent(r.value.events);
     }
     host.currentView = estates.playerView(host.state, null);
     for (const c of record.clocks) {
@@ -147,6 +162,21 @@ export class GameHost {
 
   get seq(): number {
     return this.state.seq;
+  }
+
+  /** Once the game is over: its end-of-game stats (replayed from the log once, then kept). */
+  get stats(): GameStats | null {
+    if (!this.state.result) return null;
+    this.finalStats ??= gameStats(this.setup, this.log);
+    return this.finalStats;
+  }
+
+  /**
+   * The events of the last turns (at most RECENT_TURNS, starting at a turn's start), so a client
+   * that joins mid-game can fill its "What happened" log.
+   */
+  get recentEvents(): estates.EstatesEvent[] {
+    return this.recent;
   }
   get view(): View {
     return this.currentView;
@@ -247,12 +277,19 @@ export class GameHost {
     this.remember(this.state, envelope);
     this.state = r.value.state;
     this.log.push(envelope);
+    this.keepRecent(r.value.events);
     const view = estates.playerView(this.state, null);
     const patch = diff(this.currentView, view, ["config"]);
     this.currentView = view;
     this.changedAt = this.scheduler.now();
     this.refreshClocks();
-    this.opts.onUpdate?.({ seq: this.state.seq, events: r.value.events, patch });
+    const stats = this.stats;
+    this.opts.onUpdate?.({
+      seq: this.state.seq,
+      events: r.value.events,
+      patch,
+      ...(stats ? { stats } : {}),
+    });
     if (this.state.result) {
       this.clearTimer();
       this.opts.onFinished?.(this.state.result);
@@ -260,6 +297,18 @@ export class GameHost {
       this.schedule();
     }
     return { ok: true };
+  }
+
+  private keepRecent(events: readonly estates.EstatesEvent[]): void {
+    const all = [...this.recent, ...events];
+    const starts = all.flatMap((e, i) => (e.type === "turnStarted" ? [i] : []));
+    let from = starts.length > RECENT_TURNS ? (starts.at(-RECENT_TURNS) as number) : 0;
+    // A very long turn (many trades) still stays bounded: then start at the latest turn's start.
+    if (all.length - from > RECENT_MAX_EVENTS) {
+      from =
+        starts.find((i) => all.length - i <= RECENT_MAX_EVENTS) ?? all.length - RECENT_MAX_EVENTS;
+    }
+    this.recent = from > 0 ? all.slice(from) : all;
   }
 
   /** Folds an applied action into its actor's bot memory (the bot only reads it). */

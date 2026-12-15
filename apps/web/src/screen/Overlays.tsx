@@ -8,7 +8,7 @@ import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
 import { resignNote, resultLine } from "../game/results";
-import { gameStats } from "../game/stats";
+import { gameStats } from "@game/server/protocol";
 import type { GameStore, Snapshot } from "../game/store";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
 import { playerColor, playerPiece } from "./theme";

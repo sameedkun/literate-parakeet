@@ -1,7 +1,8 @@
 import { estates } from "@game/engine";
 import { diff, type GameSnapshot, type GameUpdate } from "@game/server/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OnlineGameStore } from "../game-store";
+import { SPEED_FACTOR } from "../../game/animation";
+import { LAG_BUDGET_MS, OnlineGameStore } from "../game-store";
 
 type State = estates.EstatesState;
 type Action = estates.EstatesAction;
@@ -200,5 +201,81 @@ describe("online game store", () => {
     expect(store.isHuman("p2")).toBe(true);
     expect(store.undo()).toBe(false);
     expect(store.getSnapshot().handover).toBeNull();
+  });
+
+  it("lets an animation finish when the next update arrives, unless the screen falls behind", () => {
+    const server = new FakeServer();
+    const store = new OnlineGameStore(server.snapshot(null), () => {}, { speed: "relaxed" });
+    store.start();
+    // p1 rolls and walks: mid-walk, the next update arrives.
+    const roll = server.step()!;
+    expect(roll.events.some((e) => e.type === "moved")).toBe(true);
+    store.receiveUpdate(roll);
+    vi.advanceTimersByTime(300);
+    const mover = () => store.getSnapshot().display.players.find((p) => p.id === "p1")!.position;
+    const walking = mover();
+    store.receiveUpdate(server.step()!);
+    // The walk carries on from where it was (it used to jump to the end at once).
+    expect(mover()).toBe(walking);
+    expect(store.getSnapshot().animating).toBe(true);
+
+    // Many quick updates: the oldest steps are cut so the screen stays at most the budget behind.
+    for (let i = 0; i < 40; i++) {
+      const u = server.step();
+      if (u) store.receiveUpdate(u);
+    }
+    // The queue holds at most the budget, plus the rest of the step on screen (a card at most).
+    vi.advanceTimersByTime((LAG_BUDGET_MS + 2200) * SPEED_FACTOR.relaxed + 100);
+    const snap = store.getSnapshot();
+    expect(snap.animating).toBe(false);
+    expect(snap.display).toBe(snap.committed);
+    expect(core(snap.committed)).toEqual(core(estates.playerView(server.state, null)));
+  });
+
+  it("a screen that joins mid-game fills its log from the snapshot's recent events (I-020)", () => {
+    const server = new FakeServer();
+    const events: estates.EstatesEvent[] = [];
+    for (let i = 0; i < 25; i++) events.push(...server.step()!.events);
+    const recent = events.slice(events.findIndex((e) => e.type === "turnStarted"));
+    const store = new OnlineGameStore({ ...server.snapshot("p2"), recent }, () => {});
+    const turns = store.getSnapshot().turns;
+    expect(turns.length).toBe(recent.filter((e) => e.type === "turnStarted").length);
+    expect(turns[0]?.round).toBe(server.state.round); // newest first, as the log shows it
+    expect(turns.some((t) => t.lines.some((l) => /rolled/.test(l.text)))).toBe(true);
+
+    // A screen that already has a log keeps it on a resync.
+    const seen = turns.map((t) => t.id);
+    store.receiveSnapshot({ ...server.snapshot("p2"), recent: [] });
+    expect(store.getSnapshot().turns.map((t) => t.id)).toEqual(seen);
+  });
+
+  it("keeps the end-of-game stats the server sends with the last update (I-021)", () => {
+    const server = new FakeServer();
+    const store = new OnlineGameStore(server.snapshot(null), () => {});
+    const u = server.step()!;
+    expect(store.finalStats).toBeNull();
+    const stats = {
+      ranking: [
+        {
+          id: "p1",
+          name: "Ann",
+          netWorth: 1500,
+          outRound: null,
+          rentCollected: 30,
+          rentPaid: 0,
+          jailTurns: 0,
+        },
+      ],
+      topEarner: { tile: 1, rent: 30 },
+      bankruptcies: 0,
+    };
+    store.receiveUpdate({ ...u, stats });
+    expect(store.finalStats).toEqual(stats);
+    // A resync without stats keeps them; a reload gets them in the snapshot.
+    store.receiveSnapshot(server.snapshot(null));
+    expect(store.finalStats).toEqual(stats);
+    expect(new OnlineGameStore({ ...server.snapshot(null), stats }, () => {}).finalStats).toEqual(
+      stats,
+    );
   });
 });

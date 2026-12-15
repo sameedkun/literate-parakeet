@@ -35,3 +35,10 @@
    and the title shrinks. Cash, status, clock and connection stay on the cards; the net worth is
    still in the results and the tile details. The alternative (tabs for players/log) is a bigger
    change than the bug needed.
+3. **Protocol additions for I-019 to I-021 (proposal 0004 is approved).** Decided: done as
+   backward-compatible additions without editing the proposal: optional `recent` and `stats` on
+   snapshots/updates, and the kick close code renumbered to 4013 (the issue asked for that). Notes
+   in `docs/progress/online-playtest.md`. Say if you want them written into 0004 itself.
+4. **How far may an online screen lag behind the server (I-022)?** Decided: 4 s of queued
+   animation at Normal speed (6 s at Relaxed, about 2 s at Fast); beyond that the oldest steps are
+   played instantly. Bots act every 800 ms, so without slack every move was cut short.

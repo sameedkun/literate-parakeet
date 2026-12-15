@@ -4,8 +4,10 @@
  */
 import type { estates, PlayerId } from "@game/engine";
 import type { PatchOp } from "./patch";
+import type { GameStats } from "./stats";
 
 export * from "./patch";
+export * from "./stats";
 
 /** Colyseus room names. */
 export const ESTATES_ROOM = "estates";
@@ -118,6 +120,14 @@ export interface GameSnapshot {
   view: estates.EstatesView;
   you: PlayerId | null;
   serverNow: number;
+  /**
+   * The events of the last few turns, oldest first and starting at a turn's start, so a client
+   * that joins mid-game (a reload, a second device) can show the recent log. Optional: older
+   * servers don't send it.
+   */
+  recent?: estates.EstatesEvent[];
+  /** Once the game is over: the end-of-game stats (rent, jail, top earner), from the server's log. */
+  stats?: GameStats;
 }
 
 export interface GameUpdate {
@@ -125,6 +135,8 @@ export interface GameUpdate {
   events: estates.EstatesEvent[];
   /** From the previous view to this one; `config` (the map) is never included. */
   patch: PatchOp[];
+  /** With the update that ends the game: the end-of-game stats (I-021). */
+  stats?: GameStats;
 }
 
 export interface ActionResult {
@@ -167,7 +179,10 @@ export interface ServerMessages {
   "chat:history": ChatMessage[];
 }
 
-/** Close codes the server uses when it ends a connection on purpose. */
-export const CLOSE_KICKED = 4003;
+/**
+ * Close codes the server uses when it ends a connection on purpose. They must not reuse Colyseus'
+ * own close codes (4000–4003 and 4010: consented, shutdown, error, failed to reconnect, may retry).
+ */
+export const CLOSE_KICKED = 4013;
 export const CLOSE_REPLACED = 4004;
 export const CLOSE_ROOM_CLOSED = 4005;

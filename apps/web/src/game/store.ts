@@ -226,6 +226,40 @@ export class GameStore {
     if (!this.snap.paused) this.schedule(0);
   }
 
+  /**
+   * Plays the oldest queued steps instantly until what's left takes at most `maxMs`: a screen that
+   * fell behind catches up by cutting the oldest animation short, never the newest.
+   */
+  protected catchUp(maxMs: number): void {
+    let queued = this.queue.reduce((t, step) => t + step.ms, 0);
+    while (this.queue.length > 0 && queued > maxMs) {
+      const step = this.queue.shift() as Step;
+      queued -= step.ms;
+      this.runStep(step);
+    }
+  }
+
+  /**
+   * Fills an empty log from events that happened before this screen joined (an online game opened
+   * mid-way). Lines are described against `state`: names and tiles don't change during a game.
+   */
+  protected seedLog(state: State, events: readonly estates.EstatesEvent[]): void {
+    // A screen that has seen lines keeps them; a fresh one only has the current turn's empty block.
+    if (this.snap.turns.some((t) => t.lines.length > 0)) return;
+    if (!events.some((e) => e.type === "turnStarted")) return;
+    const turns: Snapshot["turns"] = [];
+    for (const e of events) {
+      if (e.type === "turnStarted") {
+        turns.unshift({ id: this.nextId++, round: e.round, player: e.player, lines: [] });
+        continue;
+      }
+      const line = describeEvent(state, e);
+      const current = turns[0];
+      if (line && current) current.lines.push({ ...line, id: this.nextId++ });
+    }
+    this.snap = { ...this.snap, turns: turns.slice(0, MAX_TURNS) };
+  }
+
   /** A human read the card they drew. */
   continueCard(): void {
     if (!this.snap.awaitingContinue) return;
