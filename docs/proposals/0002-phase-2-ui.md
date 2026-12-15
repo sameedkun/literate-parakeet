@@ -1,6 +1,7 @@
 # Proposal 0002: Phase 2 UI (local play and offline PWA)
 
-**Status:** awaiting approval. This is a design document only; no UI code has been written.
+**Status:** approved by the user on 2026-12-15 with changes (applied below; decisions in §10).
+The visual direction is approved provisionally, to be judged on the milestone 1 build.
 
 Phase 2 adds the real game UI for **pass-and-play on one device** and **games against bots**, as an
 **installable PWA** that works fully offline. Online play (Phase 3) reuses the same screens with a
@@ -32,6 +33,10 @@ game a look of its own without borrowing from any existing board game.
 | Money green   | `#0E7C66`    | Cash, incoming money, positive amounts                     |
 | Alarm red     | `#C8433A`    | Debt, payments you can't make, bankruptcy                  |
 | Group colours | from the map | Tile bands, property chips, ownership                      |
+
+**Contrast** (WCAG 2.x): ink on signal yellow **10.34:1** (AAA); ink on white 15.97:1; ink on
+platform grey 12.32:1; money green on white 5.13:1 and alarm red on white 4.86:1 (both AA for
+normal text). Primary buttons are ink text on signal yellow.
 
 **Type.** One family: **Overpass** (open source, SIL OFL, modelled on highway signage), self-hosted so it
 works offline. Weights 400/600/800; tabular figures for all money (`font-variant-numeric:
@@ -68,13 +73,16 @@ Home ──▶ Game setup ──▶ Game ──▶ Game over ──▶ Rematch (
 ```
 
 A small client-side router; the URL reflects the screen (`/`, `/new`, `/game`, `/rules`,
-`/settings`). The debug viewer stays available at `/debug`.
+`/settings`). The debug viewer is available at `/debug` in **development builds only** and is
+excluded from production builds.
 
 ### Home
 
 - **Continue game** (primary) when a saved game exists, showing map, players and round.
   Otherwise **New game** is primary.
 - New game · How to play · Settings.
+- **Install / play offline** is always available here and in Settings when the browser supports
+  installing (see §6).
 - Phase 3 adds "Play online" here; no placeholder until then.
 
 ### Game setup (one scrolling page, three sections, start button pinned)
@@ -155,7 +163,7 @@ IndexedDB, and is restored by replaying the log (the engine is deterministic).
 
 ```
 ┌──────────────────────────────┐
-│ ●Ali $1240 ●Bilal $980 ●S…  →│  player strip (scrolls), current player first
+│ ●Ali $1240 ●Bilal $980 ●S…  →│  player strip: fixed seat order, scrolls to the current player
 ├──────────────────────────────┤
 │ ┌──┬──┬──┬──┬──┬──┬──┬──┬──┐ │
 │ │  │  │  │  │  │  │  │  │  │ │  board, full width: tiles show colour band,
@@ -171,6 +179,9 @@ IndexedDB, and is restored by replaying the log (the engine is deterministic).
 └──────────────────────────────┘
 ```
 
+- **Player strip:** players stay in **seat order** (the order never changes, so people learn where
+  to look). When the turn passes, the strip auto-scrolls so the current player is visible, and
+  marks them.
 - Tap any tile to open a **bottom sheet** with its details. Pinch or double-tap zooms the board.
 - **Manage** opens a sheet of your properties grouped by colour, with build, sell, mortgage and
   unmortgage beside each, disabled ones explained ("Build evenly: Ferry Road first").
@@ -179,21 +190,34 @@ IndexedDB, and is restored by replaying the log (the engine is deterministic).
 - **Landscape phone and tablet:** the desktop layout with the side panels collapsible into
   drawers.
 
+### Tokens sharing a tile
+
+Tokens are circles in the player's colour with the player's initial. On a tile:
+
+- **1 token:** centred in the tile's token area.
+- **2–3 tokens:** overlapping, offset diagonally by about 30% of a token's width, with the current
+  player's token on top.
+- **4 or more:** three tokens are shown as above (the current player's among them if present),
+  followed by a **"+N" badge** of the same size for the rest (N = tokens − 3). Tapping the tile lists
+  everyone on it.
+- Tokens never shrink below 14 px, so they stay legible on small screens.
+- A token that is moving is drawn above everything until it lands.
+
 ### What's primary in each phase
 
-| Phase                | Primary (signal yellow)                                       | Secondary                                                        | Where                                                                                              |
-| -------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| preRoll              | **Roll**                                                      | Manage, Trade                                                    | stage / bottom bar                                                                                 |
-| preRoll, in jail     | **Roll for doubles**                                          | Pay $50 fine · Use jail card · Manage                            | stage; turns left shown ("attempt 2 of 3")                                                         |
-| (rolling)            | none, input locked while dice and token animate               | tap to skip the animation                                        | stage                                                                                              |
-| buyDecision          | **Buy {tile} for {price}**                                    | Auction (or Decline if auctions are off) · Raise cash (if short) | stage, with the tile card; "Completes your Riverside set" called out                               |
-| auction              | **Bid {next minimum}**                                        | +10 · +50 · custom amount · Pass                                 | dialog: tile, high bid and bidder, bidder order with passed players struck out, whose turn         |
-| speedChoice          | **Choose a destination**                                      | for a shortcut: three buttons with the landing tile named        | board highlights the reachable tiles                                                               |
-| debt                 | **Pay {amount}** (disabled until you have it)                 | Sell buildings · Mortgage · Trade · Declare bankruptcy           | red banner "You owe $340 to Bilal" with a cash/owed meter; bankruptcy is destructive and confirmed |
-| postRoll             | **End turn** (or **Roll again** after doubles)                | Manage, Trade                                                    | stage / bottom bar                                                                                 |
-| trade offer received | **Review offer**                                              | —                                                                | a dialog for the recipient (see pass-and-play, §4)                                                 |
-| card drawn           | (card flips on the stage, auto-continues after 2 s or on tap) | —                                                                | stage                                                                                              |
-| gameOver             | **See results**                                               | —                                                                | goes to the game-over screen                                                                       |
+| Phase                | Primary (signal yellow)                                                                       | Secondary                                                        | Where                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| preRoll              | **Roll**                                                                                      | Manage, Trade                                                    | stage / bottom bar                                                                                 |
+| preRoll, in jail     | **Roll for doubles**                                                                          | Pay $50 fine · Use jail card · Manage                            | stage; turns left shown ("attempt 2 of 3")                                                         |
+| (rolling)            | none, input locked while dice and token animate                                               | tap to skip the animation                                        | stage                                                                                              |
+| buyDecision          | **Buy {tile} for {price}**                                                                    | Auction (or Decline if auctions are off) · Raise cash (if short) | stage, with the tile card; "Completes your Riverside set" called out                               |
+| auction              | **Bid {next minimum}**                                                                        | +10 · +50 · custom amount · Pass                                 | dialog: tile, high bid and bidder, bidder order with passed players struck out, whose turn         |
+| speedChoice          | **Choose a destination**                                                                      | for a shortcut: three buttons with the landing tile named        | board highlights the reachable tiles                                                               |
+| debt                 | **Pay {amount}** (disabled until you have it)                                                 | Sell buildings · Mortgage · Trade · Declare bankruptcy           | red banner "You owe $340 to Bilal" with a cash/owed meter; bankruptcy is destructive and confirmed |
+| postRoll             | **End turn** (or **Roll again** after doubles)                                                | Manage, Trade                                                    | stage / bottom bar                                                                                 |
+| trade offer received | **Review offer**                                                                              | —                                                                | a dialog for the recipient (see pass-and-play, §4)                                                 |
+| card drawn           | (card flips on the stage; a human taps **Continue**; a bot's card continues at the bot speed) | —                                                                | stage                                                                                              |
+| gameOver             | **See results**                                                                               | —                                                                | goes to the game-over screen                                                                       |
 
 ### Trade dialog
 
@@ -223,9 +247,14 @@ The game has almost no hidden information: all cash, properties and cards in han
 the RNG and deck order are hidden, and the engine never shows them (`playerView`). The handover
 problem is therefore **acting for the right person**, not secrecy.
 
-- **Handover screen** whenever the person who must act changes between **humans**: at the start
-  of a turn, when a trade offer arrives, when another player owes a debt, and optionally for each
-  auction bidder.
+- **Handover screen** (default setting, _Turn changes only_) whenever one of these comes to a
+  **human** who isn't the person currently at the device:
+  - a new human turn;
+  - an incoming trade offer to a human;
+  - a human entering debt off-turn (e.g. they owe the turn player for a card).
+
+  **Auction bids** by another human don't get the full screen: an inline banner ("Bilal's bid") in
+  the player's colour names who is bidding, above the bid controls.
 
   ```
   ┌──────────────────────────────┐
@@ -238,8 +267,9 @@ problem is therefore **acting for the right person**, not secrecy.
 
   It covers the board until confirmed, so nobody acts by accident.
 
-- **Settings → Handover screen:** _Every change of player_ (default) · _Turn changes only_ (auctions
-  and trade replies happen on the same screen) · _Never_ (a single person playing several seats).
+- **Settings → Handover screen:** _Turn changes only_ (**default**, as above) · _Every change of
+  player_ (also full screen for each auction bidder) · _Never_ (a single person playing several
+  seats).
 - **Bots** act automatically at a readable pace (Settings → Bot speed: relaxed, normal, fast,
   instant), with their moves shown on the stage and in the log. A bot's trade offer to a human
   triggers the handover to that human.
@@ -284,8 +314,13 @@ contradicts the engine.
   maps. After the first visit everything works offline. There are no network requests during play.
 - **Saved games** live in IndexedDB as `{ setup, log, engineVersion }`. On load the log is replayed;
   if the engine changed in a way that breaks replay, the game can't be continued (§7).
-- **Install prompt, quiet and earned:** no prompt on the first visit. After the first finished game
-  (or the second visit), an "Install app" item appears in Settings and on Home.
+- **Compatibility is tested:** CI replays fixture logs saved by earlier engine versions
+  (`packages/engine/fixtures/saved-games/`); a new fixture is added whenever the engine changes in a
+  release. `engineVersion` is bumped **only deliberately**, when replay semantics change, with a note
+  in that PR explaining what old saves will do.
+- **Install / play offline** is **always available** in Settings and on Home when the browser
+  supports installing. Only the **one-time nudge** (a dismissible note on Home) is earned: it
+  appears after the first game starts or on the second visit, and never again once dismissed.
   - On Chromium/Android it uses the browser's install prompt (`beforeinstallprompt`).
   - On iOS Safari it opens a short sheet: "Tap Share, then Add to Home Screen".
 - **Updates:** when a new version is downloaded, a non-blocking notice offers "Restart to update",
@@ -318,8 +353,9 @@ contradicts the engine.
 - **Not colour alone:** owners also show the player's token initial; colour groups are named in
   the tile sheet; debt uses words and an icon, not just red.
 - **Keyboard:** everything is reachable with Tab and has a visible focus ring. Shortcuts: R roll,
-  B buy, A auction, E end turn, T trade, M manage, Esc closes dialogs. The board tiles are buttons
-  with names like "Mill Lane, owned by Ali, 2 houses".
+  B buy, A auction, E end turn, T trade, M manage, Esc closes dialogs. **Settings → Keyboard
+  shortcuts** turns the single-key shortcuts off (WCAG 2.1.4); Esc and Tab always work. The board
+  tiles are buttons with names like "Mill Lane, owned by Ali, 2 houses".
 - **Screen readers:** a polite live region announces each step in plain words ("Bilal rolled 3 and
   4, moved to City Levy and paid $160 tax"). Dialogs trap focus and return it on close.
 - **Touch:** targets at least 44 × 44 px, primary actions in the thumb zone on phones.
@@ -338,15 +374,27 @@ contradicts the engine.
   - **Easy:** larger reserve, no trade proposals, bids under value.
   - **Normal:** today's bot.
   - **Hard:** smaller reserve, earlier building, more aggressive trading.
+  - **Condition:** head-to-head simulations must show win rates Hard > Normal > Easy. The numbers are
+    reported in the PR, and the profiles are tuned until it holds.
+- **Undo** (local games only): "Undo" reverts your last **management** action (build, sell,
+  mortgage, unmortgage) by replaying the log without it. It's never available after a roll, a
+  purchase, an auction or anything involving a trade, and never in online games.
 - Tests: Vitest for the store, the event-to-animation mapping and the copy for each phase;
   Playwright (CI) for a full pass-and-play game, a bot game, and the offline acceptance test.
 
-## 10. Questions for you
+## 10. Decisions (user, 2026-12-15)
 
-1. **Visual direction:** wayfinding (Overpass; ink, platform grey, signal yellow, money green). OK,
-   or do you want alternatives first?
-2. **Handover default:** "every change of player" (safest for a group at a table). OK?
-3. **Bot difficulty:** Easy / Normal / Hard as sketched above. OK?
-4. **Undo:** local games could support "undo my last action" by replaying the log without it.
-   Include it in Phase 2 (management actions only, never after a roll or a trade), or leave it out?
-5. **Debug viewer:** keep it at `/debug` in production builds, or development builds only?
+1. **Visual direction:** approved provisionally; judged on the milestone 1 build.
+2. **Handover:** default _Turn changes only_ (§4), with an inline banner for auction bids.
+3. **Bots:** Easy / Normal / Hard, provided head-to-head simulations show Hard > Normal > Easy (§9).
+4. **Undo:** included, management actions only, local games only (§9).
+5. **Debug viewer:** development builds only (§2).
+
+## 11. Implementation order
+
+1. **Milestone 1 — the game screen** (then stop for review): desktop and phone portrait layouts,
+   board rendering, player panels, the stage, the log and the event animation queue, with a
+   **bot-only game** running on it.
+2. Afterwards, after review: game setup, the action UI for humans (buy, auction, trade, debt,
+   manage), pass-and-play and handover, undo, bot difficulty levels, saved games and
+   compatibility fixtures, the PWA and the offline test.

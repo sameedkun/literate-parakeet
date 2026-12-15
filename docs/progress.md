@@ -14,9 +14,11 @@ Newest entry first.
   handover, event-driven animation, PWA install and offline flow, empty/loading/error states,
   accessibility, and open questions.
 
+**Then:** the user approved the proposal with eight changes and answered the five questions; both
+are recorded in the doc (§10–11). Milestone 1 (the game screen with a bot-only game) is next.
+
 **Waiting on the user**
 
-- Approval of the Phase 2 UI proposal (and its five questions).
 - OK to merge PR #8 (0006 amendments), which extends the `Pending` contract (`clock` keys,
   `replies`).
 
