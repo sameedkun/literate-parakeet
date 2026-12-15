@@ -6,6 +6,7 @@
  */
 import { Client, type Room } from "@colyseus/sdk";
 import {
+  CLOSE_KICKED,
   CLOSE_REPLACED,
   CLOSE_ROOM_CLOSED,
   ESTATES_ROOM,
@@ -303,7 +304,7 @@ export class OnlineSession {
   private onLeave(code: number): void {
     this.room = null;
     if (this.disposed) return;
-    if (this.kickedFlag) return this.set({ status: "kicked" });
+    if (this.kickedFlag || code === CLOSE_KICKED) return this.set({ status: "kicked" });
     if (code === CLOSE_REPLACED) return this.set({ status: "replaced" });
     if (code === CLOSE_ROOM_CLOSED) return this.set({ status: "closed" });
     // Leaving on purpose disposes the session first, so a goodbye from here on is the server's.

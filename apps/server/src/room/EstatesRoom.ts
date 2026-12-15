@@ -455,6 +455,8 @@ export function createEstatesRoom(deps: RoomDeps) {
         view: game.view,
         you: this.seatOfGuest(auth(client).guestId)?.seatId ?? null,
         serverNow: Date.now(),
+        recent: game.recentEvents,
+        ...(game.stats ? { stats: game.stats } : {}),
       };
     }
 

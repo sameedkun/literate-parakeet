@@ -22,7 +22,8 @@ export interface GameStats {
 
 /**
  * A few end-of-game stats from the action log (proposal 0002 §2, "Game over"). Replays the game,
- * since the engine is deterministic, and reads the events.
+ * since the engine is deterministic, and reads the events. Shared: local games compute them in the
+ * browser; online, the server (which has the log) sends them with the final update (I-021).
  */
 export function gameStats(
   setup: GameSetup<estates.GameConfig>,

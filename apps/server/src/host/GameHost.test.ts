@@ -1,6 +1,6 @@
 import { estates } from "@game/engine";
 import { describe, expect, it } from "vitest";
-import { applyPatch } from "../protocol";
+import { applyPatch, gameStats } from "../protocol";
 import { FakeScheduler } from "./fake-scheduler";
 import { DEDUPE_WINDOW, GameHost, type HostUpdate, type Setup } from "./GameHost";
 
@@ -50,6 +50,12 @@ describe("GameHost", () => {
     }
     expect(h.result).not.toBeNull();
     expect(view).toEqual(h.view);
+    // The final update carries the end-of-game stats (I-021); earlier ones don't.
+    const last = updates.at(-1)!;
+    expect(last.stats).toEqual(gameStats(setup, h.record().log));
+    expect(last.stats?.ranking).toHaveLength(3);
+    expect(updates.slice(0, -1).some((u) => u.stats)).toBe(false);
+    expect(h.stats).toBe(last.stats);
   });
 
   it("legal actions computed from the public view match the server's", () => {
@@ -190,5 +196,25 @@ describe("GameHost", () => {
     restored.resume();
     run(restored, sched, full.length);
     expect(restored.record().log).toEqual(full);
+  });
+
+  it("keeps the last turns' events for a joining client's log, also after a restore (I-020)", () => {
+    const setup = makeSetup({ humans: 0, bots: 3 });
+    const { h, sched, updates } = host(setup);
+    for (let i = 0; i < 2_000 && h.view.round < 15; i++) sched.advance(100);
+    const recent = h.recentEvents;
+    const turns = recent.filter((e) => e.type === "turnStarted");
+    expect(recent[0]?.type).toBe("turnStarted");
+    expect(turns.length).toBeGreaterThan(1);
+    expect(turns.length).toBeLessThanOrEqual(10);
+    // Exactly the tail of what the clients were sent.
+    const sent = updates.flatMap((u) => u.events);
+    expect(sent.slice(sent.length - recent.length)).toEqual(recent);
+
+    const restored = GameHost.restore(JSON.parse(JSON.stringify(h.record())), sched.now(), {
+      scheduler: sched,
+      botDelayMs: 100,
+    });
+    expect(restored.recentEvents).toEqual(recent);
   });
 });

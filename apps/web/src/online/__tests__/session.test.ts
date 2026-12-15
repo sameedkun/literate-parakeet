@@ -1,6 +1,12 @@
 import type { Client } from "@colyseus/sdk";
 import { estates } from "@game/engine";
-import { CLOSE_KICKED, CLOSE_REPLACED, type RoomStateInfo } from "@game/server/protocol";
+import { CloseCode } from "@colyseus/sdk";
+import {
+  CLOSE_KICKED,
+  CLOSE_REPLACED,
+  CLOSE_ROOM_CLOSED,
+  type RoomStateInfo,
+} from "@game/server/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFailure, isInviteKeyFailure, OnlineSession } from "../session";
 
@@ -216,6 +222,14 @@ describe("online session", () => {
     b.session.retry();
     await vi.waitFor(() => expect(b.session.getSnapshot().status).toBe("joined"));
     expect(b.client.joins).toBe(2);
+  });
+
+  it("knows it was kicked from the close code alone, which isn't one of Colyseus' own", async () => {
+    const ours = [CLOSE_KICKED, CLOSE_REPLACED, CLOSE_ROOM_CLOSED];
+    for (const code of ours) expect(Object.values(CloseCode)).not.toContain(code);
+    const { session, room } = await joined();
+    room.close(CLOSE_KICKED);
+    expect(session.getSnapshot().status).toBe("kicked");
   });
 
   it("shows a short drop as reconnecting, then joined again", async () => {

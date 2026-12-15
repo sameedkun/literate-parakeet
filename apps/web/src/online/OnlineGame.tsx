@@ -2,7 +2,7 @@ import { estates } from "@game/engine";
 import type { RoomStateInfo } from "@game/server/protocol";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
-import { money } from "../game/format";
+import { money, tileName } from "../game/format";
 import { resignNote, resultLine } from "../game/results";
 import { PieceIcon } from "../screen/art/Pieces";
 import { Game, type OnlineGame as OnlineGameProps } from "../screen/GameScreen";
@@ -323,18 +323,30 @@ function OnlineMenu({
   );
 }
 
-/** Game over online: the winner and the standings. Stats need the action log (local games). */
+/**
+ * Game over online: the winner, the standings and, once the server has sent them, the same stats
+ * as a local game (rent, jail, top earner; I-021). Before that, net worth only.
+ */
 function OnlineResults({ game }: { game: OnlineGameStore }) {
   const s = game.getSnapshot().committed;
+  const stats = game.finalStats;
   const worth = (id: string) => estates.netWorth(s, id);
   const winners = new Set(s.result?.winners ?? []);
-  const ranking = [...s.players].sort(
+  const byView = [...s.players].sort(
     (a, b) =>
       Number(winners.has(b.id)) - Number(winners.has(a.id)) ||
       Number(b.status === "active") - Number(a.status === "active") ||
       worth(b.id) - worth(a.id),
   );
-  const winner = ranking[0];
+  const rows = stats
+    ? stats.ranking.map((r) => ({ ...r, out: r.outRound !== null }))
+    : byView.map((p) => ({
+        id: p.id,
+        name: p.name,
+        netWorth: worth(p.id),
+        out: p.status !== "active",
+      }));
+  const winner = rows[0];
   return (
     <div className="handover gameover" role="dialog" aria-modal="true" aria-labelledby="over-title">
       <div
@@ -358,21 +370,47 @@ function OnlineResults({ game }: { game: OnlineGameStore }) {
             <tr>
               <th scope="col">Player</th>
               <th scope="col">Net worth</th>
+              {stats && (
+                <>
+                  <th scope="col">Rent in</th>
+                  <th scope="col">Rent out</th>
+                  <th scope="col">Turns in jail</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
-            {ranking.map((p, i) => (
-              <tr key={p.id}>
-                <th scope="row">
-                  {i + 1}. {p.name}
-                  {p.id === game.player && " (you)"}
-                  {p.status !== "active" && <span className="out"> (out)</span>}
-                </th>
-                <td className="num">{money(s, worth(p.id))}</td>
-              </tr>
-            ))}
+            {rows.map((r, i) => {
+              const full = stats?.ranking.find((x) => x.id === r.id);
+              return (
+                <tr key={r.id}>
+                  <th scope="row">
+                    {i + 1}. {r.name}
+                    {r.id === game.player && " (you)"}
+                    {r.out && (
+                      <span className="out">
+                        {full?.outRound != null ? ` (out in round ${full.outRound})` : " (out)"}
+                      </span>
+                    )}
+                  </th>
+                  <td className="num">{money(s, r.netWorth)}</td>
+                  {full && (
+                    <>
+                      <td className="num">{money(s, full.rentCollected)}</td>
+                      <td className="num">{money(s, full.rentPaid)}</td>
+                      <td className="num">{full.jailTurns}</td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+        {stats?.topEarner && (
+          <p>
+            Most rent: {tileName(s, stats.topEarner.tile)}, {money(s, stats.topEarner.rent)}.
+          </p>
+        )}
         <div className="menu-row">
           <button type="button" className="button primary big" onClick={() => navigate("/online")}>
             Play online again

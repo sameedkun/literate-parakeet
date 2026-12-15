@@ -6,8 +6,13 @@
  * here until the server's update arrives.
  */
 import type { estates, GameSetup } from "@game/engine";
-import { applyPatch, type GameSnapshot, type GameUpdate } from "@game/server/protocol";
-import { stepsFor, type Speed } from "../game/animation";
+import {
+  applyPatch,
+  type GameSnapshot,
+  type GameStats,
+  type GameUpdate,
+} from "@game/server/protocol";
+import { SPEED_FACTOR, stepsFor, type Speed } from "../game/animation";
 import { GameStore } from "../game/store";
 
 type State = estates.EstatesState;
@@ -29,6 +34,15 @@ function setupFor(view: estates.EstatesView, you: string | null): GameSetup<esta
   };
 }
 
+/**
+ * How far (in queued animation time at Normal speed, scaled with the speed setting) this screen may
+ * fall behind the server before it cuts the oldest animation short. Bots act every 800 ms on the
+ * server while a roll, a walk and a card take a few seconds to show, so without some slack every
+ * update would cut the previous one off (I-022); without a limit, a screen would drift ever
+ * further behind.
+ */
+export const LAG_BUDGET_MS = 4000;
+
 let actionCounter = 0;
 
 /** A client action id: unique per page, so a retried send is recognised by the server. */
@@ -45,6 +59,8 @@ export class OnlineGameStore extends GameStore {
   private sent: string | null = null;
   /** While the connection is down no moves can be made: the panel hides. */
   private connected = true;
+  /** End-of-game stats, sent by the server when the game ends (I-021). */
+  private stats: GameStats | null = null;
 
   constructor(
     snapshot: GameSnapshot,
@@ -57,6 +73,13 @@ export class OnlineGameStore extends GameStore {
     );
     this.seq = snapshot.seq;
     this.you = snapshot.you;
+    this.stats = snapshot.stats ?? null;
+    this.seedLog(asState(snapshot.view), snapshot.recent ?? []);
+  }
+
+  /** The end-of-game stats, once the server sent them. */
+  get finalStats(): GameStats | null {
+    return this.stats;
   }
 
   get player(): string | null {
@@ -140,9 +163,11 @@ export class OnlineGameStore extends GameStore {
     const { config, ...rest } = prev;
     const next = { ...applyPatch(rest, update.patch), config } as State;
     this.seq = update.seq;
-    // Keep up with the server: an earlier action still animating finishes at once.
-    if (this.queue.length > 0) this.skip();
+    if (update.stats) this.stats = update.stats;
+    // Queue behind what is still animating; only a screen that fell too far behind cuts the oldest
+    // steps short to keep up with the server.
     this.queue.push(...stepsFor(update.events, this.stepOptions(prev)));
+    this.catchUp(LAG_BUDGET_MS * SPEED_FACTOR[this.snap.speed]);
     this.snap = {
       ...this.snap,
       committed: next,
@@ -156,12 +181,16 @@ export class OnlineGameStore extends GameStore {
     return true;
   }
 
-  /** A fresh snapshot (rejoin, resync): the board jumps to it; the log is kept. */
+  /**
+   * A fresh snapshot (rejoin, resync): the board jumps to it; the log is kept, or filled from the
+   * snapshot's recent events if this screen has none yet.
+   */
   receiveSnapshot(snapshot: GameSnapshot): void {
     const state = asState(snapshot.view);
     this.clearTimer();
     this.queue.length = 0;
     this.seq = snapshot.seq;
+    this.stats = snapshot.stats ?? this.stats;
     this.sent = null;
     this.snap = {
       ...this.snap,
@@ -179,6 +208,7 @@ export class OnlineGameStore extends GameStore {
       human: null,
       undo: null,
     };
+    this.seedLog(state, snapshot.recent ?? []);
     this.refreshHuman();
     this.emit();
   }
