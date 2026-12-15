@@ -155,8 +155,11 @@ packages/engine/src/
 ## Bot and simulation
 
 - **Bot** (`games/estates/bot/heuristic.ts`): `chooseAction(view, legal, me, memory, profile)`.
-  It sees only `playerView` and `getLegalActions`, plus a small per-bot memory object the host
-  keeps (which turns it already proposed on, how often it bid for each wanted tile).
+  It sees only `playerView` and `getLegalActions`, plus a small per-bot memory (which turns it
+  already proposed on, how often it bid for each wanted tile, which offers it made to people).
+  The memory is **derived from the action log** (`bot/memory.ts`, I-014): the bot only reads it,
+  and hosts fold each applied action in with `observeBotMemory` (or rebuild it all with
+  `botMemoriesFromLog` when restoring a save), so a game stays reproducible from `(setup, log)`.
   Deterministic. It buys while keeping a cash reserve, and stretches for lots that complete or block
   a set. It bids up to a lot's worth, builds for the best rent gain per cost, and unmortgages when
   rich. In debt it sells buildings, then mortgages the least useful tiles, then goes bankrupt. It
@@ -167,6 +170,11 @@ packages/engine/src/
   checks invariants after every action and (optionally) that every legal action really applies, and
   returns the log plus the first failure. `replay(setup, log)` re-runs a log with the same checks.
   The unit tests, the CLI and the debug viewer share these.
+- **Saved games** (`games/estates/saved-game.ts`): `{ engineVersion, setup, log }`, restored by
+  `restoreSavedGame` (replays the log; refuses another `ENGINE_VERSION`). `ENGINE_VERSION` is bumped
+  only when replay semantics change. Compatibility fixtures in `packages/engine/fixtures/saved-games/`
+  (written by `pnpm --filter @game/engine gen:fixtures`, never overwritten) must keep replaying to
+  their recorded `replaySummary`. The web app keeps one autosave in IndexedDB (`apps/web/src/app/saves.ts`).
 - **CLI** (`packages/engine/scripts/sim/`, Node-only): spreads games across worker threads. Game
   `i` has `2 + i % 7` players and cycles map × preset variants. Failures are written as
   `<out>/<seed>.json`, and `--report` writes a JSON balance report per map/preset: endings, game

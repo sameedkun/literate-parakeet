@@ -27,18 +27,32 @@ export default defineConfig({
     {
       name: "desktop",
       use: { viewport: { width: 1920, height: 900 } },
-      testIgnore: "phone.e2e.ts",
+      testIgnore: ["phone.e2e.ts", "offline.e2e.ts"],
     },
     {
       name: "phone",
       use: { ...devices["Pixel 7"], viewport: { width: 375, height: 812 }, channel },
       testMatch: "phone.e2e.ts",
     },
+    {
+      // The installed app with no network: needs the production build and its service worker.
+      name: "offline",
+      use: { viewport: { width: 1920, height: 900 }, baseURL: "http://localhost:5199/" },
+      testMatch: "offline.e2e.ts",
+    },
   ],
-  webServer: {
-    command: "tsx e2e/serve.ts",
-    url: "http://localhost:5198/",
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: "tsx e2e/serve.ts",
+      url: "http://localhost:5198/",
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: "vite build && vite preview --port 5199 --strictPort",
+      url: "http://localhost:5199/",
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

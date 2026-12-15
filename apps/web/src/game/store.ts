@@ -22,6 +22,9 @@ export interface MoneyFx {
   amount: number;
 }
 
+/** Undo (proposal 0002 §9) takes back only these, and only the acting human's own latest one. */
+const UNDOABLE = new Set<Action["type"]>(["build", "sellBuilding", "mortgage", "unmortgage"]);
+
 /** Settings → Handover screen (docs/proposals/0002 §4). */
 export type HandoverMode = "turnChanges" | "everyChange" | "never";
 
@@ -64,6 +67,13 @@ export interface Snapshot {
   /** The human last confirmed at the device. */
   atDevice: string | null;
   handoverMode: HandoverMode;
+  /** How many actions the game has had (the action log's length): changes whenever it does. */
+  actions: number;
+  /**
+   * The human the game waits on may take back their latest action (a build, sale or mortgage
+   * made since anyone else acted): what Undo would take back.
+   */
+  undo: { actor: string; action: Action } | null;
   error: string | null;
 }
 
@@ -110,8 +120,13 @@ export function setupFor(p: GameParams): Setup {
   };
 }
 
-/** A game to start: bot-only from URL parameters, or a full setup from the setup screen. */
-export type GameSource = { params: GameParams } | { setup: Setup; tokens?: Record<string, number> };
+/**
+ * A game to start: bot-only from URL parameters, a full setup from the setup screen, or a saved
+ * game (a setup with its action log) to continue.
+ */
+export type GameSource =
+  | { params: GameParams }
+  | { setup: Setup; tokens?: Record<string, number>; log?: readonly ActionEnvelope<Action>[] };
 
 /** Who acts next: trade responders first (as in the simulator), then whoever the game waits on. */
 function nextActor(s: State): string | null {
@@ -130,6 +145,7 @@ export class GameStore {
   private listeners = new Set<() => void>();
   private queue: Step[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Each player's bot memory: a fold over the action log (I-014), never stored on its own. */
   private memories = new Map<string, estates.BotMemory>();
   private readonly log: ActionEnvelope<Action>[] = [];
   private nextId = 1;
@@ -146,6 +162,7 @@ export class GameStore {
       false,
       opts.handoverMode ?? "turnChanges",
     );
+    if (!("seed" in source) && "log" in source && source.log) this.replay(source.log);
     this.refreshHuman();
   }
 
@@ -228,15 +245,17 @@ export class GameStore {
     const s = this.snap.committed;
     const r = estates.applyAction(s, { actor, action });
     if (!r.ok) return r.error.code;
-    this.log.push({ actor, action });
+    this.record(s, { actor, action });
     this.queue.push(...stepsFor(r.value.events, this.stepOptions(s)));
     // Whoever acts is at the device.
     this.snap = {
       ...this.snap,
       committed: r.value.state,
       human: null,
+      undo: null,
       decision: null,
       atDevice: actor,
+      actions: this.log.length,
     };
     this.emit();
     this.schedule(0);
@@ -260,9 +279,34 @@ export class GameStore {
       this.snap.paused,
       this.snap.handoverMode,
     );
+    if (!("seed" in source) && "log" in source && source.log) this.replay(source.log);
     this.refreshHuman();
     this.emit();
     if (!this.snap.paused) this.schedule(0);
+  }
+
+  /**
+   * Takes back the acting human's latest build, sale or mortgage (see `Snapshot.undo`) by
+   * replaying the game without it. Returns false if there was nothing to undo.
+   */
+  undo(): boolean {
+    const undo = this.snap.undo;
+    if (!undo || this.snap.animating || this.queue.length > 0) return false;
+    const log = this.log.slice(0, -1);
+    const keep = this.snap;
+    this.clearTimer();
+    this.log.length = 0;
+    this.snap = this.fresh(
+      { setup: keep.setup, tokens: keep.tokens },
+      keep.speed,
+      keep.paused,
+      keep.handoverMode,
+    );
+    this.replay(log);
+    this.snap = { ...this.snap, atDevice: keep.atDevice };
+    this.refreshHuman();
+    this.emit();
+    return true;
   }
 
   dispose(): void {
@@ -312,8 +356,7 @@ export class GameStore {
         ? source.tokens
         : Object.fromEntries(setup.seats.map((s, i) => [s.id, i]));
     // Bots ration their trade offers to the people at this device (see BotMemory.humans).
-    const humans = setup.seats.filter((s) => !s.isBot).map((s) => s.id);
-    this.memories = new Map(state.players.map((p) => [p.id, estates.newBotMemory({ humans })]));
+    this.memories = estates.initialBotMemories(setup);
     return {
       params,
       setup,
@@ -336,7 +379,60 @@ export class GameStore {
       handover: null,
       atDevice: null,
       handoverMode,
+      actions: 0,
+      undo: null,
       error: null,
+    };
+  }
+
+  /** Logs an applied action and folds it into the actor's bot memory. */
+  private record(before: State, envelope: ActionEnvelope<Action>): void {
+    this.log.push(envelope);
+    const memory = this.memories.get(envelope.actor);
+    if (memory)
+      this.memories.set(envelope.actor, estates.observeBotMemory(memory, before, envelope));
+  }
+
+  /**
+   * Plays a saved log onto a fresh game, instantly, through the same steps as live play, so the
+   * board, the "What happened" log and the bots' memories end up as if it had been played here.
+   */
+  private replay(log: readonly ActionEnvelope<Action>[]): void {
+    for (const envelope of log) {
+      const s = this.snap.committed;
+      const r = estates.applyAction(s, envelope);
+      if (!r.ok) {
+        this.snap = {
+          ...this.snap,
+          error: `The saved game doesn't replay (action ${this.log.length + 1}: ${r.error.code})`,
+        };
+        break;
+      }
+      this.record(s, envelope);
+      if (!this.isHuman(envelope.actor)) {
+        this.runStep(
+          decisionStep(
+            envelope.actor,
+            describeAction(s, envelope.actor, envelope.action),
+            "instant",
+          ),
+        );
+      }
+      for (const step of stepsFor(r.value.events, this.stepOptions(s))) this.runStep(step);
+      this.snap = { ...this.snap, committed: r.value.state };
+      this.settle();
+    }
+    this.snap = {
+      ...this.snap,
+      actions: this.log.length,
+      dice: null,
+      card: null,
+      decision: null,
+      money: [],
+      trail: [],
+      highlightTile: null,
+      highlightPlayer: null,
+      awaitingContinue: false,
     };
   }
 
@@ -358,9 +454,14 @@ export class GameStore {
     const s = this.snap.committed;
     const actor = nextActor(s);
     if (!actor || !this.isHuman(actor) || this.snap.error) {
-      this.snap = { ...this.snap, human: null, handover: null };
+      this.snap = { ...this.snap, human: null, handover: null, undo: null };
       return;
     }
+    const last = this.log.at(-1);
+    const undo =
+      last && last.actor === actor && UNDOABLE.has(last.action.type)
+        ? { actor, action: last.action }
+        : null;
     const legal = estates.getLegalActions(s, actor);
     const humans = this.snap.setup.seats.filter((x) => !x.isBot).length;
     const mode = this.snap.handoverMode;
@@ -374,6 +475,7 @@ export class GameStore {
       ...this.snap,
       human: { actor, legal },
       handover: needsHandover ? actor : null,
+      undo,
     };
   }
 
@@ -411,7 +513,7 @@ export class GameStore {
       }
       if (this.snap.animating || this.snap.display !== this.snap.committed) this.settle();
       if (this.snap.committed.result || this.snap.error) {
-        this.snap = { ...this.snap, human: null, handover: null };
+        this.snap = { ...this.snap, human: null, handover: null, undo: null };
         this.emit({ animating: false });
         return;
       }
@@ -461,12 +563,12 @@ export class GameStore {
       this.snap = { ...this.snap, error: `${actor} ${action.type}: ${r.error.message}` };
       return;
     }
-    this.log.push({ actor, action });
+    this.record(s, { actor, action });
     this.queue.push(
       decisionStep(actor, describeAction(s, actor, action), this.snap.speed),
       ...stepsFor(r.value.events, this.stepOptions(s)),
     );
-    this.snap = { ...this.snap, committed: r.value.state };
+    this.snap = { ...this.snap, committed: r.value.state, undo: null, actions: this.log.length };
   }
 
   private runStep(step: Step): void {

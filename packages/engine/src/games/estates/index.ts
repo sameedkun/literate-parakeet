@@ -37,8 +37,19 @@ export type * from "./types/events";
 export type * from "./types/state";
 export type { EstatesError, EstatesErrorCode } from "./types/errors";
 export type { EstatesView } from "./view";
-export { chooseAction, DEFAULT_PROFILE, newBotMemory } from "./bot/heuristic";
-export type { BotMemory, BotProfile } from "./bot/heuristic";
+export { chooseAction, DEFAULT_PROFILE } from "./bot/heuristic";
+export type { BotProfile } from "./bot/heuristic";
+export {
+  botMemoriesFromLog,
+  HUMAN_OFFER_EVERY,
+  humanSeats,
+  initialBotMemories,
+  newBotMemory,
+  observeBotMemory,
+} from "./bot/memory";
+export type { BotMemory } from "./bot/memory";
 export { checkInvariants } from "./invariants";
 export { replay, runBotGame, sampleLegal } from "./sim/run-game";
 export type { Failure, RunOptions, RunResult } from "./sim/run-game";
+export { ENGINE_VERSION, replaySummary, restoreSavedGame } from "./saved-game";
+export type { RestoreResult, SavedGame } from "./saved-game";

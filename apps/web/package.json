@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
     "check:layout": "tsx scripts/check-layout.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "gen:icons": "tsx scripts/gen-icons.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
@@ -26,6 +27,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "playwright-core": "^1.66.0",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   }
 }

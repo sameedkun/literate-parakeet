@@ -86,15 +86,20 @@ test("Setup names the map's corner and offers a way back from Custom", async ({ 
   await expect(page.getByLabel("Starting cash")).toHaveValue("1500");
 });
 
-test("leaving an unsaved game asks first: Back shows a dialog, reload the browser's prompt", async ({
+test("with storage blocked, leaving asks first: Back shows a dialog, reload the browser's prompt", async ({
   page,
 }) => {
+  // As in private browsing with storage blocked: the game can't be saved.
+  await page.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: undefined }));
   await newGame(page, { seed: "pt-r" });
+  await expect(
+    page.getByText("This game won't be saved: your browser is blocking storage."),
+  ).toBeVisible();
   await press(page, "Roll"); // a real interaction, which the browser needs before it may ask
 
   await page.goBack();
   const dialog = page.getByRole("dialog", { name: "Leave game?" });
-  await expect(dialog).toContainText("It isn't saved yet");
+  await expect(dialog).toContainText("this game can't be saved");
   await expect(page).toHaveURL(/\/game$/);
   await dialog.getByRole("button", { name: "Keep playing" }).click();
   await expect(dialog).toHaveCount(0);

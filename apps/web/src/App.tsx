@@ -1,5 +1,7 @@
 import { lazy, Suspense } from "react";
+import { ErrorBoundary } from "./app/ErrorBoundary";
 import { usePath } from "./app/router";
+import "./screens/screens.css";
 
 const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
 const Setup = lazy(() => import("./screens/Setup").then((m) => ({ default: m.Setup })));
@@ -19,5 +21,9 @@ export function App() {
   if (path === "/new") page = <Setup />;
   if (path === "/game") page = <GameScreen />;
   if (path === "/debug" && DebugViewer) page = <DebugViewer />;
-  return <Suspense fallback={null}>{page}</Suspense>;
+  return (
+    <ErrorBoundary key={path}>
+      <Suspense fallback={null}>{page}</Suspense>
+    </ErrorBoundary>
+  );
 }

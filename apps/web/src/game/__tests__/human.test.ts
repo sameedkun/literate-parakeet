@@ -51,6 +51,10 @@ function playHuman(store: GameStore) {
     memory.get(h.actor),
   );
   expect(store.act(action)).toBeNull();
+  memory.set(
+    h.actor,
+    estates.observeBotMemory(memory.get(h.actor)!, s, { actor: h.actor, action }),
+  );
 }
 
 describe("human players", () => {

@@ -1,7 +1,8 @@
 /**
  * Heuristic bot. It decides from what a player can see — `playerView` and `getLegalActions` —
- * plus a small memory object the host keeps per bot. Deterministic: the same view, legal actions
- * and memory always give the same action.
+ * plus a small memory derived from the action log (see `./memory`). Deterministic: the same view,
+ * legal actions and memory always give the same action. The bot never changes the memory; hosts
+ * update it with `observeBotMemory` after each applied action.
  */
 import type { PlayerId } from "../../../core/game-module";
 import {
@@ -16,6 +17,17 @@ import {
 import type { EstatesAction, LegalAction } from "../types/actions";
 import type { TradeOffer } from "../types/state";
 import type { EstatesView } from "../view";
+import {
+  dealKey,
+  holdingsKey,
+  HUMAN_OFFER_EVERY,
+  newBotMemory,
+  ownTurnsNow,
+  turnKey,
+  type BotMemory,
+} from "./memory";
+
+export { HUMAN_OFFER_EVERY, newBotMemory, type BotMemory };
 
 /** Tunables; difficulty levels (Phase 2) are different profiles. */
 export interface BotProfile {
@@ -28,42 +40,6 @@ export interface BotProfile {
 }
 
 export const DEFAULT_PROFILE: BotProfile = { reserve: 150, bidFactor: 0.9, proposesTrades: true };
-
-/** Per-bot memory the host keeps between calls (plain data). */
-export interface BotMemory {
-  /** Turn keys ("round:player") on which this bot already proposed a trade. */
-  proposedOn: string[];
-  /** Offers made per wanted tile; each new offer for the same tile bids higher. */
-  attempts: Record<string, number>;
-  /**
-   * Seats played by people. Bots go easy on them: an offer to a given human at most once every
-   * `HUMAN_OFFER_EVERY` of this bot's own turns, and never the same lots again while ownership in
-   * the groups involved is unchanged. Offers between bots are not limited.
-   */
-  humans: PlayerId[];
-  /** This bot's own turns so far, and the key of the last one counted. */
-  ownTurns: number;
-  lastTurnKey: string | null;
-  /** Per human: the own-turn count when this bot last made them an offer. */
-  lastOfferTo: Record<PlayerId, number>;
-  /** Offers made to humans: the lots both ways, and who owned the groups involved then. */
-  offersToHumans: { to: PlayerId; deal: string; holdings: string }[];
-}
-
-/** A bot offers a given human a trade at most once every this many of its own turns. */
-export const HUMAN_OFFER_EVERY = 3;
-
-export function newBotMemory(opts: { humans?: PlayerId[] } = {}): BotMemory {
-  return {
-    proposedOn: [],
-    attempts: {},
-    humans: opts.humans ?? [],
-    ownTurns: 0,
-    lastTurnKey: null,
-    lastOfferTo: {},
-    offersToHumans: [],
-  };
-}
 
 /** The legal-action member whose `type` can be T (templates share one member for several types). */
 type Of<T extends LegalAction["type"]> = LegalAction extends infer A
@@ -99,11 +75,6 @@ class Bot {
     private readonly profile: BotProfile,
   ) {
     this.cash = v.players.find((p) => p.id === me)?.cash ?? 0;
-    const key = `${v.round}:${v.turn.player}`;
-    if (v.turn.player === me && memory.lastTurnKey !== key) {
-      memory.lastTurnKey = key;
-      memory.ownTurns += 1;
-    }
   }
 
   /**
@@ -227,23 +198,7 @@ class Bot {
 
   /** Who owns each lot (us, them, or someone else) in the groups the given lots belong to. */
   private holdings(partner: PlayerId, tiles: number[]): string {
-    const map = this.v.config.map;
-    const groups = [...new Set(tiles.map((t) => this.groupOf(t) ?? `#${t}`))].sort();
-    return groups
-      .map((g) => {
-        const lots = g.startsWith("#") ? [Number(g.slice(1))] : groupTileIndices(map, g);
-        const who = lots.map((i) => {
-          const owner = this.v.properties[i]?.owner;
-          return owner === this.me ? "m" : owner === partner ? "p" : "-";
-        });
-        return `${g}:${who.join("")}`;
-      })
-      .join("|");
-  }
-
-  private dealKey(give: number[], receive: number[]): string {
-    const ids = (tiles: number[]) => [...tiles].sort((a, b) => a - b).join(",");
-    return `${ids(give)}>${ids(receive)}`;
+    return holdingsKey(this.v.config.map, this.v.properties, this.me, partner, tiles);
   }
 
   /** Offers to humans are rationed (see `BotMemory.humans`); offers to bots are not. */
@@ -251,22 +206,11 @@ class Bot {
     const m = this.memory;
     if (!m.humans.includes(to)) return true;
     const last = m.lastOfferTo[to];
-    if (last !== undefined && m.ownTurns - last < HUMAN_OFFER_EVERY) return false;
-    const deal = this.dealKey(give, receive);
+    if (last !== undefined && ownTurnsNow(m, this.v, this.me) - last < HUMAN_OFFER_EVERY)
+      return false;
+    const deal = dealKey(give, receive);
     const holdings = this.holdings(to, [...give, ...receive]);
     return !m.offersToHumans.some((o) => o.to === to && o.deal === deal && o.holdings === holdings);
-  }
-
-  private noteOffer(to: PlayerId, give: number[], receive: number[]): void {
-    const m = this.memory;
-    if (!m.humans.includes(to)) return;
-    m.lastOfferTo[to] = m.ownTurns;
-    m.offersToHumans.push({
-      to,
-      deal: this.dealKey(give, receive),
-      holdings: this.holdings(to, [...give, ...receive]),
-    });
-    if (m.offersToHumans.length > 50) m.offersToHumans.shift();
   }
 
   /**
@@ -276,14 +220,9 @@ class Bot {
   private proposeTrade(): EstatesAction | null {
     const propose = find(this.legal, "proposeTrade");
     if (!propose || !this.profile.proposesTrades) return null;
-    const key = `${this.v.round}:${this.v.turn.player}`;
-    if (this.memory.proposedOn.includes(key)) return null;
+    if (this.memory.proposedOn.includes(turnKey(this.v))) return null;
     const swap = this.proposeSwap(propose.partners);
-    if (swap) {
-      this.memory.proposedOn.push(key);
-      if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
-      return swap;
-    }
+    if (swap) return swap;
     const wanted: { tile: number; owner: PlayerId; missing: number }[] = [];
     for (const group of this.v.config.map.groups) {
       const tiles = groupTileIndices(this.v.config.map, group.id);
@@ -304,10 +243,6 @@ class Bot {
       const multiplier = (missing === 1 ? 3.0 : 1.6) + 0.15 * attempts;
       const cash = Math.round(this.price(tile) * multiplier);
       if (this.cash - cash - this.interestOn(tile) < this.reserve) continue;
-      this.memory.attempts[tile] = attempts + 1;
-      this.noteOffer(owner, [], [tile]);
-      this.memory.proposedOn.push(key);
-      if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
       return {
         type: "proposeTrade",
         to: owner,
@@ -348,8 +283,6 @@ class Bot {
         if (this.cash - cash - this.interestOn(want) < this.reserve / 2) continue;
         if (this.cashOf(partner) - this.interestOn(give) < 0) continue;
         if (!this.mayOffer(partner, [give], [want])) continue;
-        this.memory.attempts[attemptKey] = attempts + 1;
-        this.noteOffer(partner, [give], [want]);
         return {
           type: "proposeTrade",
           to: partner,
