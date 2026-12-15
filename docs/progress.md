@@ -6,6 +6,15 @@ Newest entry first.
 
 **Done**
 
+- **Milestone 4 — trades, full debt and bankruptcy:** propose/counter/accept/reject/cancel with
+  the approved rules (turn player or debtor proposes; one open outgoing offer; answers only in
+  calm phases; snapshot re-validation → `TRADE_STALE`; auto-cancel on turn end, bankruptcy or an
+  asset changing hands; mortgage interest on receipt; never a debt). Bankruptcy to the bank or
+  several creditors now sells buildings back, splits cash in proportion to claims, and auctions
+  the properties with proceeds paying the claims down. `resign` = bankruptcy to the bank (auctions
+  immediately on your own turn, otherwise at the end of the current turn). The fuzz test found
+  that `pending()` listed trade responders in phases where they can't answer; fixed, and
+  `timeout` now matches. 129 tests, incl. a trade fuzz batch.
 - **Milestone 3 — building and mortgages:** build/sell one level at a time with even-build,
   full-set and no-mortgage checks, limited supply (hotels return four houses; hotel break-down
   when the bank is short), half-price sell-back, mortgage/unmortgage with rounded-up interest.

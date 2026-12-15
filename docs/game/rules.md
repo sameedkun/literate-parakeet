@@ -58,7 +58,7 @@ all come from it, in that order. Everyone starts on GO with `startingCash`.
    exact landing).
 4. Resolve the tile (§3–§5). This may interrupt the turn with a buy decision, auction or debt.
 5. **postRoll:** roll again if you rolled doubles, otherwise end the turn. Building, mortgaging
-   (§7–8) also happen here and in preRoll; trading arrives in milestone 4.
+   (§7–8) and proposing trades (§9) also happen here and in preRoll.
 
 A **round** ends when turn order wraps around past the last seat. All open trade offers are
 cancelled when a turn ends.
@@ -153,26 +153,65 @@ buildings to the bank too.
   with any mortgaged lot.
 - **Unmortgage** for the mortgage value plus `mortgageInterestPct` interest, rounded up
   (10% by default).
-- Receiving a mortgaged tile in a trade costs its interest straight away _(milestone 4)_.
+- Receiving a mortgaged tile in a trade costs its interest straight away.
 
-## 9. Trades _(milestone 4)_
+## 9. Trades
+
+A trade swaps any mix of **properties, cash and get-out-of-jail cards** between two players.
+
+- **Proposing:** only the turn player (in preRoll or postRoll), or the current debtor during a
+  debt phase. Each player may have **one open outgoing offer** at a time.
+- **Answering:** the addressed player may **accept, reject or counter**, even when it isn't their
+  turn, but only while the game is in preRoll, postRoll or debt (never mid-auction, mid-purchase or
+  mid-choice). A **counter** replaces the offer with a new one in the other direction (it counts as
+  the responder's outgoing offer). The proposer may **cancel** their own offer.
+- **What can be traded:** tiles you own (mortgaged ones included) whose colour group has **no
+  buildings**, cash up to what you have, and jail cards you hold. An offer can't be empty.
+- **Mortgaged tiles** change hands still mortgaged, and the receiver pays the mortgage interest
+  (`mortgageInterestPct`, rounded up) to the bank **immediately**. Unmortgaging later costs the
+  full value plus interest again.
+- **Never a debt:** a trade is refused (`INSUFFICIENT_FUNDS`) if either side couldn't cover its cash
+  and any mortgage interest from cash.
+- **Re-validated at acceptance:** an offer records the state of every asset in it. If anything
+  changed since (owner, mortgage, buildings, card holder), acceptance fails as stale
+  (`TRADE_STALE`).
+- **Auto-cancel:** all open offers are cancelled when the turn ends, when a party goes bankrupt
+  or resigns, and as soon as an asset in an offer changes hands.
+- **Timers:** while offers can be answered, `pending()` lists the responders and reports
+  `tradeResponseSeconds` (if set). A host `timeout` then rejects all open offers; the next timeout
+  acts for the pending player.
 
 ## 10. Debt and bankruptcy
 
 A payment you can't afford **does not take your cash below zero.** It opens a **debt phase** for
-you, and the game waits on you. You raise cash by selling buildings and mortgaging (§7–8; trading arrives in
-milestone 4), then `payDebt`. Or you can `declareBankruptcy`:
+you, and the game waits on you. Several debts can queue up (e.g. "collect from every player"):
+debtors settle one at a time, then the turn resumes where it was. You raise cash by selling
+buildings, mortgaging (§7–8) and proposing trades (§9), then `payDebt`. Or you can
+`declareBankruptcy`:
 
-- **To one player:** your buildings are sold back to the bank at the sell-back rate. Then your
-  cash, properties (mortgaged ones stay mortgaged) and jail cards go to that player.
-- **To the bank (or the pot):** buildings return to supply, properties return to the bank unowned
-  and unmortgaged, cash goes to the bank, and jail cards go under their decks. _(Milestone 4: the
-  bank auctions the properties instead.)_
-- **Several creditors** _(milestone 4)_: cash and the bank's auction proceeds are split in
-  proportion to the amounts owed, up to each claim; the rest goes to the bank.
+- **To one player** (e.g. rent): your buildings are sold back to the bank at the sell-back rate,
+  then your cash, properties (mortgaged ones stay mortgaged, no interest charged) and jail cards
+  go to that player.
+- **To the bank or the pot** (tax, fees, fines): buildings are sold back to the bank, and your cash
+  pays what you owe (to the pot if that's the creditor), with the rest going to the bank. Jail cards
+  go under their decks. Your properties return to the bank unmortgaged and are **auctioned one by
+  one** (turn-order auctions, bidders starting after you).
+- **Several creditors** (e.g. "pay every player"): as for the bank, but your cash is split **in
+  proportion to the amount owed** to each creditor. Each auction's proceeds then go to the
+  creditors in proportion, until each has been paid what it's owed; anything beyond that goes to
+  the bank. Splits are whole numbers: everyone gets the floor of their share, and leftover units
+  go one at a time in seat order, starting after you.
 
-Bankrupt players are out: they can't act, and open trades involving them are cancelled. If the
-bankrupt player had the turn, the turn passes on.
+Bankrupt players are out: they can't act, any auction they were in carries on without them, and
+open trades involving them are cancelled. If the bankrupt player had the turn, the turn passes on
+once any auctions are done.
+
+### Resigning
+
+A player may `resign` at any time. It is always allowed, so it isn't listed by `getLegalActions`.
+It counts as bankruptcy to the bank: on your own turn your properties are auctioned straight away;
+otherwise they're auctioned when the current turn ends, so nobody else's turn is interrupted. You
+leave any running auction, your debts are dropped, and payments owed to you are cancelled.
 
 ## 11. Speed die
 
@@ -215,4 +254,4 @@ player. On the server, `actor` always comes from the authenticated session.
 | postRoll                | roll again if doubles allow it, otherwise end the turn           |
 | debt                    | pay if cash covers it, otherwise declare bankruptcy              |
 | speedChoice             | shortcut: the sum of both dice; triple: stay on the current tile |
-| open trade offer _(M4)_ | rejected                                                         |
+| answerable trade offers | all rejected first; the next timeout acts for the pending player |

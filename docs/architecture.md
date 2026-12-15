@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Phase 1, milestones 1–3 implemented. Parts not built yet are still specified in
+Status: Phase 1, milestones 1–4 implemented (the full rule set). Parts not built yet are still specified in
 `docs/proposals/0001-phase-1-engine-types.md` (approved; decisions in `decisions/0005`).
 
 ## Big picture
