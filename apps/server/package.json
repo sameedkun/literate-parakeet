@@ -1,0 +1,28 @@
+{
+  "name": "@game/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Authoritative online game server (Colyseus) running the shared engine.",
+  "exports": {
+    "./protocol": "./src/protocol/index.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+    "start": "node dist/main.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@colyseus/core": "~0.18.30",
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/ws-transport": "~0.18.5",
+    "@game/engine": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "~0.18.10",
+    "esbuild": "^0.28.2"
+  }
+}
