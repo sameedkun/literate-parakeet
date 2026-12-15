@@ -23,6 +23,7 @@ for (const index of indices) {
     capped: r.capped,
     firstBankruptcyRound: r.stats.firstBankruptcyRound,
     netWorthsAtRound20: r.stats.netWorthsAtRound20,
+    landings: r.stats.landings,
     failure: r.failure?.message ?? null,
   };
   parentPort?.postMessage({

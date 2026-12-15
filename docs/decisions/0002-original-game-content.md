@@ -44,3 +44,26 @@ before merge. The economy was re-derived (`packages/engine/scripts/gen-builtin-m
 - **Decks:** our own mix (Fortune has 16 cards, Community Fund 14), amounts, targets and text.
 
 The Pakistan map uses the same generator.
+
+## Revision (2026-12-15): traditional tile-type positions
+
+The Classic board had shuffled where tile **types** sit. Positions of tile types are game mechanics
+(how often each group is landed on, how far the card targets are), so both built-in maps now use
+the traditional sequence of tile types. Names, prices, rents and card text stay our own:
+
+```
+ 0 Start      1 g1   2 deck B  3 g1   4 tax 1  5 station  6 g2   7 deck A  8 g2   9 g2
+10 Jail      11 g3  12 utility 13 g3  14 g3   15 station 16 g4  17 deck B 18 g4  19 g4
+20 Parking   21 g5  22 deck A 23 g5  24 g5   25 station 26 g6  27 g6     28 utility 29 g6
+30 Go To Jail 31 g7 32 g7     33 deck B 34 g7 35 station 36 deck A 37 g8 38 tax 2  39 g8
+```
+
+- **Decks:** deck A is Fortune or Qismat; deck B is Community Fund or Baitul Maal.
+- **Groups** run from cheapest to most expensive and are sized 2-3-3-3-3-3-3-2.
+- **Taxes:** tax 1 is the larger tax (160) and tax 2 the smaller (80).
+
+**Pakistan:** this changes the approved grouping from 2-3-3-3-3-3-2-3 to 2-3-3-3-3-3-3-2. The top
+two-tile group is now Karachi and Islamabad, and Lahore joins group 7.
+
+**Card destinations** ("Advance to …") are resolved by tile id in the generator, so they follow
+the layout. The before-and-after balance is in the PR that made this change.

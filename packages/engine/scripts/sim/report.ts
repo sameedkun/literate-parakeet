@@ -1,3 +1,4 @@
+import { BUILT_IN_MAPS } from "../../src/games/estates/maps";
 import type { GameSummary } from "./shared";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -38,6 +39,36 @@ export interface VariantReport {
   netWorthSpreadAtRound20: { giniMedian: number; gapMedian: number; games: number };
   /** Games stopped unfinished at the round cap. */
   roundCap: { games: number; share: string };
+  /**
+   * Share of all landings per colour group (and stations, utilities), in board order, plus the
+   * share per lot, since group sizes differ.
+   */
+  landingsByGroup: { group: string; lots: number; share: string; perLot: string }[];
+}
+
+function landingsByGroup(mapId: string, list: GameSummary[]): VariantReport["landingsByGroup"] {
+  const map = BUILT_IN_MAPS[mapId];
+  if (!map) return [];
+  const perTile = map.tiles.map((_, i) => list.reduce((n, g) => n + (g.landings[i] ?? 0), 0));
+  const total = perTile.reduce((a, b) => a + b, 0) || 1;
+  const buckets = [
+    ...map.groups.map((g) => ({
+      group: g.name,
+      test: (t: (typeof map.tiles)[number]) => t.kind === "property" && t.group === g.id,
+    })),
+    { group: "Stations", test: (t: (typeof map.tiles)[number]) => t.kind === "transit" },
+    { group: "Utilities", test: (t: (typeof map.tiles)[number]) => t.kind === "utility" },
+  ];
+  return buckets.map(({ group, test }) => {
+    const idx = map.tiles.flatMap((t, i) => (test(t) ? [i] : []));
+    const share = idx.reduce((n, i) => n + (perTile[i] ?? 0), 0) / total;
+    return {
+      group,
+      lots: idx.length,
+      share: pct(share),
+      perLot: pct(share / Math.max(1, idx.length)),
+    };
+  });
 }
 
 export function buildReport(games: GameSummary[]): VariantReport[] {
@@ -103,6 +134,7 @@ export function buildReport(games: GameSummary[]): VariantReport[] {
         games: at20.length,
       },
       roundCap: { games: capped, share: pct(capped / Math.max(1, list.length)) },
+      landingsByGroup: landingsByGroup(list[0]?.map ?? "", list),
     };
   });
 }
@@ -126,6 +158,9 @@ export function printReport(report: VariantReport[]): void {
       `  net-worth spread after round 20: Gini ${r.netWorthSpreadAtRound20.giniMedian}, richest − poorest ${r.netWorthSpreadAtRound20.gapMedian} (medians, ${r.netWorthSpreadAtRound20.games} games)`,
     );
     console.log(`  first-seat advantage: ${r.firstSeatAdvantage.toFixed(2)} (1.00 = fair)`);
+    console.log(
+      `  landings by group (share, per lot): ${r.landingsByGroup.map((l) => `${l.group} ${l.share} (${l.perLot})`).join(", ")}`,
+    );
     for (const [n, rates] of Object.entries(r.winRateBySeat)) {
       console.log(`  win rate by seat, ${n}: ${rates.join(" ")}`);
     }

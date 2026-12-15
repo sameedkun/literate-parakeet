@@ -46,5 +46,7 @@ export interface GameSummary {
   capped: boolean;
   firstBankruptcyRound: number | null;
   netWorthsAtRound20: number[] | null;
+  /** Landings per tile index. */
+  landings: number[];
   failure: string | null;
 }

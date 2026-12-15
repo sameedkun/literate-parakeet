@@ -38,6 +38,8 @@ export interface GameStats {
   firstBankruptcyRound: number | null;
   /** Everyone's net worth when round 20 ended (null if the game ended earlier). */
   netWorthsAtRound20: number[] | null;
+  /** How often a token ended a move on each tile (every "moved" event, cards and jail included). */
+  landings: number[];
 }
 
 export interface RunResult {
@@ -85,7 +87,11 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
   if (!created.ok) throw new Error(created.error.message);
   let state = created.value;
   const memory = new Map<PlayerId, BotMemory>(state.players.map((p) => [p.id, newBotMemory()]));
-  const stats: GameStats = { firstBankruptcyRound: null, netWorthsAtRound20: null };
+  const stats: GameStats = {
+    firstBankruptcyRound: null,
+    netWorthsAtRound20: null,
+    landings: state.config.map.tiles.map(() => 0),
+  };
   const done = (failure: Failure | null, capped = false): RunResult => ({
     setup,
     log,
@@ -129,6 +135,9 @@ export function runBotGame(setup: GameSetup<GameConfig>, opts: RunOptions = {}):
     const before = state;
     state = r.value.state;
     if (violations.length > 0) return fail(`invariant violated: ${violations.join("; ")}`);
+    for (const e of r.value.events) {
+      if (e.type === "moved") stats.landings[e.to] = (stats.landings[e.to] ?? 0) + 1;
+    }
     if (stats.firstBankruptcyRound === null && r.value.events.some((e) => e.type === "bankrupt")) {
       stats.firstBankruptcyRound = state.round;
     }
