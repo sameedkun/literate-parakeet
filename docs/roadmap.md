@@ -53,7 +53,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
 
 1. Engine core (RNG, setup, turn flow, movement, buying, rent, auctions, jail without cards, basic debt) — done
 2. Cards, jail cards and the speed die — done
-3. Building and mortgages — todo
+3. Building and mortgages — done
 4. Trades and debt/bankruptcy — todo
 5. Bot and simulation (+ CI simulation jobs) — todo
 6. Debug viewer — todo

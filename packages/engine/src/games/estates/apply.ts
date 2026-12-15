@@ -4,6 +4,7 @@ import { cloneState, getPlayer, type Ctx } from "./context";
 import { debtTotal, declareBankruptcy, payDebt } from "./mechanics/debt";
 import { endGame } from "./mechanics/endgame";
 import { bid, buy, decline, passBid } from "./mechanics/purchase";
+import { build, mortgage, sellBuilding, unmortgage } from "./mechanics/building";
 import { useJailCard } from "./mechanics/cards";
 import { chooseDestination, chooseShortcut, endTurn, payJailFine, roll } from "./mechanics/turn";
 import { primaryActor } from "./pending";
@@ -80,9 +81,13 @@ function dispatch(ctx: Ctx, actor: string, action: EstatesAction): void {
     case "endByTimeLimit":
       return endGame(ctx, "timeLimit");
     case "build":
+      return build(ctx, actor, action.tile);
     case "sellBuilding":
+      return sellBuilding(ctx, actor, action.tile);
     case "mortgage":
+      return mortgage(ctx, actor, action.tile);
     case "unmortgage":
+      return unmortgage(ctx, actor, action.tile);
     case "proposeTrade":
     case "counterTrade":
     case "acceptTrade":

@@ -110,7 +110,10 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
     case "build":
     case "sellBuilding":
     case "mortgage":
-    case "unmortgage":
+    case "unmortgage": {
+      const [tile, next] = pick(rng, legal.tiles);
+      return [{ type: legal.type, tile }, next];
+    }
     case "proposeTrade":
     case "counterTrade":
       return [null, rng];
@@ -127,6 +130,8 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
   }
 }
 
+const ASSET_TYPES = new Set<string>(["build", "sellBuilding", "mortgage", "unmortgage"]);
+
 function playRandom(seed: string, players: number, maxActions: number, tweaks: RuleOverrides = {}) {
   const config = configFromPreset("classic", { tweaks });
   const setupResult = setup({ config, seed, seats: seats(players) });
@@ -137,6 +142,8 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
   let rng = seedRng(`policy-${seed}`);
   let bankruptcies = 0;
   let debts = 0;
+  let builds = 0;
+  let mortgages = 0;
   for (let n = 0; n < maxActions && !state.result; n++) {
     const who = pending(state);
     if (!who) break;
@@ -146,8 +153,14 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
       options.length,
       `no legal actions for ${actor} in ${state.turn.phase.kind}`,
     ).toBeGreaterThan(0);
+    // Prefer moves that advance the game; manage assets about a quarter of the time.
+    const assets = options.filter((o) => ASSET_TYPES.has(o.type));
+    const progress = options.filter((o) => !ASSET_TYPES.has(o.type));
+    let roll: number;
+    [roll, rng] = randomInt(rng, 4);
+    const pool = assets.length > 0 && (roll === 0 || progress.length === 0) ? assets : progress;
     let choice: LegalAction;
-    [choice, rng] = pick(rng, options);
+    [choice, rng] = pick(rng, pool);
     let action: EstatesAction | null;
     [action, rng] = concretize(rng, choice);
     if (!action) continue;
@@ -161,9 +174,11 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
     for (const e of r.value.events) {
       if (e.type === "bankrupt") bankruptcies++;
       if (e.type === "debtOpened") debts++;
+      if (e.type === "buildingChanged" && e.to > e.from) builds++;
+      if (e.type === "mortgageChanged" && e.mortgaged) mortgages++;
     }
   }
-  return { initial, final: state, log, bankruptcies, debts };
+  return { initial, final: state, log, bankruptcies, debts, builds, mortgages };
 }
 
 describe("random legal play", () => {
@@ -175,6 +190,23 @@ describe("random legal play", () => {
     for (let i = 0; i < 15; i++) {
       playRandom(`speed-${i}`, 2 + (i % 7), 1500, { speedDie: true, freeParkingJackpot: true });
     }
+  });
+
+  it("exercises building, hotels and mortgages with a scarce building supply", () => {
+    let builds = 0;
+    let mortgages = 0;
+    for (let i = 0; i < 15; i++) {
+      const r = playRandom(`build-${i}`, 2 + (i % 7), 2000, {
+        startingCash: 3000,
+        dealStartingProperties: 3,
+        houseSupply: 8,
+        hotelSupply: 2,
+      });
+      builds += r.builds;
+      mortgages += r.mortgages;
+    }
+    expect(builds).toBeGreaterThan(20);
+    expect(mortgages).toBeGreaterThan(20);
   });
 
   it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {

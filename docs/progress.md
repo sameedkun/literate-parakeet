@@ -6,6 +6,13 @@ Newest entry first.
 
 **Done**
 
+- **Milestone 3 — building and mortgages:** build/sell one level at a time with even-build,
+  full-set and no-mortgage checks, limited supply (hotels return four houses; hotel break-down
+  when the bank is short), half-price sell-back, mortgage/unmortgage with rounded-up interest.
+  Asset actions are allowed for the turn player before/after rolling; during a buy decision or a
+  debt only selling and mortgaging. Each action has one pure `check*` function shared by
+  `getLegalActions` and `applyAction`. 106 tests pass, including a scarce-supply fuzz batch
+  that must build and mortgage.
 - Merged PR #2 (milestone 1) after branch protection was in place.
 - **Milestone 2 — cards, jail cards, speed die:** every card effect (moveTo, moveBy incl.
   backwards, nearest transit/utility with modified rent and a fresh utility roll, bank, each
