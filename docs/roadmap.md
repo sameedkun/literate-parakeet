@@ -2,18 +2,18 @@
 
 Single source of truth for what's next. Status: `todo` / `in progress` / `done`.
 
-| Phase | Name                                    | Status                 |
-| ----- | --------------------------------------- | ---------------------- |
-| 0     | Repo scaffold, docs, CI                 | done                   |
-| 1     | Engine + debug viewer                   | done (awaiting review) |
-| 2     | Local play (offline modes 1 and 2)      | todo                   |
-| 3     | Online multiplayer                      | todo                   |
-| 4     | Accounts, friends, stats                | todo                   |
-| 5     | Content (maps, variants, editor)        | todo                   |
-| 6     | Desktop app + LAN play (offline mode 3) | todo                   |
-| 7     | Deployment (Docker, Dokploy)            | todo                   |
-| 8     | Android (Capacitor APK)                 | todo                   |
-| Later | More games on the same platform         | todo                   |
+| Phase | Name                                    | Status                    |
+| ----- | --------------------------------------- | ------------------------- |
+| 0     | Repo scaffold, docs, CI                 | done                      |
+| 1     | Engine + debug viewer                   | done (awaiting review)    |
+| 2     | Local play (offline modes 1 and 2)      | in progress (UI proposal) |
+| 3     | Online multiplayer                      | todo                      |
+| 4     | Accounts, friends, stats                | todo                      |
+| 5     | Content (maps, variants, editor)        | todo                      |
+| 6     | Desktop app + LAN play (offline mode 3) | todo                      |
+| 7     | Deployment (Docker, Dokploy)            | todo                      |
+| 8     | Android (Capacitor APK)                 | todo                      |
+| Later | More games on the same platform         | todo                      |
 
 ---
 
@@ -69,7 +69,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
   (≈50), fully in CI on every PR; 10,000 nightly.
 - The user can preview the debug viewer locally with `pnpm dev`.
 
-## Phase 2 — Local play (offline modes 1 and 2) — `todo`
+## Phase 2 — Local play (offline modes 1 and 2) — `in progress (UI proposal awaiting approval)`
 
 **Scope:** real game UI (board, tokens, dice, property cards, buy/auction/trade/build/mortgage
 flows, card reveal); pass-and-play on one device; games vs bots with difficulty levels;
