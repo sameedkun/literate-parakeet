@@ -1,0 +1,252 @@
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #1d2125;
+  background: #f4f5f7;
+}
+body {
+  margin: 0;
+}
+.debug {
+  padding: 12px 16px 24px;
+}
+.controls,
+.controls form,
+.playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.controls {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.controls input:not([type="file"]),
+.controls select {
+  font: inherit;
+  padding: 3px 6px;
+}
+.controls input[name],
+.controls label input {
+  max-width: 11rem;
+}
+button {
+  font: inherit;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.file input {
+  font-size: 0.85em;
+}
+.playback {
+  background: #fff;
+  border: 1px solid #d8dce0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+.scrubber {
+  flex: 1 1 240px;
+}
+.step {
+  font-variant-numeric: tabular-nums;
+  min-width: 9em;
+}
+.banner {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #e8f0fe;
+}
+.bad {
+  color: #a4161a;
+}
+.banner.bad {
+  background: #fdecea;
+}
+.good {
+  color: #1b7f3b;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.board {
+  display: grid;
+  aspect-ratio: 1;
+  gap: 2px;
+  background: #c8ccd1;
+  border: 2px solid #9aa0a6;
+  font-size: clamp(7px, 0.85vw, 11px);
+}
+.tile {
+  position: relative;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 1px 2px;
+  text-align: center;
+  outline: 3px solid transparent;
+  outline-offset: -3px;
+  min-width: 0;
+}
+.tile.mortgaged {
+  background: repeating-linear-gradient(45deg, #fff, #fff 4px, #e3e5e8 4px, #e3e5e8 8px);
+  opacity: 0.85;
+}
+.tile.highlight {
+  box-shadow: inset 0 0 0 3px #ffbf00;
+}
+.band {
+  width: 100%;
+  height: 18%;
+  flex: none;
+}
+.tile-name {
+  line-height: 1.05;
+  margin-top: 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tile-meta {
+  color: #5f6368;
+}
+.buildings {
+  font-size: 0.9em;
+  line-height: 1;
+}
+.owner-dot {
+  position: absolute;
+  top: 20%;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.tokens {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  right: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  justify-content: center;
+}
+.token {
+  color: #fff;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 1.5em;
+  height: 1.5em;
+  line-height: 1.5em;
+  font-size: 0.95em;
+  box-shadow: 0 0 0 1px #fff;
+}
+.token.jailed {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 0 3px #222;
+}
+.board-center {
+  background: #eef3ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.center-info {
+  text-align: center;
+  font-size: 1.4em;
+  line-height: 1.5;
+}
+.center-title {
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.center-result {
+  font-weight: 700;
+  color: #1b7f3b;
+}
+
+.side section {
+  background: #fff;
+  border: 1px solid #d8dce0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.side h2 {
+  font-size: 1rem;
+  margin: 2px 0 6px;
+}
+.side h3 {
+  font-size: 0.9rem;
+  margin: 8px 0 4px;
+}
+.side p {
+  margin: 4px 0;
+}
+.players {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.players th,
+.players td {
+  padding: 2px 6px;
+  text-align: left;
+  border-bottom: 1px solid #eceef0;
+}
+.players .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.players tr.current {
+  background: #fff7d6;
+}
+.players tr.out {
+  color: #9aa0a6;
+  text-decoration: line-through;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.json {
+  font-size: 0.75rem;
+  max-height: 220px;
+  overflow: auto;
+  background: #f6f8fa;
+  padding: 6px;
+  margin: 4px 0;
+}
+.events {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  max-height: 280px;
+  overflow: auto;
+}
+.result {
+  font-weight: 600;
+  color: #1b7f3b;
+}

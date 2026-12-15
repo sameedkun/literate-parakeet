@@ -41,6 +41,8 @@ export function giveProperty(
   const ps = ctx.s.properties[tile];
   if (!ps) throw new Error(`giveProperty: tile ${tile} is not buyable`);
   ps.owner = to;
+  // A resigned player's lot that changes hands before its end-of-turn auction isn't auctioned.
+  ctx.s.deferredLots = ctx.s.deferredLots.filter((t) => t !== tile);
   emit(ctx, { type: "propertyAcquired", player: to, tile, how });
 }
 
@@ -120,6 +122,11 @@ export function removeBidder(ctx: Ctx, auction: AuctionState, playerId: PlayerId
   if (i === -1) return;
   auction.active.splice(i, 1);
   emit(ctx, { type: "bidPassed", player: playerId });
+  if (auction.highBidder === playerId) {
+    // The high bidder left (resigned): their bid goes with them and bidding reopens.
+    auction.highBid = 0;
+    auction.highBidder = null;
+  }
   if (auction.nextBidder === playerId && auction.active.length > 0) {
     auction.nextBidder = auction.active[i % auction.active.length] ?? auction.nextBidder;
   }

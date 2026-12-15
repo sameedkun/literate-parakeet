@@ -24,6 +24,21 @@ pnpm dev
 over the same WiFi). If the phone can't connect, allow Node.js through the Windows firewall for
 private networks.
 
+### Debug viewer (Phase 1)
+
+The web app is currently a debug viewer for the engine. It plays a seeded bot-vs-bot game in your
+browser and lets you step through it:
+
+- Pick a seed, 2–8 players, a map (Classic or Pakistan) and rules (Classic or Quick), then
+  **New game**.
+- Step with ◀ / ▶ (or the arrow keys), drag the slider, or press ▶ (space) to auto-play.
+- The board shows owners (coloured outline and dot), houses and hotels, mortgages (striped) and
+  player tokens. The side panel shows players, the turn phase, open trades, the step's action and
+  events, and whether every invariant still holds.
+- The URL keeps the seed, settings and step, so a link reopens the same position.
+- **Load sim failure…** opens a `sim-failures/*.json` file from `pnpm sim` or a CI artifact and
+  replays it.
+
 ## Scripts
 
 | Command              | What it does                                                      |

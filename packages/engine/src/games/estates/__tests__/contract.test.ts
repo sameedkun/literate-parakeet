@@ -185,7 +185,13 @@ const TEMPLATE_ERRORS = new Set([
   "NOT_OWNER",
   "TRADE_LIMIT",
 ]);
-function playRandom(seed: string, players: number, maxActions: number, tweaks: RuleOverrides = {}) {
+function playRandom(
+  seed: string,
+  players: number,
+  maxActions: number,
+  tweaks: RuleOverrides = {},
+  resignChance = 0, // per mille, per action
+) {
   const config = configFromPreset("classic", { tweaks });
   const setupResult = setup({ config, seed, seats: seats(players) });
   if (!setupResult.ok) throw new Error(setupResult.error.message);
@@ -201,6 +207,23 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
   for (let n = 0; n < maxActions && !state.result; n++) {
     const who = pending(state);
     if (!who) break;
+    if (resignChance > 0) {
+      // Now and then a random active player resigns, in any phase (resign isn't listed as legal).
+      let r100: number;
+      [r100, rng] = randomInt(rng, 1000);
+      if (r100 < resignChance) {
+        const alive = state.players.filter((p) => p.status === "active").map((p) => p.id);
+        let quitter: string;
+        [quitter, rng] = pick(rng, alive);
+        const r = applyAction(state, { actor: quitter, action: { type: "resign" } });
+        if (!r.ok) throw new Error(`resign failed: ${quitter} -> ${r.error.code}`);
+        const violations = checkInvariants(state, r.value.state, r.value.events);
+        expect(violations, `seed ${seed}, action ${n}: ${quitter} resigns`).toEqual([]);
+        state = r.value.state;
+        log.push({ actor: quitter, action: { type: "resign" } });
+        continue;
+      }
+    }
     // The primary actor usually acts; trade responders get a turn now and then.
     let actorRoll: number;
     [actorRoll, rng] = randomInt(rng, 3);
@@ -281,6 +304,18 @@ describe("random legal play", { timeout: 60_000 }, () => {
       }).trades;
     }
     expect(trades).toBeGreaterThan(10);
+  });
+
+  it("survives resignations at random moments (any phase, any player)", () => {
+    for (let i = 0; i < 40; i++) {
+      playRandom(
+        `resign-${i}`,
+        3 + (i % 6),
+        2500,
+        { startingCash: 1500, dealStartingProperties: 2 },
+        8,
+      );
+    }
   });
 
   it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {

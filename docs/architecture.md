@@ -1,7 +1,9 @@
 # Architecture
 
-Status: Phase 1, milestones 1–4 implemented (the full rule set). Parts not built yet are still specified in
-`docs/proposals/0001-phase-1-engine-types.md` (approved; decisions in `decisions/0005`).
+Status: Phase 1 complete (engine, bot, simulation, debug viewer). The approved Phase 1 proposal
+has been folded into this document, `game/rules.md` and `game/maps.md`; the original is in git
+history (`git show 31ffeb0:docs/proposals/0001-phase-1-engine-types.md`, decisions in
+`decisions/0005`).
 
 ## Big picture
 
@@ -55,11 +57,77 @@ pending(state)                                -> { actors, timeout } | null
    `RuleViolation`, which becomes `{ ok: false, error }`; the input state is never touched.
 4. Increment `seq`; return the new state and events.
 
-The turn is a small state machine (`turn.phase`): `preRoll → (buyDecision → auction?) → postRoll`,
-with `debt` able to interrupt and resume via a `Continuation`, and `gameOver` as the terminal
-phase.
+## Game state (as built)
 
-### Engine layout
+Source of truth: `packages/engine/src/games/estates/types/` (`state.ts`, `actions.ts`, `events.ts`,
+`errors.ts`). Everything is plain JSON; tiles are referred to by board index.
+
+| Field                     | Meaning                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `v`                       | State schema version (1).                                                                                                                  |
+| `config`                  | `{ presetId, map, rules }`: the full map and resolved rules, immutable after setup.                                                        |
+| `rng`                     | sfc32 state (4 × uint32). Hidden by `playerView`.                                                                                          |
+| `seq`, `round`            | Actions applied so far; 1-based round (increments when turn order wraps).                                                                  |
+| `players[]`               | In turn order: `id, name, cash, position, status (active/bankrupt), jail ({ turnsServed } or null), jailCards[], hasPassedGo, bankruptAt`. |
+| `properties{}`            | Per buyable tile: `owner, mortgaged, buildings (0–4 houses, 5 hotel)`.                                                                     |
+| `bank`                    | Remaining `houses` / `hotels` (`null` = unlimited).                                                                                        |
+| `pot`                     | Free Parking jackpot.                                                                                                                      |
+| `decks{}`                 | `drawPile[]` of card instance ids (top first). Hidden by `playerView` (only counts shown).                                                 |
+| `turn`                    | `player, doublesThisTurn, lastRoll ({ dice, speed? }), rollAgain, phase`.                                                                  |
+| `trades[]`, `nextTradeId` | Open offers: `id, from, to, give, receive, counterOf, snapshot` (asset states at offer time).                                              |
+| `deferredLots[]`          | Lots of players who resigned off-turn; auctioned when the current turn ends.                                                               |
+| `result`                  | `null`, or `{ reason, ranking, winners }`.                                                                                                 |
+
+### Turn phases
+
+```
+preRoll ──roll──▶ (move, resolve tile) ──▶ postRoll ──roll again / endTurn──▶ next turn
+                     │
+                     ├─▶ buyDecision ──buy──────────────▶ resume
+                     │        └─decline─▶ auction ───────▶ resume
+                     ├─▶ debt (one or more queued debts) ─▶ resume
+                     └─▶ speedChoice (shortcut / any tile) ─▶ move again
+gameOver (terminal)
+```
+
+Interruptions carry a **`Continuation`** saying how the turn resumes once they're settled:
+`postRoll`; `moveAfterJail` (forced fine paid, now move); `speedExpress` (advance again after the
+first tile); `debts` (return to a debt queue after bankruptcy auctions); `beginTurn` (start the next
+turn after end-of-turn auctions). Auctions also carry a `queue` of further lots and, for bankruptcy
+auctions, a `payout` of creditor claims.
+
+Who acts (`pending()`): the turn player, the next bidder in an auction, or the first debtor in a debt
+queue. Trade responders are added while offers can be answered. All other players have no legal
+actions, except `resign`, which is always allowed and not listed.
+
+### Actions and events
+
+- **Actions** (`EstatesAction`): `roll`, `endTurn`, `payJailFine`, `useJailCard`, `buy`, `decline`,
+  `bid`, `passBid`, `chooseShortcut`, `chooseDestination`, `build`, `sellBuilding`, `mortgage`,
+  `unmortgage`, `proposeTrade`, `counterTrade`, `acceptTrade`, `rejectTrade`, `cancelTrade`,
+  `payDebt`, `declareBankruptcy`, `resign`; system only: `timeout`, `endByTimeLimit`. They are
+  validated with zod (`types/action-schema.ts`).
+- **Legal actions** (`LegalAction`): concrete actions, plus templates for parametric ones (`bid`
+  with `min`/`max`; `build`/`sellBuilding`/`mortgage`/`unmortgage` with `tiles`; `proposeTrade`
+  with `partners`; `counterTrade` with `tradeId`; speed choices with their options).
+- **Events** (`EstatesEvent`): `turnStarted`/`turnEnded`, `diceRolled`, `moved`,
+  `transfer` (every money movement, `from`/`to` ∈ player, `bank`, `pot`), `propertyAcquired`/
+  `propertyReturned`, `cardDrawn`, `jailed`/`releasedFromJail`/`jailAttemptFailed`, auction events,
+  `buildingChanged`, `mortgageChanged`, `tradeProposed`/`tradeResolved`, `debtOpened`/`debtPaid`,
+  `bankrupt`, `gameOver`.
+- **Errors** (`EstatesErrorCode`): e.g. `NOT_YOUR_TURN`, `WRONG_PHASE`, `SYSTEM_ONLY`,
+  `INVALID_ACTION`, `INSUFFICIENT_FUNDS`, `UNEVEN_BUILD`, `NO_BUILDINGS_LEFT`, `TRADE_STALE`,
+  `TRADE_LIMIT`.
+
+### Invariants (`invariants.ts`, checked after every action in tests and simulations)
+
+Money conserved apart from bank transfers; whole, non-negative cash and pot; buildings within supply,
+only on properties, never with a mortgaged lot in the group; every buyable tile has one valid owner or
+none; bankrupt players own nothing; every card in its pile or held by exactly one player; deferred
+lots unowned; the turn belongs to an active player (or an auction is finishing); `result` ⇔
+`gameOver`.
+
+## Engine layout
 
 ```
 packages/engine/src/

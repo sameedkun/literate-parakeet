@@ -296,9 +296,9 @@ export function nextTurn(ctx: Ctx): void {
   const s = ctx.s;
   emit(ctx, { type: "turnEnded", player: s.turn.player });
   cancelAllTrades(ctx);
-  if (s.deferredLots.length > 0) {
-    const lots = s.deferredLots;
-    s.deferredLots = [];
+  const lots = s.deferredLots.filter((t) => s.properties[t]?.owner === null);
+  s.deferredLots = [];
+  if (lots.length > 0) {
     startAuction(ctx, lots, { kind: "beginTurn" });
     return;
   }

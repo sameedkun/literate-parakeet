@@ -73,7 +73,7 @@ All money values are whole numbers ≥ 0.
 | `getOutOfJail`  | —                                                                           | Kept until used or traded; returns under the deck when used.    |
 
 `copies` (default 1) creates several instances of the same card (ids `id#1`, `id#2`, …).
-Card effects take effect in milestone 2.
+Card behaviour is specified in `rules.md` §5.
 
 ## Validation
 
@@ -100,7 +100,7 @@ Built-in maps are validated when the engine loads; a broken map fails every test
    tile indices.
 5. Register the map in `maps/index.ts` (`BUILT_IN_MAPS`).
 6. Run `pnpm vitest run packages/engine` locally. Every built-in map is validated, and the
-   built-in map tests run against it. From milestone 5, also run the simulation, and compare its
+   built-in map tests run against it. Then run the simulation (`pnpm sim --maps <id>`) and compare its
    balance report (win rate by seat, game length, money distribution) with Classic's.
 
 If you change `schema.ts`, regenerate the JSON Schema: `pnpm --filter @game/engine gen:map-schema`.

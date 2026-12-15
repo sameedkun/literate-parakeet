@@ -4,8 +4,36 @@ Newest entry first.
 
 ## 2026-12-15 — Session 2: merge rules, branch protection
 
+**Next:** the user reviews Phase 1 (PR for milestone 6 is open, unmerged). Then Phase 2: real game UI,
+pass-and-play, bots with difficulty levels (bot `BotProfile`s), installable offline PWA.
+
+**Open questions for the user:** please sign off (or reject items of) `decisions/0006`, the
+Phase 1 refinements to the approved design. Some of them were merged before being raised, which the
+merge rules said not to do. See also I-007 (trade timer) and I-008 (report).
+
 **Done**
 
+- **Milestone 6 — debug viewer** (`apps/web`): plays a seeded bot game in the browser (seed,
+  2–8 players, map, rules), shows the board (owners, buildings, mortgages, tokens), players, turn
+  phase, open trades, each step's action, events and invariant check; step/jump/auto-play with
+  keyboard shortcuts; settings and step live in the URL; loads `sim-failures/*.json` to replay
+  them. Checked in the browser: 4-player Classic and 8-player Pakistan Quick games, stepping,
+  jumping to the end, loading a failure file. No console errors.
+- The Phase 1 proposal was folded into the docs and removed (still in git history at `31ffeb0`).
+- **Final review pass before hand-over** (on the milestone 6 PR):
+  - Random resignations added to fuzzing. They found four real bugs, now fixed with regression
+    tests: a resigned player's lot bought before its end-of-turn auction was auctioned over its new
+    owner; creditors who resigned were still paid from bankruptcy auctions; a resigning high
+    bidder's bid stayed; a resigning bidder could appear in the next lot's auction. 300
+    resignation games pass.
+  - Bot games on synthesized **32- and 48-tile boards** (2–8 players, all checks) finish cleanly.
+  - `architecture.md` now documents the as-built state, phases, continuations, actions, events
+    and invariants; `decisions/0006` lists the refinements to the approved design.
+- **Nightly workflow verified** (manual run on `main` at milestone 5): 10,000 games, 0 failures,
+  24 min. Mean rounds: Classic 44, Pakistan 43, Quick 26–27 (turn limit 30). First-seat advantage
+  1.08–1.26 (1.00 = fair). Longest game 766 rounds (I-009).
+- **Phase 1 is complete and awaiting review.** Per the merge rules, the milestone 6 PR is not merged
+  until the user has reviewed the phase.
 - **Milestone 5 — bot and simulation:** heuristic bot (view + legal actions + small memory),
   pure `runBotGame` / `replay`, parallel `pnpm sim` CLI with failure files and a balance report,
   `pnpm replay`. The first probe showed most 4+ player games stalling (split colour groups, no
@@ -80,7 +108,7 @@ Newest entry first.
   after every action, exact replay from `(setup, log)`).
 - Docs: `rules.md` and `maps.md` written for everything implemented; architecture updated.
 
-**Next:** milestone 2 — cards (all effects, jail cards), the speed die, `useJailCard`.
+**Next (then):** milestone 2.
 
 **Notes**
 

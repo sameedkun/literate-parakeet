@@ -191,3 +191,61 @@ describe("resigning", () => {
     expect(player(s, "p2").cash).toBe(1500);
   });
 });
+
+describe("resignation edge cases (found by fuzzing)", () => {
+  it("a resigned player's lot bought before the end of the turn isn't auctioned", () => {
+    let s = own(newGame({ players: 3 }), "p2", "willow-walk");
+    s = act(s, "p2", { type: "resign" }).state;
+    expect(s.deferredLots).toEqual([5]);
+    rigDice(2, 3); // p1 lands on Willow Walk, now unowned
+    s = act(s, "p1", { type: "roll" }).state;
+    s = act(s, "p1", { type: "buy" }).state;
+    expect(s.deferredLots).toEqual([]);
+    s = act(s, "p1", { type: "endTurn" }).state;
+    expect(s.properties[5]!.owner).toBe("p1");
+    expect(s.turn).toMatchObject({ player: "p3", phase: { kind: "preRoll" } });
+  });
+
+  it("a creditor who resigns during a bankruptcy auction is no longer paid", () => {
+    let s = payEachBankrupt(30); // claims of 15 each for p2, p3, p4
+    s = act(s, "p2", { type: "bid", amount: 40 }).state;
+    s = act(s, "p3", { type: "resign" }).state;
+    const r = act(s, "p4", { type: "passBid" });
+    const paid = transfers(r.events).filter((t) => t.reason === "auction");
+    expect(paid.some((t) => t.to === "p3")).toBe(false);
+    expect(paid).toContainEqual({
+      type: "transfer",
+      from: "p2",
+      to: "p4",
+      amount: 15,
+      reason: "auction",
+    });
+  });
+
+  it("if the high bidder resigns, their bid goes with them and bidding reopens", () => {
+    rigDice(2, 3);
+    let s = act(newGame({ players: 3 }), "p1", { type: "roll" }).state;
+    s = act(s, "p1", { type: "decline" }).state;
+    s = act(s, "p2", { type: "bid", amount: 50 }).state;
+    s = act(s, "p2", { type: "resign" }).state;
+    if (s.turn.phase.kind !== "auction") throw new Error("auction should continue");
+    expect(s.turn.phase.auction).toMatchObject({
+      highBid: 0,
+      highBidder: null,
+      active: ["p3", "p1"],
+    });
+    s = act(s, "p3", { type: "bid", amount: 1 }).state;
+    s = act(s, "p1", { type: "passBid" }).state;
+    expect(s.properties[5]!.owner).toBe("p3");
+  });
+
+  it("a bidder who resigns as their lot settles isn't a bidder in the next lot", () => {
+    let s = payEachBankrupt(0); // lots 1 and 3; bidders p2, p3, p4
+    s = act(s, "p2", { type: "passBid" }).state;
+    s = act(s, "p3", { type: "bid", amount: 10 }).state;
+    s = act(s, "p4", { type: "resign" }).state; // lot 1 settles to p3; lot 3 starts
+    if (s.turn.phase.kind !== "auction") throw new Error("second lot should be running");
+    expect(s.turn.phase.auction.tile).toBe(3);
+    expect(s.turn.phase.auction.active).not.toContain("p4");
+  });
+});

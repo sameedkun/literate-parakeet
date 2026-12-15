@@ -2,18 +2,18 @@
 
 Single source of truth for what's next. Status: `todo` / `in progress` / `done`.
 
-| Phase | Name                                    | Status      |
-| ----- | --------------------------------------- | ----------- |
-| 0     | Repo scaffold, docs, CI                 | done        |
-| 1     | Engine + debug viewer                   | in progress |
-| 2     | Local play (offline modes 1 and 2)      | todo        |
-| 3     | Online multiplayer                      | todo        |
-| 4     | Accounts, friends, stats                | todo        |
-| 5     | Content (maps, variants, editor)        | todo        |
-| 6     | Desktop app + LAN play (offline mode 3) | todo        |
-| 7     | Deployment (Docker, Dokploy)            | todo        |
-| 8     | Android (Capacitor APK)                 | todo        |
-| Later | More games on the same platform         | todo        |
+| Phase | Name                                    | Status                 |
+| ----- | --------------------------------------- | ---------------------- |
+| 0     | Repo scaffold, docs, CI                 | done                   |
+| 1     | Engine + debug viewer                   | done (awaiting review) |
+| 2     | Local play (offline modes 1 and 2)      | todo                   |
+| 3     | Online multiplayer                      | todo                   |
+| 4     | Accounts, friends, stats                | todo                   |
+| 5     | Content (maps, variants, editor)        | todo                   |
+| 6     | Desktop app + LAN play (offline mode 3) | todo                   |
+| 7     | Deployment (Docker, Dokploy)            | todo                   |
+| 8     | Android (Capacitor APK)                 | todo                   |
+| Later | More games on the same platform         | todo                   |
 
 ---
 
@@ -24,7 +24,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
 
 **Acceptance:** `pnpm install`, `typecheck`, `lint`, `test`, `build` pass locally and in CI.
 
-## Phase 1 — Engine + debug viewer — `in progress`
+## Phase 1 — Engine + debug viewer — `done (awaiting review)`
 
 **Scope**
 
@@ -56,7 +56,7 @@ engine-purity rules), Prettier, Vitest, CI workflow, CLAUDE.md, docs, README.
 3. Building and mortgages — done
 4. Trades, full debt and bankruptcy, resignation — done
 5. Bot, simulation, balance report and CI simulation jobs — done
-6. Debug viewer — todo
+6. Debug viewer — done
 
 **Acceptance criteria**
 
