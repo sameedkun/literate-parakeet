@@ -341,6 +341,20 @@
     transform: translateY(-20%);
   }
 }
+/* On the top row the lane is against the tile's outer edge: hop towards the board instead. */
+.side-top .token.current {
+  animation-name: hop-in;
+}
+@keyframes hop-in {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  27% {
+    transform: translateY(20%);
+  }
+}
 
 /* Jail: a barred cell for prisoners; visitors stand in the lane. */
 .cell {

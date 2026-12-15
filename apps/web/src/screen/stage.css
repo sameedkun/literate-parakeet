@@ -124,8 +124,9 @@
   height: var(--size);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6%;
-  padding: 13%;
+  /* From the die size: percentages here would follow the width of the whole dice row. */
+  gap: calc(var(--size) * 0.06);
+  padding: calc(var(--size) * 0.13);
   background: var(--surface);
   border: var(--outline) solid var(--ink);
   border-radius: 24%;
@@ -157,6 +158,8 @@
   display: grid;
   place-items: center;
   grid-template-columns: 1fr;
+  flex: none;
+  white-space: nowrap;
   width: auto;
   padding: 0 0.5em;
   background: var(--accent);
