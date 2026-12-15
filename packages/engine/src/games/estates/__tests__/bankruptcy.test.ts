@@ -213,7 +213,13 @@ describe("resignation edge cases (found by fuzzing)", () => {
     const r = act(s, "p4", { type: "passBid" });
     const paid = transfers(r.events).filter((t) => t.reason === "auction");
     expect(paid.some((t) => t.to === "p3")).toBe(false);
-    expect(paid).toContainEqual({ type: "transfer", from: "p2", to: "p4", amount: 15, reason: "auction" });
+    expect(paid).toContainEqual({
+      type: "transfer",
+      from: "p2",
+      to: "p4",
+      amount: 15,
+      reason: "auction",
+    });
   });
 
   it("if the high bidder resigns, their bid goes with them and bidding reopens", () => {
@@ -223,7 +229,11 @@ describe("resignation edge cases (found by fuzzing)", () => {
     s = act(s, "p2", { type: "bid", amount: 50 }).state;
     s = act(s, "p2", { type: "resign" }).state;
     if (s.turn.phase.kind !== "auction") throw new Error("auction should continue");
-    expect(s.turn.phase.auction).toMatchObject({ highBid: 0, highBidder: null, active: ["p3", "p1"] });
+    expect(s.turn.phase.auction).toMatchObject({
+      highBid: 0,
+      highBidder: null,
+      active: ["p3", "p1"],
+    });
     s = act(s, "p3", { type: "bid", amount: 1 }).state;
     s = act(s, "p1", { type: "passBid" }).state;
     expect(s.properties[5]!.owner).toBe("p3");

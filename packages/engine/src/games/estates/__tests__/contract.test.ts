@@ -308,7 +308,13 @@ describe("random legal play", { timeout: 60_000 }, () => {
 
   it("survives resignations at random moments (any phase, any player)", () => {
     for (let i = 0; i < 40; i++) {
-      playRandom(`resign-${i}`, 3 + (i % 6), 2500, { startingCash: 1500, dealStartingProperties: 2 }, 8);
+      playRandom(
+        `resign-${i}`,
+        3 + (i % 6),
+        2500,
+        { startingCash: 1500, dealStartingProperties: 2 },
+        8,
+      );
     }
   });
 
