@@ -30,7 +30,11 @@ services:
       MAX_CONNECTIONS_PER_IP: ${MAX_CONNECTIONS_PER_IP:-20}
       JOINS_PER_MINUTE: ${JOINS_PER_MINUTE:-30}
       PUBLIC_ROOMS: ${PUBLIC_ROOMS:-true}
-      # Proxies that append to X-Forwarded-For before the server: Traefik + nginx.
+      # Disk cap on saved games (one game, and all together).
+      MAX_SAVED_GAME_KB: ${MAX_SAVED_GAME_KB:-1024}
+      MAX_DATA_MB: ${MAX_DATA_MB:-200}
+      # Proxies that append to X-Forwarded-For before the server: Traefik + nginx (3 with
+      # Cloudflare's proxy in front as well).
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
     volumes:
       - game-data:/data

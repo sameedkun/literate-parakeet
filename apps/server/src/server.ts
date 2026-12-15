@@ -1,6 +1,7 @@
-import { LobbyRoom, matchMaker, Server } from "@colyseus/core";
+import { type AuthContext, type Client, LobbyRoom, matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import type { ServerConfig } from "./config";
+import { guardHttp } from "./http-guard";
 import { Limits } from "./limits";
 import { ESTATES_ROOM, LOBBY_ROOM } from "./protocol";
 import { createEstatesRoom } from "./room/EstatesRoom";
@@ -21,7 +22,14 @@ export async function startServer(
   config: ServerConfig,
   opts: { store?: RoomStore; exitOnShutdown?: boolean } = {},
 ): Promise<RunningServer> {
-  const store = opts.store ?? (config.dataDir ? new FileStore(config.dataDir) : new MemoryStore());
+  const store =
+    opts.store ??
+    (config.dataDir
+      ? new FileStore(config.dataDir, {
+          maxRecordBytes: config.maxSavedGameBytes,
+          maxTotalBytes: config.maxDataBytes,
+        })
+      : new MemoryStore());
   const restores = new Map<string, RoomRecord>();
   const transport = new WebSocketTransport({ pingInterval: 5000, pingMaxRetries: 3 });
   const server = new Server({
@@ -33,14 +41,13 @@ export async function startServer(
       });
     },
   });
-  server.define(LOBBY_ROOM, LobbyRoom);
+  const limits = new Limits(config);
+  server.define(LOBBY_ROOM, countedLobby(limits));
   server
-    .define(
-      ESTATES_ROOM,
-      createEstatesRoom({ config, store, restores, limits: new Limits(config) }),
-    )
+    .define(ESTATES_ROOM, createEstatesRoom({ config, store, restores, limits }))
     .enableRealtimeListing();
   await server.listen(config.port);
+  if (transport.server) guardHttp(transport.server, limits);
   const address = transport.server?.address();
   const port = typeof address === "object" && address ? address.port : config.port;
 
@@ -63,5 +70,19 @@ export async function startServer(
     store,
     restored,
     shutdown: () => server.gracefullyShutdown(false),
+  };
+}
+
+/** The public room list, with its connections counted against the per-address limit. */
+function countedLobby(limits: Limits) {
+  return class CountedLobbyRoom extends LobbyRoom {
+    override onAuth(client: Client, _options: unknown, context: AuthContext): boolean {
+      limits.connect(client.sessionId, limits.clientIp(context));
+      return true;
+    }
+    override onLeave(client: Parameters<LobbyRoom["onLeave"]>[0]): void {
+      limits.disconnect(client.sessionId);
+      super.onLeave(client);
+    }
   };
 }

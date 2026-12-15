@@ -57,19 +57,21 @@ openssl rand -base64 18 | tr '+/' '-_'
 Everything else is optional and has a working default. Leave a variable out to use the default
 (`docker-compose.yml` fills in the defaults).
 
-| Variable                 | Default | Meaning                                                                                                             |
-| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `CREATE_KEY`             | empty   | **Set it.** Needed to create a room; joining by link needs no key. Empty means anyone who finds the URL can create. |
-| `TRUSTED_PROXY_HOPS`     | `2`     | Proxies adding `X-Forwarded-For` before the server: Traefik + nginx = 2. Keep 2 on Dokploy.                         |
-| `MAX_ROOMS`              | `200`   | Rooms open at once (also bounds saved-game disk use)                                                                |
-| `MAX_ROOMS_PER_GUEST`    | `2`     | Rooms one player may have open                                                                                      |
-| `MAX_CONNECTIONS_PER_IP` | `20`    | Live connections per client address                                                                                 |
-| `JOINS_PER_MINUTE`       | `30`    | Create/join attempts per address per minute                                                                         |
-| `PUBLIC_ROOMS`           | `true`  | `false` hides the public room list entirely                                                                         |
-| `SEAT_HOLD_SECONDS`      | `60`    | A dropped player's seat is held this long, then a bot plays it                                                      |
-| `BOT_DELAY_MS`           | `800`   | Pause before a bot acts                                                                                             |
-| `PAUSED_CLOSE_MINUTES`   | `30`    | A game nobody is connected to is closed after this                                                                  |
-| `FINISHED_CLOSE_MINUTES` | `10`    | A finished game stays open this long for the results                                                                |
+| Variable                 | Default | Meaning                                                                                                                                   |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `CREATE_KEY`             | empty   | **Set it.** Needed to create a room; joining by link needs no key. Empty means anyone who finds the URL can create.                       |
+| `TRUSTED_PROXY_HOPS`     | `2`     | Proxies adding `X-Forwarded-For` before the server: Traefik + nginx = 2 (grey cloud). **3** if the Cloudflare proxy (orange cloud) is on. |
+| `MAX_ROOMS`              | `200`   | Rooms open at once                                                                                                                        |
+| `MAX_ROOMS_PER_GUEST`    | `2`     | Rooms one player may have open                                                                                                            |
+| `MAX_CONNECTIONS_PER_IP` | `20`    | Live connections per client address                                                                                                       |
+| `JOINS_PER_MINUTE`       | `30`    | Matchmaking requests (create, join, room list) per address per minute, failed ones included; over it: HTTP 429                            |
+| `PUBLIC_ROOMS`           | `true`  | `false` hides the public room list entirely                                                                                               |
+| `MAX_SAVED_GAME_KB`      | `1024`  | Largest saved game (a full 4-player game is ~40 KB); a bigger one plays on but stops being saved                                          |
+| `MAX_DATA_MB`            | `200`   | All saved games together in the `game-data` volume; past it, saves are skipped                                                            |
+| `SEAT_HOLD_SECONDS`      | `60`    | A dropped player's seat is held this long, then a bot plays it                                                                            |
+| `BOT_DELAY_MS`           | `800`   | Pause before a bot acts                                                                                                                   |
+| `PAUSED_CLOSE_MINUTES`   | `30`    | A game nobody is connected to is closed after this                                                                                        |
+| `FINISHED_CLOSE_MINUTES` | `10`    | A finished game stays open this long for the results                                                                                      |
 
 Set inside the compose file, do not add them in Dokploy: `DATA_DIR=/data` (the volume), `PORT=2567`.
 
@@ -152,5 +154,5 @@ a destination you configure under **Settings, S3 Destinations**, so it is option
 | `502` on `/ws/health`                       | server container not healthy yet or crashed: service **Logs**, container `server`. A bad env value (e.g. a negative number) stops it at boot with the variable name |
 | App loads, "cannot connect" when playing    | domain routes to the wrong service (must be `web`, port 80), or a proxy in front strips WebSockets                                                                  |
 | "An invite key is needed to create a room"  | wrong or missing key in the **Invite key** field                                                                                                                    |
-| Everyone behind one network gets "too many" | raise `MAX_CONNECTIONS_PER_IP` / `JOINS_PER_MINUTE`; check `TRUSTED_PROXY_HOPS=2` so addresses are real ones                                                        |
+| Everyone behind one network gets "too many" | raise `MAX_CONNECTIONS_PER_IP` / `JOINS_PER_MINUTE`; check `TRUSTED_PROXY_HOPS` (2 grey cloud, 3 orange cloud) so addresses are real ones                           |
 | Installed app shows an old version          | open it once online, close fully, reopen (the service worker updates on the next load)                                                                              |

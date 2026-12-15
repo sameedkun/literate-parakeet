@@ -3,7 +3,7 @@ import type { ServerConfig } from "./config";
 
 /**
  * Abuse limits for a public server (docs/proposals/0005-server-protection.md): an invite key for
- * creating rooms, caps on rooms, and per-IP connection and join-attempt limits. Shared by all rooms.
+ * creating rooms, caps on rooms, and per-IP connection and matchmaking-request limits. Shared by all rooms.
  */
 export class Limits {
   /** guestId → number of live rooms they created. */
@@ -21,18 +21,30 @@ export class Limits {
   ) {}
 
   /**
-   * The client address. Behind `trustedProxyHops` proxies that each append the address they saw to
-   * X-Forwarded-For, the real client is that many entries from the end: anything the client put in
-   * front of it is ignored. With no proxy configured, Colyseus' own resolved address is used.
+   * The real client address of an incoming HTTP request or WebSocket upgrade. Behind
+   * `trustedProxyHops` proxies that each append the address they saw to X-Forwarded-For, the
+   * client is that many entries from the end: anything the client put in front of it is ignored.
+   * With no proxy configured (or a request that skipped the proxies), the socket address is used
+   * and address headers are never trusted.
    */
-  clientIp(context: { ip: string | undefined; headers: Headers }): string {
+  resolveIp(remoteAddress: string | undefined, forwardedFor: string | undefined): string {
     const hops = this.config.trustedProxyHops;
-    const forwarded = context.headers.get("x-forwarded-for");
-    if (hops > 0 && forwarded) {
-      const chain = forwarded.split(",").map((s) => s.trim());
-      const ip = chain[Math.max(0, chain.length - hops)];
+    if (hops > 0 && forwardedFor) {
+      const chain = forwardedFor
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const ip = chain.length >= hops ? chain[chain.length - hops] : undefined;
       if (ip) return ip;
     }
+    return remoteAddress ?? "unknown";
+  }
+
+  /**
+   * The client address in a room's onAuth. `guardHttp` has already replaced the request's address
+   * headers with the trusted address, which Colyseus reports as `context.ip`.
+   */
+  clientIp(context: { ip: string | undefined }): string {
     return context.ip ?? "unknown";
   }
 
@@ -60,7 +72,10 @@ export class Limits {
     else this.created.delete(guestId);
   }
 
-  /** Throws if this address joins or creates too often. Counts the attempt. */
+  /**
+   * Throws if this address sends too many matchmaking requests (create, join, list rooms), whether
+   * they succeed or not: this also slows down guessing the invite key or room codes. Counts it.
+   */
   checkAttempt(ip: string): void {
     const t = this.now();
     const recent = (this.attempts.get(ip) ?? []).filter((x) => t - x < 60_000);

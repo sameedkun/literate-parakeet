@@ -1,6 +1,8 @@
 # 0005: Protecting the public game server
 
-Status: **accepted 2026-12-15: option B (in-game limits + invite key).** Implemented; disk cap\ndropped (the room cap bounds saved games).
+Status: **accepted 2026-12-15: option B (in-game limits + invite key).** Implemented in full,
+including the disk cap (`MAX_SAVED_GAME_KB`, `MAX_DATA_MB`) and a matchmaking rate limit at the HTTP
+layer. Settings: `docs/deploy-dokploy.md`.
 
 ## Threat model
 

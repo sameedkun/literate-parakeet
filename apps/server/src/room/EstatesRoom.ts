@@ -158,7 +158,6 @@ export function createEstatesRoom(deps: RoomDeps) {
 
     override onAuth(client: Client, options: unknown, context: AuthContext): GuestAuth {
       const ip = limits.clientIp(context);
-      limits.checkAttempt(ip);
       const opts = (options ?? {}) as { secret?: unknown; name?: unknown };
       const guestId = guestIdFor(opts.secret);
       if (!guestId) throw new Error("A valid guest secret is required");
