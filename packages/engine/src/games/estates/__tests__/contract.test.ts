@@ -10,7 +10,7 @@ import { setup } from "../setup";
 import { configFromPreset } from "../config/presets";
 import type { RuleOverrides } from "../config/rules";
 import type { EstatesAction, LegalAction } from "../types/actions";
-import type { EstatesState } from "../types/state";
+import type { EstatesState, TradeBundle } from "../types/state";
 import { playerView } from "../view";
 import { act, actError, newGame, rigDice, seats } from "./helpers";
 
@@ -100,7 +100,30 @@ function pick<T>(rng: RngState, items: readonly T[]): [T, RngState] {
   return [items[i] as T, next];
 }
 
-function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, RngState] {
+function randomBundle(rng: RngState, state: EstatesState, owner: string): [TradeBundle, RngState] {
+  const mine = Object.entries(state.properties)
+    .filter(([, ps]) => ps.owner === owner)
+    .map(([k]) => Number(k));
+  const cash = state.players.find((p) => p.id === owner)?.cash ?? 0;
+  let coin: number;
+  [coin, rng] = randomInt(rng, 2);
+  const tiles: number[] = [];
+  if (coin === 1 && mine.length > 0) {
+    let tile: number;
+    [tile, rng] = pick(rng, mine);
+    tiles.push(tile);
+  }
+  let amount: number;
+  [amount, rng] = randomInt(rng, Math.min(cash, 150) + 1);
+  return [{ cash: amount, tiles, jailCards: [] }, rng];
+}
+
+function concretize(
+  rng: RngState,
+  legal: LegalAction,
+  state: EstatesState,
+  actor: string,
+): [EstatesAction | null, RngState] {
   switch (legal.type) {
     case "bid": {
       const span = Math.min(legal.max, legal.min + 120) - legal.min + 1;
@@ -114,9 +137,24 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
       const [tile, next] = pick(rng, legal.tiles);
       return [{ type: legal.type, tile }, next];
     }
-    case "proposeTrade":
-    case "counterTrade":
-      return [null, rng];
+    case "proposeTrade": {
+      let to: string;
+      let give: TradeBundle;
+      let receive: TradeBundle;
+      [to, rng] = pick(rng, legal.partners);
+      [give, rng] = randomBundle(rng, state, actor);
+      [receive, rng] = randomBundle(rng, state, to);
+      return [{ type: "proposeTrade", to, give, receive }, rng];
+    }
+    case "counterTrade": {
+      const offer = state.trades.find((t) => t.id === legal.tradeId);
+      if (!offer) return [null, rng];
+      let give: TradeBundle;
+      let receive: TradeBundle;
+      [give, rng] = randomBundle(rng, state, actor);
+      [receive, rng] = randomBundle(rng, state, offer.from);
+      return [{ type: "counterTrade", tradeId: legal.tradeId, give, receive }, rng];
+    }
     case "chooseShortcut": {
       const [steps, next] = pick(rng, legal.steps);
       return [{ type: "chooseShortcut", steps }, next];
@@ -130,8 +168,23 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
   }
 }
 
-const ASSET_TYPES = new Set<string>(["build", "sellBuilding", "mortgage", "unmortgage"]);
-
+/** Management actions: chosen about a quarter of the time so games still progress. */
+const ASSET_TYPES = new Set<string>([
+  "build",
+  "sellBuilding",
+  "mortgage",
+  "unmortgage",
+  "proposeTrade",
+  "cancelTrade",
+]);
+/** Random trade contents may be refused by validation (that's fine: the template is a shape). */
+const TEMPLATE_ERRORS = new Set([
+  "INVALID_TRADE",
+  "INSUFFICIENT_FUNDS",
+  "HAS_BUILDINGS",
+  "NOT_OWNER",
+  "TRADE_LIMIT",
+]);
 function playRandom(seed: string, players: number, maxActions: number, tweaks: RuleOverrides = {}) {
   const config = configFromPreset("classic", { tweaks });
   const setupResult = setup({ config, seed, seats: seats(players) });
@@ -144,10 +197,16 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
   let debts = 0;
   let builds = 0;
   let mortgages = 0;
+  let trades = 0;
   for (let n = 0; n < maxActions && !state.result; n++) {
     const who = pending(state);
     if (!who) break;
-    const actor = who.actors[0]!;
+    // The primary actor usually acts; trade responders get a turn now and then.
+    let actorRoll: number;
+    [actorRoll, rng] = randomInt(rng, 3);
+    const responders = who.actors.slice(1);
+    let actor = who.actors[0]!;
+    if (actorRoll === 0 && responders.length > 0) [actor, rng] = pick(rng, responders);
     const options = getLegalActions(state, actor);
     expect(
       options.length,
@@ -162,11 +221,14 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
     let choice: LegalAction;
     [choice, rng] = pick(rng, pool);
     let action: EstatesAction | null;
-    [action, rng] = concretize(rng, choice);
+    [action, rng] = concretize(rng, choice, state, actor);
     if (!action) continue;
     const r = applyAction(state, { actor, action });
-    if (!r.ok)
+    if (!r.ok) {
+      const fromTemplate = choice.type === "proposeTrade" || choice.type === "counterTrade";
+      if (fromTemplate && TEMPLATE_ERRORS.has(r.error.code)) continue;
       throw new Error(`legal action failed: ${actor} ${JSON.stringify(action)} -> ${r.error.code}`);
+    }
     const violations = checkInvariants(state, r.value.state, r.value.events);
     expect(violations, `seed ${seed}, action ${n}: ${JSON.stringify(action)}`).toEqual([]);
     state = r.value.state;
@@ -176,12 +238,13 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
       if (e.type === "debtOpened") debts++;
       if (e.type === "buildingChanged" && e.to > e.from) builds++;
       if (e.type === "mortgageChanged" && e.mortgaged) mortgages++;
+      if (e.type === "tradeResolved" && e.outcome === "accepted") trades++;
     }
   }
-  return { initial, final: state, log, bankruptcies, debts, builds, mortgages };
+  return { initial, final: state, log, bankruptcies, debts, builds, mortgages, trades };
 }
 
-describe("random legal play", () => {
+describe("random legal play", { timeout: 60_000 }, () => {
   it("keeps every invariant over many seeded games with default rules (2–8 players)", () => {
     for (let i = 0; i < 25; i++) playRandom(`fuzz-${i}`, 2 + (i % 7), 1500);
   });
@@ -207,6 +270,17 @@ describe("random legal play", () => {
     }
     expect(builds).toBeGreaterThan(20);
     expect(mortgages).toBeGreaterThan(20);
+  });
+
+  it("exercises trades (propose, counter, accept, stale and cancelled offers)", () => {
+    let trades = 0;
+    for (let i = 0; i < 15; i++) {
+      trades += playRandom(`trade-${i}`, 2 + (i % 7), 2000, {
+        startingCash: 2500,
+        dealStartingProperties: 2,
+      }).trades;
+    }
+    expect(trades).toBeGreaterThan(10);
   });
 
   it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {

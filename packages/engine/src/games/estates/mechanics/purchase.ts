@@ -1,7 +1,8 @@
 import type { PlayerId } from "../../../core/game-module";
 import { activePlayers, emit, getPlayer, isBuyable, tileAt, transfer, type Ctx } from "../context";
 import { fail } from "../types/errors";
-import type { AuctionState, Continuation } from "../types/state";
+import type { AuctionState, Claim, Continuation } from "../types/state";
+import { payClaims } from "./debt";
 import { continueWith, requireTurnPlayer } from "./turn";
 
 function requireBuyDecision(ctx: Ctx, actor: PlayerId): { tile: number; resume: Continuation } {
@@ -47,7 +48,12 @@ export function giveProperty(
  * Starts a turn-order auction for the first lot. Bidders are all active players in seat order,
  * starting after the turn player (who bids last).
  */
-export function startAuction(ctx: Ctx, lots: number[], resume: Continuation): void {
+export function startAuction(
+  ctx: Ctx,
+  lots: number[],
+  resume: Continuation,
+  payout: Claim[] | null = null,
+): void {
   const [tile, ...queue] = lots;
   if (tile === undefined) {
     continueWith(ctx, resume);
@@ -71,6 +77,7 @@ export function startAuction(ctx: Ctx, lots: number[], resume: Continuation): vo
     active,
     nextBidder: first,
     queue,
+    payout,
     resume,
   };
   s.turn.phase = { kind: "auction", auction };
@@ -124,7 +131,8 @@ function settleAuction(ctx: Ctx, auction: AuctionState): void {
   const won = highBidder !== null && active.length === 1 && active[0] === highBidder;
   if (!won && active.length > 0) return;
   if (won) {
-    transfer(ctx, highBidder, "bank", auction.highBid, "auction");
+    if (auction.payout) payClaims(ctx, highBidder, auction.highBid, auction.payout, "auction");
+    else transfer(ctx, highBidder, "bank", auction.highBid, "auction");
     giveProperty(ctx, auction.tile, highBidder, "auction");
   }
   emit(ctx, {
@@ -133,5 +141,6 @@ function settleAuction(ctx: Ctx, auction: AuctionState): void {
     winner: won ? highBidder : null,
     price: won ? auction.highBid : 0,
   });
-  startAuction(ctx, auction.queue, auction.resume);
+  const payout = auction.payout?.filter((c) => c.remaining > 0) ?? [];
+  startAuction(ctx, auction.queue, auction.resume, payout.length > 0 ? payout : null);
 }

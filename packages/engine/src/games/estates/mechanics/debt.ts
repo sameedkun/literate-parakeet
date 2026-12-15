@@ -2,10 +2,11 @@ import type { PlayerId } from "../../../core/game-module";
 import { buildingCostOnTile } from "../board";
 import { emit, getPlayer, transfer, type Ctx } from "../context";
 import { fail } from "../types/errors";
-import type { Continuation, Debt, DebtReason, Party } from "../types/state";
+import type { TransferReason } from "../types/events";
+import type { Claim, Continuation, Debt, DebtReason, EstatesState, Party } from "../types/state";
 import { checkLastPlayerStanding } from "./endgame";
-import { removeBidder } from "./purchase";
-import { continueWith, nextTurn } from "./turn";
+import { removeBidder, startAuction } from "./purchase";
+import { continueWith } from "./turn";
 
 /**
  * Charges a player. Pays immediately if they can afford it and returns true. Otherwise opens
@@ -35,24 +36,31 @@ export function charge(
   return false;
 }
 
-function reasonToTransfer(reason: DebtReason) {
+function reasonToTransfer(reason: DebtReason): TransferReason {
   switch (reason) {
     case "rent":
-      return "rent" as const;
+      return "rent";
     case "tax":
-      return "tax" as const;
+      return "tax";
     case "card":
     case "repairs":
-      return "card" as const;
+      return "card";
     case "jailFine":
-      return "jailFine" as const;
+      return "jailFine";
     case "mortgageInterest":
-      return "mortgageInterest" as const;
+      return "mortgageInterest";
   }
 }
 
-export function debtTotal(debt: Debt): number {
-  return debt.payments.reduce((sum, p) => sum + p.amount, 0);
+/** Payments still owed: payments to players who have since gone bankrupt are dropped. */
+export function livePayments(s: EstatesState, debt: Debt): Debt["payments"] {
+  return debt.payments.filter(
+    (p) => p.to === "bank" || p.to === "pot" || getPlayer(s, p.to).status === "active",
+  );
+}
+
+export function debtTotal(s: EstatesState, debt: Debt): number {
+  return livePayments(s, debt).reduce((sum, p) => sum + p.amount, 0);
 }
 
 function requireDebtor(ctx: Ctx, actor: PlayerId): Debt {
@@ -66,76 +74,169 @@ function requireDebtor(ctx: Ctx, actor: PlayerId): Debt {
 export function payDebt(ctx: Ctx, actor: PlayerId): void {
   const debt = requireDebtor(ctx, actor);
   const player = getPlayer(ctx.s, actor);
-  const total = debtTotal(debt);
+  const payments = livePayments(ctx.s, debt);
+  const total = payments.reduce((sum, p) => sum + p.amount, 0);
   if (player.cash < total) fail("INSUFFICIENT_FUNDS", `You owe ${total} and have ${player.cash}`);
-  for (const p of debt.payments)
-    transfer(ctx, actor, p.to, p.amount, reasonToTransfer(debt.reason));
+  for (const p of payments) transfer(ctx, actor, p.to, p.amount, reasonToTransfer(debt.reason));
   emit(ctx, { type: "debtPaid", debtor: actor });
-  finishDebt(ctx);
+  continueWith(ctx, afterSettling(ctx));
 }
 
 export function declareBankruptcy(ctx: Ctx, actor: PlayerId): void {
   const debt = requireDebtor(ctx, actor);
-  const creditors = [...new Set(debt.payments.map((p) => p.to))];
-  const single = creditors.length === 1 ? creditors[0] : undefined;
-  goBankrupt(ctx, actor, single ?? "bank");
-  finishDebt(ctx);
-}
-
-/** Drops the settled debt and continues with the next debt or the turn. */
-function finishDebt(ctx: Ctx): void {
-  const phase = ctx.s.turn.phase;
-  if (phase.kind !== "debt") return;
-  phase.debts.shift();
-  // Skip debts of players who went bankrupt meanwhile.
-  while (phase.debts[0] && getPlayer(ctx.s, phase.debts[0].debtor).status === "bankrupt") {
-    phase.debts.shift();
+  const after = afterSettling(ctx);
+  const payments = livePayments(ctx.s, debt);
+  const parties = [...new Set(payments.map((p) => p.to))];
+  const only = parties.length === 1 ? parties[0] : undefined;
+  if (only !== undefined && only !== "bank" && only !== "pot") {
+    goBankrupt(ctx, actor, { kind: "player", to: only }, after);
+  } else {
+    // The bank, the pot, or several creditors: claims are paid from cash, then auctions.
+    goBankrupt(ctx, actor, { kind: "claims", claims: claimsFor(ctx.s, actor, payments) }, after);
   }
-  if (phase.debts.length > 0 || ctx.s.result) return;
-  continueWith(ctx, phase.resume);
 }
 
 /**
- * Removes a player from the game. To a player: buildings are sold back to the bank, then all
- * cash, properties (still mortgaged) and jail cards go to the creditor. To the bank: buildings
- * return to supply, properties return to the bank unowned, cash goes to the bank.
- *
- * Milestone 4 adds: bank auctions of the properties and proportional splits between several
- * creditors.
+ * Pops the settled debt off the queue (and debts of players who have gone bankrupt since) and
+ * returns what to do next: the remaining debts, or the turn's continuation.
  */
-export function goBankrupt(ctx: Ctx, playerId: PlayerId, to: Party): void {
+function afterSettling(ctx: Ctx): Continuation {
+  const phase = ctx.s.turn.phase;
+  if (phase.kind !== "debt") return { kind: "postRoll" };
+  const [, ...rest] = phase.debts;
+  return rest.length > 0 ? { kind: "debts", debts: rest, resume: phase.resume } : phase.resume;
+}
+
+/** Claims in seat order starting after the debtor (that order breaks rounding ties). */
+function claimsFor(s: EstatesState, debtor: PlayerId, payments: Debt["payments"]): Claim[] {
+  const seats = s.players.map((p) => p.id);
+  const start = seats.indexOf(debtor);
+  const rank = (to: Party) => {
+    if (to === "bank" || to === "pot") return seats.length;
+    return (seats.indexOf(to) - start + seats.length) % seats.length;
+  };
+  const merged = new Map<Party, number>();
+  for (const p of payments) merged.set(p.to, (merged.get(p.to) ?? 0) + p.amount);
+  return [...merged.entries()]
+    .map(([to, remaining]) => ({ to, remaining }))
+    .sort((a, b) => rank(a.to) - rank(b.to));
+}
+
+/**
+ * Splits `amount` across claims in proportion to what each is still owed, capped at each claim.
+ * Whole numbers: floors first, then leftover units one at a time in claim order. Returns the
+ * shares and what is left over (which goes to the bank).
+ */
+export function splitProportionally(
+  amount: number,
+  claims: readonly Claim[],
+): { shares: { to: Party; amount: number }[]; rest: number } {
+  const owed = claims.reduce((sum, c) => sum + c.remaining, 0);
+  if (owed === 0) return { shares: [], rest: amount };
+  if (amount >= owed) {
+    return { shares: claims.map((c) => ({ to: c.to, amount: c.remaining })), rest: amount - owed };
+  }
+  const shares = claims.map((c) => ({
+    to: c.to,
+    amount: Math.floor((amount * c.remaining) / owed),
+  }));
+  let left = amount - shares.reduce((sum, x) => sum + x.amount, 0);
+  for (let i = 0; left > 0; i = (i + 1) % shares.length) {
+    const share = shares[i];
+    const claim = claims[i];
+    if (share && claim && share.amount < claim.remaining) {
+      share.amount += 1;
+      left -= 1;
+    }
+  }
+  return { shares, rest: 0 };
+}
+
+/** Pays `amount` from `from` to the claims (reducing them); the rest goes to the bank. */
+export function payClaims(
+  ctx: Ctx,
+  from: Party,
+  amount: number,
+  claims: Claim[],
+  reason: TransferReason,
+): void {
+  const { shares, rest } = splitProportionally(amount, claims);
+  const totals = new Map<Party, number>();
+  for (const share of shares) {
+    const claim = claims.find((c) => c.to === share.to);
+    if (claim) claim.remaining -= share.amount;
+    totals.set(share.to, (totals.get(share.to) ?? 0) + share.amount);
+  }
+  totals.set("bank", (totals.get("bank") ?? 0) + rest);
+  for (const [to, total] of totals) transfer(ctx, from, to, total, reason);
+}
+
+export type BankruptcyTarget =
+  | { kind: "player"; to: PlayerId }
+  /** The bank/pot or several creditors: cash pays the claims; properties are auctioned. */
+  | { kind: "claims"; claims: Claim[] }
+  /** Resignation outside the resigner's own turn: like the bank, but the properties are
+   *  auctioned when the current turn ends. */
+  | { kind: "resign" };
+
+/**
+ * Removes a player from the game and then continues with `after` (null = leave the current
+ * phase alone, e.g. someone else's auction is still running).
+ *
+ * - To one player: buildings are sold back to the bank, then cash, properties (still mortgaged)
+ *   and jail cards go to that player.
+ * - Claims (bank, pot or several creditors): buildings are sold back to the bank, the cash is
+ *   split across the claims in proportion, and the properties are auctioned one by one; auction
+ *   proceeds pay the claims down, the rest goes to the bank.
+ * - Resignation outside the resigner's turn: as for the bank, but the auctions wait until the
+ *   current turn ends (`deferredLots`).
+ */
+export function goBankrupt(
+  ctx: Ctx,
+  playerId: PlayerId,
+  target: BankruptcyTarget,
+  after: Continuation | null,
+): void {
   const s = ctx.s;
   const player = getPlayer(s, playerId);
-  const creditor = to === "bank" || to === "pot" ? null : getPlayer(s, to);
+  const creditor = target.kind === "player" ? getPlayer(s, target.to) : null;
   const rate = s.config.rules.buildingSellbackRate;
+  const lots: number[] = [];
 
   for (const [key, ps] of Object.entries(s.properties)) {
     if (ps.owner !== playerId) continue;
     const tile = Number(key);
     if (ps.buildings > 0) {
       const level = ps.buildings;
-      if (creditor) {
+      if (target.kind !== "resign") {
         const refund = Math.floor(buildingCostOnTile(s.config.map, tile, level) * rate);
         transfer(ctx, "bank", playerId, refund, "sellBuilding");
       }
-      returnBuildings(ctx, tile, level);
+      returnBuildings(ctx, level);
       ps.buildings = 0;
       emit(ctx, { type: "buildingChanged", tile, from: level, to: 0 });
     }
     if (creditor) {
       ps.owner = creditor.id;
       emit(ctx, { type: "propertyAcquired", player: creditor.id, tile, how: "bankruptcy" });
-    } else {
-      ps.owner = null;
-      if (ps.mortgaged) {
-        ps.mortgaged = false;
-        emit(ctx, { type: "mortgageChanged", tile, mortgaged: false });
-      }
-      emit(ctx, { type: "propertyReturned", tile });
+      continue;
     }
+    ps.owner = null;
+    if (ps.mortgaged) {
+      ps.mortgaged = false;
+      emit(ctx, { type: "mortgageChanged", tile, mortgaged: false });
+    }
+    emit(ctx, { type: "propertyReturned", tile });
+    lots.push(tile);
   }
 
-  transfer(ctx, playerId, creditor ? creditor.id : "bank", player.cash, "bankruptcy");
+  if (creditor) {
+    transfer(ctx, playerId, creditor.id, player.cash, "bankruptcy");
+  } else if (target.kind === "claims") {
+    payClaims(ctx, playerId, player.cash, target.claims, "bankruptcy");
+  } else {
+    transfer(ctx, playerId, "bank", player.cash, "bankruptcy");
+  }
 
   for (const card of player.jailCards) {
     if (creditor) creditor.jailCards.push(card);
@@ -145,22 +246,53 @@ export function goBankrupt(ctx: Ctx, playerId: PlayerId, to: Party): void {
   player.jail = null;
   player.status = "bankrupt";
   player.bankruptAt = s.seq;
-  emit(ctx, { type: "bankrupt", player: playerId, to: creditor ? creditor.id : "bank" });
+  const to = creditor
+    ? creditor.id
+    : target.kind === "claims" && target.claims.length > 1
+      ? "creditors"
+      : "bank";
+  emit(ctx, { type: "bankrupt", player: playerId, to });
 
-  // Cancel trades involving the player.
   s.trades = s.trades.filter((t) => {
     if (t.from !== playerId && t.to !== playerId) return true;
     emit(ctx, { type: "tradeResolved", id: t.id, outcome: "cancelled" });
     return false;
   });
 
-  if (s.turn.phase.kind === "auction") removeBidder(ctx, s.turn.phase.auction, playerId);
+  if (target.kind === "resign") s.deferredLots.push(...lots);
   if (checkLastPlayerStanding(ctx)) return;
-  if (s.turn.player === playerId && s.turn.phase.kind !== "debt") nextTurn(ctx);
+  if (target.kind === "claims" && lots.length > 0) {
+    const open = target.claims.filter((c) => c.remaining > 0 && c.to !== "bank" && c.to !== "pot");
+    startAuction(ctx, lots, after ?? { kind: "postRoll" }, open.length > 0 ? open : null);
+    return;
+  }
+  if (after) continueWith(ctx, after);
 }
 
-/** Returns buildings from a tile at `level` to the bank supply. */
-export function returnBuildings(ctx: Ctx, _tile: number, level: number): void {
+/**
+ * A player leaves the game for good, at any time: bankruptcy to the bank. They leave any running
+ * auction, their debts are dropped, and if it was their turn the turn passes on.
+ */
+export function resign(ctx: Ctx, actor: PlayerId): void {
+  const s = ctx.s;
+  if (s.turn.phase.kind === "auction") removeBidder(ctx, s.turn.phase.auction, actor);
+  if (s.result) return;
+  const phase = s.turn.phase;
+  let after: Continuation | null = null;
+  if (phase.kind === "debt") {
+    const debts = phase.debts.filter((d) => d.debtor !== actor);
+    after = debts.length > 0 ? { kind: "debts", debts, resume: phase.resume } : phase.resume;
+  } else if (s.turn.player === actor && phase.kind !== "auction") {
+    after = { kind: "postRoll" }; // continueWith sees the bankrupt turn player and moves on
+  }
+  // Resigning is bankruptcy to the bank. On your own turn the auctions run straight away;
+  // otherwise they wait until the current turn ends, so nobody else's turn is interrupted.
+  const ownTurn = s.turn.player === actor && phase.kind !== "auction";
+  goBankrupt(ctx, actor, ownTurn ? { kind: "claims", claims: [] } : { kind: "resign" }, after);
+}
+
+/** Returns buildings at `level` on a tile to the bank supply. */
+export function returnBuildings(ctx: Ctx, level: number): void {
   const bank = ctx.s.bank;
   if (level === 5) {
     if (bank.hotels !== null) bank.hotels += 1;

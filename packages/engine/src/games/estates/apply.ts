@@ -1,12 +1,22 @@
 import type { ActionEnvelope } from "../../core/game-module";
 import { err, ok, type Result } from "../../core/result";
 import { cloneState, getPlayer, type Ctx } from "./context";
-import { debtTotal, declareBankruptcy, payDebt } from "./mechanics/debt";
+import { debtTotal, declareBankruptcy, payDebt, resign } from "./mechanics/debt";
 import { endGame } from "./mechanics/endgame";
 import { bid, buy, decline, passBid } from "./mechanics/purchase";
 import { build, mortgage, sellBuilding, unmortgage } from "./mechanics/building";
 import { useJailCard } from "./mechanics/cards";
 import { chooseDestination, chooseShortcut, endTurn, payJailFine, roll } from "./mechanics/turn";
+import {
+  acceptTrade,
+  canRespond,
+  cancelOffersWithMovedAssets,
+  cancelTrade,
+  counterTrade,
+  proposeTrade,
+  rejectAllOffers,
+  rejectTrade,
+} from "./mechanics/trade";
 import { primaryActor } from "./pending";
 import { actionSchema } from "./types/action-schema";
 import type { EstatesAction } from "./types/actions";
@@ -31,6 +41,7 @@ export function applyAction(
   const ctx: Ctx = { s: cloneState(state), events: [] };
   try {
     dispatch(ctx, envelope.actor, action);
+    cancelOffersWithMovedAssets(ctx);
   } catch (e) {
     if (e instanceof RuleViolation) return err({ code: e.code, message: e.message });
     throw e;
@@ -89,18 +100,26 @@ function dispatch(ctx: Ctx, actor: string, action: EstatesAction): void {
     case "unmortgage":
       return unmortgage(ctx, actor, action.tile);
     case "proposeTrade":
+      return proposeTrade(ctx, actor, action.to, action.give, action.receive);
     case "counterTrade":
+      return counterTrade(ctx, actor, action.tradeId, action.give, action.receive);
     case "acceptTrade":
+      return acceptTrade(ctx, actor, action.tradeId);
     case "rejectTrade":
+      return rejectTrade(ctx, actor, action.tradeId);
     case "cancelTrade":
+      return cancelTrade(ctx, actor, action.tradeId);
     case "resign":
-      return fail("WRONG_PHASE", `"${action.type}" is not available yet`);
+      return resign(ctx, actor);
   }
 }
 
 /** Applies the default move for whoever the game is waiting on. */
 function timeout(ctx: Ctx): void {
   const s = ctx.s;
+  // Answerable trade offers expire first (matching pending()'s trade timer); the next timeout
+  // acts for whoever the game waits on.
+  if (s.trades.length > 0 && canRespond(s)) return rejectAllOffers(ctx);
   const actor = primaryActor(s);
   if (actor === null) return fail("GAME_OVER", "The game is over");
   const phase = s.turn.phase;
@@ -115,7 +134,7 @@ function timeout(ctx: Ctx): void {
       return s.turn.rollAgain ? roll(ctx, actor) : endTurn(ctx, actor);
     case "debt": {
       const debt = phase.debts[0];
-      if (debt && getPlayer(s, actor).cash >= debtTotal(debt)) return payDebt(ctx, actor);
+      if (debt && getPlayer(s, actor).cash >= debtTotal(s, debt)) return payDebt(ctx, actor);
       return declareBankruptcy(ctx, actor);
     }
     case "speedChoice": {

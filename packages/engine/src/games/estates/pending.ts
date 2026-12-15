@@ -1,4 +1,5 @@
 import type { Pending, PlayerId, TimeoutKind } from "../../core/game-module";
+import { canRespond } from "./mechanics/trade";
 import type { EstatesState } from "./types/state";
 
 function timer(s: EstatesState, kind: TimeoutKind): Pending["timeout"] {
@@ -40,6 +41,10 @@ export function pending(s: EstatesState): Pending | null {
         : phase.kind === "speedChoice"
           ? "choice"
           : "turn";
-  const responders = s.trades.map((t) => t.to).filter((id) => id !== actor);
-  return { actors: [actor, ...new Set(responders)], timeout: timer(s, kind) };
+  // Trade responders count only in phases where offers can be answered.
+  const answerable = s.trades.length > 0 && canRespond(s);
+  const responders = answerable ? s.trades.map((t) => t.to).filter((id) => id !== actor) : [];
+  // While offers can be answered, the trade-response timer applies (a timeout rejects them all).
+  const tradeTimer = answerable ? timer(s, "tradeResponse") : null;
+  return { actors: [actor, ...new Set(responders)], timeout: tradeTimer ?? timer(s, kind) };
 }
