@@ -2,6 +2,71 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): UX polish; handover to the cloud project
+
+**Done**
+
+- **PR #13 merged** (`d3b2521`): the play-test fixes (B1–B6), the leave-game confirmation, the
+  Playwright e2e suite in CI, and the play-test report.
+- **UX polish (PR #14).** All 12 items you picked from the play-test report:
+  - bots ration their trade offers to humans;
+  - phone buy facts;
+  - a specific reason for every disabled button;
+  - the menu pauses the game;
+  - End game shows the standings;
+  - the phone move bar can't shift;
+  - the shared-phone bid bar;
+  - the resign and bankruptcy log wording;
+  - the overbid hint;
+  - no playback controls after the game;
+  - Setup wording.
+- **Also in PR #14:** the speed die's destinations are marked on the board. Proposal 0002 asked for
+  this, and it was missing.
+- **Engine changes (all small, none to rules or saved data):**
+  - error codes `SET_MORTGAGED` and `NO_BUILDINGS`;
+  - a `resigned` event;
+  - `propertyReturned.mortgaged`;
+  - `newBotMemory({ humans })`.
+  - Simulations are unchanged: offers between bots aren't rationed.
+- **E2E:** 23 tests. New coverage includes selling houses to pay a debt and the speed-die
+  highlight.
+
+**Where things stand**
+
+- **Open PRs:** #14 (UX polish), to be squash-merged when CI is green. No other open PRs. Branch
+  `ux/polish-1` goes once #14 is merged.
+- **`main`:** M1, M2, the play-test fixes and (after #14) the UX polish. Every check passes
+  locally:
+  - typecheck, lint, format;
+  - unit tests;
+  - e2e (23);
+  - layout check;
+  - a 50-game sim sample.
+- **Open issues** (`docs/issues.md`):
+  - I-001: real-time auction mode (idea, Phase 3);
+  - I-002: TypeScript pinned to 6.0.x for typescript-eslint;
+  - I-003: maps in network snapshots (Phase 3);
+  - I-005: `structuredClone` per action (perf, fine for now);
+  - I-012: e2e seeds depend on the bots; re-pick them when bots change (M5);
+  - I-013: the log is ~60 px tall at 1366×650; consider inspector/log tabs (polish milestone);
+  - I-014: saves must keep each bot's memory (offer rationing, bid attempts), or bots repeat
+    offers after a reload (M3).
+- **Not verified by hand:** real touch on a phone. The e2e phone tests use emulated touch.
+
+**Next** (moving to a cloud project with parallel threads; not started here)
+
+- **M3, saved games and undo:**
+  - autosave;
+  - Continue on Home;
+  - restore by replaying the action log, plus bot memory (I-014);
+  - compatibility fixture replay tests;
+  - `engineVersion`.
+  - The leave-game confirmation can go once saving works.
+- **M4:** trades (proposing, counter-offers, the trade dialog).
+- **M5:** bot levels with the head-to-head sim report; re-pick the e2e seeds (I-012).
+- **M6:** settings, how to play, the PWA install and the offline test.
+- **Then:** the end-of-Phase-2 review.
+
 ## 2026-12-15 — Session 2 (cont.): play-test after M2, fixes, e2e tests
 
 **Done**

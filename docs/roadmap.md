@@ -2,18 +2,18 @@
 
 Single source of truth for what's next. Status: `todo` / `in progress` / `done`.
 
-| Phase | Name                                    | Status                                            |
-| ----- | --------------------------------------- | ------------------------------------------------- |
-| 0     | Repo scaffold, docs, CI                 | done                                              |
-| 1     | Engine + debug viewer                   | done (awaiting review)                            |
-| 2     | Local play (offline modes 1 and 2)      | in progress (M2 done, play-tested; M3 saves next) |
-| 3     | Online multiplayer                      | todo                                              |
-| 4     | Accounts, friends, stats                | todo                                              |
-| 5     | Content (maps, variants, editor)        | todo                                              |
-| 6     | Desktop app + LAN play (offline mode 3) | todo                                              |
-| 7     | Deployment (Docker, Dokploy)            | todo                                              |
-| 8     | Android (Capacitor APK)                 | todo                                              |
-| Later | More games on the same platform         | todo                                              |
+| Phase | Name                                    | Status                                                         |
+| ----- | --------------------------------------- | -------------------------------------------------------------- |
+| 0     | Repo scaffold, docs, CI                 | done                                                           |
+| 1     | Engine + debug viewer                   | done (awaiting review)                                         |
+| 2     | Local play (offline modes 1 and 2)      | in progress (M2 done, play-tested and polished; M3 saves next) |
+| 3     | Online multiplayer                      | todo                                                           |
+| 4     | Accounts, friends, stats                | todo                                                           |
+| 5     | Content (maps, variants, editor)        | todo                                                           |
+| 6     | Desktop app + LAN play (offline mode 3) | todo                                                           |
+| 7     | Deployment (Docker, Dokploy)            | todo                                                           |
+| 8     | Android (Capacitor APK)                 | todo                                                           |
+| Later | More games on the same platform         | todo                                                           |
 
 ---
 
@@ -83,7 +83,7 @@ green):
 | M5        | Bot difficulty levels (Easy, Normal, Hard) with the head-to-head sim report                                                                                  | todo   |
 | M6        | Settings (handover, bot speed, single-key shortcuts and their off switch), how to play, PWA install and the offline test                                     | todo   |
 
-Play-tested after M2 (`docs/playtests/2026-12-15-m2.md`): bugs fixed, the UX list awaits a decision.
+Play-tested after M2 (`docs/playtests/2026-12-15-m2.md`): bugs fixed (PR #13), the UX list done (PR #14).
 Order changed after the play-test: saves and undo (M3) before trades (M4).
 
 **Scope:** real game UI (board, tokens, dice, property cards, buy/auction/trade/build/mortgage
