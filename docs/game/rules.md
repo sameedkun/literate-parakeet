@@ -17,7 +17,7 @@ Money is always a whole number. Derived amounts are rounded against the player: 
 | `dealStartingProperties`     | 0             | Deal N random buyable tiles to each player for free at setup (round-robin, as supply allows).                                                                                                                                           |
 | `goSalary`                   | 200           | Paid by the bank whenever you pass or land on GO moving forward.                                                                                                                                                                        |
 | `goExactLandingBonus`        | false         | Landing exactly on GO pays the salary twice.                                                                                                                                                                                            |
-| `speedDie`                   | false         | Speed die (§11). _(milestone 2; ignored until then)_                                                                                                                                                                                    |
+| `speedDie`                   | false         | Speed die (§11).                                                                                                                                                                                                                        |
 | `maxConsecutiveDoubles`      | 3             | Rolling this many doubles in one turn sends you to jail instead of moving.                                                                                                                                                              |
 | `auctionOnDecline`           | true          | Declining a purchase starts an auction; when false the tile stays with the bank.                                                                                                                                                        |
 | `auctionMode`                | `"turnOrder"` | Only mode implemented (§3).                                                                                                                                                                                                             |
@@ -25,7 +25,7 @@ Money is always a whole number. Derived amounts are rounded against the player: 
 | `doubleRentOnFullUnbuiltSet` | true          | Base rent doubles when the owner has the whole group and the landed tile has no buildings.                                                                                                                                              |
 | `rentWhileInJail`            | true          | When false, owners in jail collect no rent.                                                                                                                                                                                             |
 | `mortgagedBreaksSetBonus`    | false         | When true, any mortgaged lot in a group cancels the full-set doubling.                                                                                                                                                                  |
-| `freeParkingJackpot`         | false         | Taxes, jail fines and (from M2) card fees go to the pot instead of the bank; Free Parking pays out the pot.                                                                                                                             |
+| `freeParkingJackpot`         | false         | Taxes, jail fines, card fees and repairs go to the pot instead of the bank; Free Parking pays out the pot.                                                                                                                              |
 | `freeParkingJackpotSeed`     | 0             | The bank puts this in the pot at setup and after every payout.                                                                                                                                                                          |
 | `jailFine`                   | 50            | Fine to leave jail.                                                                                                                                                                                                                     |
 | `maxJailTurns`               | 3             | Failed doubles attempts allowed; on the last one the fine is forced and you move.                                                                                                                                                       |
@@ -86,17 +86,36 @@ cash) or decline. On decline, with `auctionOnDecline`, a **turn-order auction** 
 - **Tax:** pay the amount to the bank (or the pot with the jackpot).
 - **Free Parking:** nothing, or with the jackpot, collect the pot (then the bank reseeds it).
 - **Go To Jail:** go straight to jail without passing GO; any extra roll from doubles is lost.
-- **Card tiles:** draw a card _(milestone 2; no effect until then)_.
+- **Card tiles:** draw the top card of that deck (§5).
 
-## 5. Cards _(milestone 2)_
+## 5. Cards
+
+Each map defines its decks, card text and typed effects (see `maps.md`). Decks are shuffled
+with the seeded RNG at setup. A drawn card goes straight to the **bottom** of its deck; a
+get-out-of-jail card is instead **kept** by the player until it is used or traded (or returned
+under its deck if the holder goes bankrupt to the bank). Decks never reshuffle.
+
+| Effect          | Behaviour                                                                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moveTo`        | Advance forward to the tile; salary if you pass Start and `collectGo` is true. Then resolve the tile.                                                                                                                         |
+| `moveBy`        | Forward: like a normal move (salary when passing Start). Backward: no salary. Then resolve the tile.                                                                                                                          |
+| `moveToNearest` | Advance to the next tile of that kind (salary when passing Start). If someone else owns it: transit rent × `rentMultiplier`; utility rent = `fixedDiceMultiplier` × a **fresh** roll of two dice. If unowned, you may buy it. |
+| `bank`          | Collect from the bank, or pay the bank (the pot with the jackpot).                                                                                                                                                            |
+| `eachPlayer`    | Collect from every other active player (each one who can't pay gets their own debt; the turn resumes when all are settled), or pay every other active player (one debt with several creditors if you can't).                  |
+| `repairs`       | Pay `perHouse` for each house and `perHotel` for each hotel you own.                                                                                                                                                          |
+| `goToJail`      | Go directly to jail; any extra roll from doubles is lost.                                                                                                                                                                     |
+| `getOutOfJail`  | Keep the card (§6).                                                                                                                                                                                                           |
+
+Effects chain: a card that moves you onto Go To Jail jails you; onto another card tile draws again;
+onto a property resolves rent or a purchase as usual.
 
 ## 6. Jail
 
-You're in jail after a Go To Jail tile, a card _(M2)_ or too many doubles. Landing on the jail tile
+You're in jail after a Go To Jail tile, a card or too many doubles. Landing on the jail tile
 normally is just visiting. In jail, at the start of your turn you can:
 
 - **Pay the fine** (`jailFine`), then roll and move normally.
-- **Use a jail card** _(milestone 2)_.
+- **Use a jail card** you hold (§5); it goes back under its deck.
 - **Roll for doubles:** doubles release you and you move by that roll, with no extra roll.
   Otherwise you stay and `turnsServed` goes up. On the `maxJailTurns`-th failed attempt the fine is
   forced; if you can't pay, a debt opens, and once it's paid you're released and move by that roll.
@@ -124,7 +143,22 @@ mortgaging and trading arrives in milestones 3–4. Or you can `declareBankruptc
 Bankrupt players are out: they can't act, and open trades involving them are cancelled. If the
 bankrupt player had the turn, the turn passes on.
 
-## 11. Speed die _(milestone 2)_
+## 11. Speed die
+
+With `speedDie`, after a player's first pass of Start, every normal roll adds a third die with
+faces `1, 2, 3, express, express, shortcut`. It isn't used for jail rolls. Doubles (and the
+three-doubles rule) look at the two white dice only.
+
+- **1, 2, 3:** move by the sum of all three dice.
+- **Triples** (the speed die shows the same number as both white dice): move to **any tile** you
+  choose. No extra roll.
+- **Express:** move by the white dice and resolve the tile. Then advance to the next unowned
+  buyable tile, or if everything is owned, to the next tile where you owe rent, and resolve that.
+  If the first tile interrupts (a purchase, auction or debt), the express move happens once it's
+  settled. Being sent to jail cancels it.
+- **Shortcut:** choose to move by either white die or their sum.
+
+Salary is paid as usual when a speed-die move passes Start.
 
 ## 12. Ending the game
 
@@ -149,5 +183,5 @@ player. On the server, `actor` always comes from the authenticated session.
 | auction                 | the pending bidder passes                                        |
 | postRoll                | roll again if doubles allow it, otherwise end the turn           |
 | debt                    | pay if cash covers it, otherwise declare bankruptcy              |
-| speedChoice _(M2)_      | shortcut: the sum of both dice; triple: stay on the current tile |
+| speedChoice             | shortcut: the sum of both dice; triple: stay on the current tile |
 | open trade offer _(M4)_ | rejected                                                         |
