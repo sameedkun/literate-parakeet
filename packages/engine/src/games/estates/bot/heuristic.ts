@@ -35,10 +35,34 @@ export interface BotMemory {
   proposedOn: string[];
   /** Offers made per wanted tile; each new offer for the same tile bids higher. */
   attempts: Record<string, number>;
+  /**
+   * Seats played by people. Bots go easy on them: an offer to a given human at most once every
+   * `HUMAN_OFFER_EVERY` of this bot's own turns, and never the same lots again while ownership in
+   * the groups involved is unchanged. Offers between bots are not limited.
+   */
+  humans: PlayerId[];
+  /** This bot's own turns so far, and the key of the last one counted. */
+  ownTurns: number;
+  lastTurnKey: string | null;
+  /** Per human: the own-turn count when this bot last made them an offer. */
+  lastOfferTo: Record<PlayerId, number>;
+  /** Offers made to humans: the lots both ways, and who owned the groups involved then. */
+  offersToHumans: { to: PlayerId; deal: string; holdings: string }[];
 }
 
-export function newBotMemory(): BotMemory {
-  return { proposedOn: [], attempts: {} };
+/** A bot offers a given human a trade at most once every this many of its own turns. */
+export const HUMAN_OFFER_EVERY = 3;
+
+export function newBotMemory(opts: { humans?: PlayerId[] } = {}): BotMemory {
+  return {
+    proposedOn: [],
+    attempts: {},
+    humans: opts.humans ?? [],
+    ownTurns: 0,
+    lastTurnKey: null,
+    lastOfferTo: {},
+    offersToHumans: [],
+  };
 }
 
 /** The legal-action member whose `type` can be T (templates share one member for several types). */
@@ -75,6 +99,11 @@ class Bot {
     private readonly profile: BotProfile,
   ) {
     this.cash = v.players.find((p) => p.id === me)?.cash ?? 0;
+    const key = `${v.round}:${v.turn.player}`;
+    if (v.turn.player === me && memory.lastTurnKey !== key) {
+      memory.lastTurnKey = key;
+      memory.ownTurns += 1;
+    }
   }
 
   /**
@@ -196,6 +225,50 @@ class Bot {
     return gain >= loss * (completesMine ? 1 : 1.1) && cashAfter >= 0;
   }
 
+  /** Who owns each lot (us, them, or someone else) in the groups the given lots belong to. */
+  private holdings(partner: PlayerId, tiles: number[]): string {
+    const map = this.v.config.map;
+    const groups = [...new Set(tiles.map((t) => this.groupOf(t) ?? `#${t}`))].sort();
+    return groups
+      .map((g) => {
+        const lots = g.startsWith("#") ? [Number(g.slice(1))] : groupTileIndices(map, g);
+        const who = lots.map((i) => {
+          const owner = this.v.properties[i]?.owner;
+          return owner === this.me ? "m" : owner === partner ? "p" : "-";
+        });
+        return `${g}:${who.join("")}`;
+      })
+      .join("|");
+  }
+
+  private dealKey(give: number[], receive: number[]): string {
+    const ids = (tiles: number[]) => [...tiles].sort((a, b) => a - b).join(",");
+    return `${ids(give)}>${ids(receive)}`;
+  }
+
+  /** Offers to humans are rationed (see `BotMemory.humans`); offers to bots are not. */
+  private mayOffer(to: PlayerId, give: number[], receive: number[]): boolean {
+    const m = this.memory;
+    if (!m.humans.includes(to)) return true;
+    const last = m.lastOfferTo[to];
+    if (last !== undefined && m.ownTurns - last < HUMAN_OFFER_EVERY) return false;
+    const deal = this.dealKey(give, receive);
+    const holdings = this.holdings(to, [...give, ...receive]);
+    return !m.offersToHumans.some((o) => o.to === to && o.deal === deal && o.holdings === holdings);
+  }
+
+  private noteOffer(to: PlayerId, give: number[], receive: number[]): void {
+    const m = this.memory;
+    if (!m.humans.includes(to)) return;
+    m.lastOfferTo[to] = m.ownTurns;
+    m.offersToHumans.push({
+      to,
+      deal: this.dealKey(give, receive),
+      holdings: this.holdings(to, [...give, ...receive]),
+    });
+    if (m.offersToHumans.length > 50) m.offersToHumans.shift();
+  }
+
   /**
    * Offer cash for a lot in a group we're close to completing (missing one or two lots). Each
    * repeated offer for the same tile is higher, so stalemates break as players get richer.
@@ -225,12 +298,14 @@ class Bot {
     }
     wanted.sort((a, b) => a.missing - b.missing || this.price(a.tile) - this.price(b.tile));
     for (const { tile, owner, missing } of wanted) {
+      if (!this.mayOffer(owner, [], [tile])) continue;
       const attempts = this.memory.attempts[tile] ?? 0;
       // Start where a "hands them a set" refusal would be, then climb 15% of price per attempt.
       const multiplier = (missing === 1 ? 3.0 : 1.6) + 0.15 * attempts;
       const cash = Math.round(this.price(tile) * multiplier);
       if (this.cash - cash - this.interestOn(tile) < this.reserve) continue;
       this.memory.attempts[tile] = attempts + 1;
+      this.noteOffer(owner, [], [tile]);
       this.memory.proposedOn.push(key);
       if (this.memory.proposedOn.length > 20) this.memory.proposedOn.shift();
       return {
@@ -272,7 +347,9 @@ class Bot {
         // Both sides must cover the mortgage interest on what they receive, or the trade is refused.
         if (this.cash - cash - this.interestOn(want) < this.reserve / 2) continue;
         if (this.cashOf(partner) - this.interestOn(give) < 0) continue;
+        if (!this.mayOffer(partner, [give], [want])) continue;
         this.memory.attempts[attemptKey] = attempts + 1;
+        this.noteOffer(partner, [give], [want]);
         return {
           type: "proposeTrade",
           to: partner,

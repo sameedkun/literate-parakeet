@@ -53,9 +53,7 @@ describe("building", () => {
     s = edit(riverside(), (x) => {
       x.properties[tileIndex(x, "ferry-road")]!.mortgaged = true;
     });
-    expect(actError(s, "p1", { type: "build", tile: idx(s, "willow-walk") })).toBe(
-      "ALREADY_MORTGAGED",
-    );
+    expect(actError(s, "p1", { type: "build", tile: idx(s, "willow-walk") })).toBe("SET_MORTGAGED");
   });
 
   it("builds a house: pays the house cost and takes one from the bank", () => {

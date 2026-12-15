@@ -67,6 +67,7 @@ export function applyEvent(d: State, e: Event): void {
       if (p) p.jail = null;
       return;
     }
+    case "resigned":
     case "bankrupt": {
       const p = player(e.player);
       if (p) p.status = "bankrupt";

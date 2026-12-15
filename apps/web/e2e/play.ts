@@ -11,8 +11,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export interface GameOptions {
   seed: string;
   preset?: "classic" | "quick";
-  /** Setting this customises the rules (the preset becomes "Custom"). */
+  /** Setting these customises the rules (the preset becomes "Custom"). */
   startingCash?: number;
+  roundLimit?: number;
   /** Setup rows (0-based) to switch to Human; row 0 (Player 1) is human already. */
   humans?: number[];
   /** Remove the last default player (Bilal), for a two-player game. */
@@ -25,9 +26,11 @@ const phone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 600;
 export async function newGame(page: Page, o: GameOptions): Promise<void> {
   await page.goto("/new");
   if (o.preset === "quick") await page.getByText("Quick", { exact: true }).click();
-  if (o.startingCash !== undefined) {
+  if (o.startingCash !== undefined || o.roundLimit !== undefined) {
     await page.getByText("Customise rules").click();
-    await page.getByLabel("Starting cash").fill(String(o.startingCash));
+    if (o.startingCash !== undefined)
+      await page.getByLabel("Starting cash").fill(String(o.startingCash));
+    if (o.roundLimit !== undefined) await page.getByLabel("Round limit").fill(String(o.roundLimit));
   }
   for (const row of o.humans ?? []) {
     await page.locator(".player-row").nth(row).getByText("Human", { exact: true }).click();
@@ -104,7 +107,13 @@ export async function raiseCash(page: Page): Promise<string[]> {
     const mortgage = sheet
       .getByRole("button", { name: /^Mortgage/ })
       .and(sheet.locator(":enabled"));
-    const next = (await sell.count()) > 0 ? sell.first() : mortgage.first();
+    const next =
+      (await sell.count()) > 0
+        ? sell.first()
+        : (await mortgage.count()) > 0
+          ? mortgage.first()
+          : null;
+    if (!next) break; // nothing left to raise: the debt can't be paid
     done.push((await next.innerText()).replace(/\s+/g, " ").trim());
     await next.click();
   }
@@ -144,8 +153,10 @@ export async function playUntil(
       (policy.debt ?? "raise") === "raise" &&
       names.includes("Manage")
     ) {
-      moves.push(...(await raiseCash(page)));
-      continue;
+      const raised = await raiseCash(page);
+      moves.push(...raised);
+      if (raised.length > 0) continue;
+      // Nothing left to sell or mortgage: fall through to bankruptcy.
     }
     const pick =
       find(/^I'm /) ??

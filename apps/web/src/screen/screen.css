@@ -280,8 +280,8 @@
       "board"
       "route"
       "event"
-      "panel"
-      "more";
+      "more"
+      "panel";
   }
   .topbar {
     padding: 0 14px;
@@ -416,30 +416,34 @@
     font-weight: 800;
   }
 
-  .phone-panel {
-    grid-area: panel;
+  /* The controls panel sits at the bottom of the page (the 1fr row takes the slack)... */
+  .phone-more {
+    grid-area: more;
     align-self: end;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: var(--outline) solid var(--ink);
     border-radius: 20px 20px 0 0;
   }
-  .phone-more {
-    grid-area: more;
+  /* ...and on phones the move comes last, under them: the end of the page, or the screen's. */
+  .phone-panel {
+    grid-area: panel;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
     background: var(--surface);
+    border-top: var(--outline) solid var(--ink);
+    border-radius: 20px 20px 0 0;
   }
   .phone-panel .deed {
     font-size: 14px;
     box-shadow: none;
   }
-  .phone-panel .controls .button {
+  .phone-more .controls .button {
     flex: 1;
   }
   .phone-watch summary {
@@ -460,39 +464,28 @@
   }
 }
 
-/* Tablets in portrait have height to spare: the board may grow taller than wide. */
-/* Phones: the move stays on screen while the page scrolls, above the route cards and log. */
+/*
+ * Phones: the move is the last thing on the page and sticks to the bottom of the screen, so its
+ * buttons stay put (a longer status line above can't push them) and never fall off-screen. When
+ * nobody here has a move (bots' turns, watching), there is no bar.
+ */
 @media (max-width: 599px) {
   .phone-panel {
     position: sticky;
     bottom: 0;
     z-index: 40;
+    box-shadow: 0 -6px 16px rgb(29 27 76 / 0.12);
   }
-  /* The controls continue the bar's panel (across the grid gap)... */
-  .phone-more {
-    margin-top: -8px;
-  }
-  /* ...and when nobody here has a move (bots, watching), the bar goes and they start the panel. */
   .phone-panel:not(:has(.actions)) {
     display: none;
   }
-  .phone-panel:not(:has(.actions)) + .phone-more {
-    margin-top: 0;
-    padding-top: 12px;
-    border-top: var(--outline) solid var(--ink);
-    border-radius: 20px 20px 0 0;
-  }
 }
 
-/* Tablets: the stage carries the actions, so only the controls show below the board. */
+/* Tablets: the stage carries the actions, so only the controls show below the board. Tablets in
+   portrait also have height to spare: the board may grow taller than wide. */
 @media (min-width: 600px) and (max-width: 1199px) {
   .phone-panel {
     display: none;
-  }
-  .phone-more {
-    padding-top: 12px;
-    border-top: var(--outline) solid var(--ink);
-    border-radius: 20px 20px 0 0;
   }
   .board-col {
     height: min(calc(100dvh - 128px), calc((100vw - 8px) * 1.2));

@@ -106,3 +106,67 @@
 .bid-other .bid-custom {
   margin-top: 6px;
 }
+
+/* Whose bid it is on a shared device: full width, in their colour, with their piece. */
+.bid-bar {
+  --who: var(--ink);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--who);
+  color: var(--on-who, var(--ink));
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+.bid-bar .piece {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+/* Bidding above the lot's price is allowed, but worth a word. */
+.bid-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+/* The facts for a buy decision: phones only (larger screens show the deed on the stage). */
+.buy-facts {
+  display: none;
+}
+@media (max-width: 599px) {
+  .buy-facts {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--surface-quiet);
+    font-size: var(--step--1);
+  }
+  .buy-facts div {
+    display: flex;
+    flex-direction: column;
+  }
+  .buy-facts dt {
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  .buy-facts dd {
+    margin: 0;
+    font-weight: 800;
+  }
+}

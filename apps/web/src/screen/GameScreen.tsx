@@ -1,5 +1,5 @@
 import { estates } from "@game/engine";
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
 import { currentGame, setCurrentGame } from "../app/session";
 import type { Speed } from "../game/animation";
@@ -131,9 +131,45 @@ function Game({ source }: { source: GameSource }) {
   const here = s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
   const focusTile = selected ?? here;
   const over = !!snap.committed.result && !snap.animating;
+  // Ended from the menu: standings shown, the game stops (a rematch's new setup clears it).
+  const [endedSetup, setEndedSetup] = useState<object | null>(null);
+  const endedEarly = endedSetup === snap.setup;
+  const finished = over || endedEarly;
+
+  // A speed-die choice for a human: the board marks where each option lands.
+  const reachable = (() => {
+    const legal = snap.animating ? [] : (snap.human?.legal ?? []);
+    const from = s.players.find((p) => p.id === snap.human?.actor)?.position ?? 0;
+    return legal.flatMap((a) =>
+      a.type === "chooseShortcut"
+        ? a.steps.map((n) => (from + n) % map.tiles.length)
+        : a.type === "chooseDestination"
+          ? a.tiles
+          : [],
+    );
+  })();
+
+  // The menu pauses bots and animations while it's open; closing it resumes, if it paused.
+  const menuPaused = useRef(false);
+  const openMenu = () => {
+    menuPaused.current = !snap.paused;
+    if (!snap.paused) store.pause();
+    setOverlay("menu");
+  };
+  const closeMenu = () => {
+    setOverlay(null);
+    if (menuPaused.current) store.resume();
+    menuPaused.current = false;
+  };
+  const endEarly = () => {
+    menuPaused.current = false;
+    store.pause();
+    setEndedSetup(snap.setup);
+    setOverlay("results");
+  };
 
   // Until saving exists, leaving a game with humans in it loses it: ask first (reload, close, Back).
-  const unsaved = humans > 0 && !snap.committed.result;
+  const unsaved = humans > 0 && !snap.committed.result && !endedEarly;
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
   useEffect(() => {
     if (!unsaved) return;
@@ -179,28 +215,33 @@ function Game({ source }: { source: GameSource }) {
 
   const controls = (where: string, withSpeed: boolean) => (
     <div className="controls">
-      {/* Watching bots, pausing is the screen's primary action; with humans, theirs is. */}
-      <button
-        type="button"
-        className={`button${watching ? " primary" : ""}`}
-        onClick={() => (snap.paused ? store.resume() : store.pause())}
-      >
-        {snap.paused ? "Resume" : "Pause"}
-      </button>
-      <button
-        type="button"
-        className="button"
-        onClick={() => store.skip()}
-        disabled={!snap.animating}
-      >
-        Skip animation
-      </button>
+      {/* Watching bots, pausing is the screen's primary action; with humans, theirs is.
+          Once the game is over there is nothing to pause, skip or speed up. */}
+      {!finished && (
+        <button
+          type="button"
+          className={`button${watching ? " primary" : ""}`}
+          onClick={() => (snap.paused ? store.resume() : store.pause())}
+        >
+          {snap.paused ? "Resume" : "Pause"}
+        </button>
+      )}
+      {!finished && (
+        <button
+          type="button"
+          className="button"
+          onClick={() => store.skip()}
+          disabled={!snap.animating}
+        >
+          Skip animation
+        </button>
+      )}
       {!watching && (
-        <button type="button" className="button" onClick={() => setOverlay("menu")}>
+        <button type="button" className="button" onClick={openMenu}>
           Menu
         </button>
       )}
-      {withSpeed && speed(where)}
+      {withSpeed && !finished && speed(where)}
     </div>
   );
 
@@ -294,6 +335,7 @@ function Game({ source }: { source: GameSource }) {
           currentPlayer={s.turn.player}
           trail={snap.trail}
           highlightTile={snap.highlightTile}
+          reachable={reachable}
           selectedTile={selected}
           onSelectTile={selectTile}
         >
@@ -326,17 +368,19 @@ function Game({ source }: { source: GameSource }) {
         <span className="event-more">Log</span>
       </button>
 
-      {/* Phones: the actions stay on screen (sticky); the rest of the controls follow below. */}
-      <section className="phone-panel" aria-label="Your move">
-        <div className="phone-actions">{actions}</div>
-      </section>
       <section className="phone-more" aria-label="Game controls">
         {controls("phone", false)}
-        <details className="phone-watch">
-          <summary>{watching ? "Speed and new game" : "Speed"}</summary>
-          {speed("phone")}
-          {watchSettings}
-        </details>
+        {(watching || !finished) && (
+          <details className="phone-watch">
+            <summary>{watching ? "Speed and new game" : "Speed"}</summary>
+            {!finished && speed("phone")}
+            {watchSettings}
+          </details>
+        )}
+      </section>
+      {/* Phones: the move, last on the page and stuck to the bottom of the screen. */}
+      <section className="phone-panel" aria-label="Your move">
+        <div className="phone-actions">{actions}</div>
       </section>
 
       {sheet && (
@@ -364,9 +408,11 @@ function Game({ source }: { source: GameSource }) {
         <ManageSheet snap={snap} store={store} onClose={() => setOverlay(null)} />
       )}
       {overlay === "menu" && (
-        <GameMenu snap={snap} store={store} onClose={() => setOverlay(null)} />
+        <GameMenu snap={snap} store={store} onClose={closeMenu} onEndGame={endEarly} />
       )}
-      {overlay === "results" && over && <GameOver snap={snap} store={store} />}
+      {overlay === "results" && finished && (
+        <GameOver snap={snap} store={store} endedEarly={endedEarly && !over} />
+      )}
       {leavingTo !== null && (
         <LeaveGame
           onStay={() => setLeavingTo(null)}

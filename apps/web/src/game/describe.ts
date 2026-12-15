@@ -19,6 +19,8 @@ export interface LogLine {
  */
 export function describeEvent(s: State, e: Event): Omit<LogLine, "id"> | null {
   const name = (id: string) => playerName(s, id);
+  /** Already out: the display marks a resigning player out when "resigned" is applied. */
+  const out = (id: string) => s.players.find((p) => p.id === id)?.status === "bankrupt";
   const line = (text: string, player: string | null = null, kind: LogLine["kind"] = "event") => ({
     text,
     player,
@@ -60,7 +62,9 @@ export function describeEvent(s: State, e: Event): Omit<LogLine, "id"> | null {
       }
     }
     case "propertyReturned":
-      return line(`${tileName(s, e.tile)} went back to the bank.`);
+      return line(
+        `${tileName(s, e.tile)} went back to the bank${e.mortgaged ? " (unmortgaged)" : ""}.`,
+      );
     case "cardDrawn":
       return line(`${name(e.player)} drew ${deckName(s, e.deck)}: “${e.text}”`, e.player);
     case "jailed": {
@@ -95,6 +99,7 @@ export function describeEvent(s: State, e: Event): Omit<LogLine, "id"> | null {
         : line(`Nobody bid for ${tileName(s, e.tile)}.`);
     case "buildingChanged": {
       const owner = s.properties[e.tile]?.owner;
+      if (owner && out(owner)) return null; // a resigning player's buildings: "resigned" says it
       const who = owner ? name(owner) : "The owner";
       const tile = tileName(s, e.tile);
       if (e.to > e.from)
@@ -136,7 +141,10 @@ export function describeEvent(s: State, e: Event): Omit<LogLine, "id"> | null {
     }
     case "debtPaid":
       return line(`${name(e.debtor)} paid off the debt.`, e.debtor);
+    case "resigned":
+      return line(`${name(e.player)} resigned.`, e.player);
     case "bankrupt":
+      if (out(e.player)) return null; // carries out a resignation, already described
       return e.to === "bank" || e.to === "creditors"
         ? line(`${name(e.player)} went bankrupt.`, e.player)
         : line(`${name(e.player)} went bankrupt. ${name(e.to)} takes everything.`, e.player);
@@ -182,10 +190,19 @@ function describeTransfer(s: State, e: Extract<Event, { type: "transfer" }>) {
       return line(`${to} collected ${amt} from the pot.`);
     case "mortgageInterest":
       return line(`${from} paid ${amt} mortgage interest.`);
+    case "bankruptcy":
+      if (
+        e.from !== "bank" &&
+        e.from !== "pot" &&
+        s.players.find((p) => p.id === e.from)?.status === "bankrupt"
+      )
+        return null; // a resigning player's cash going to the bank
+      return e.from === "bank"
+        ? line(`${to} collected ${amt}.`)
+        : line(`${from} paid ${to} ${amt}.`);
     case "card":
     case "trade":
     case "debt":
-    case "bankruptcy":
       return e.from === "bank"
         ? line(`${to} collected ${amt}.`)
         : line(`${from} paid ${to} ${amt}.`);

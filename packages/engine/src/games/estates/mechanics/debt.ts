@@ -229,11 +229,9 @@ export function goBankrupt(
       continue;
     }
     ps.owner = null;
-    if (ps.mortgaged) {
-      ps.mortgaged = false;
-      emit(ctx, { type: "mortgageChanged", tile, mortgaged: false });
-    }
-    emit(ctx, { type: "propertyReturned", tile });
+    const mortgaged = ps.mortgaged;
+    ps.mortgaged = false;
+    emit(ctx, { type: "propertyReturned", tile, mortgaged });
     lots.push(tile);
   }
 
@@ -314,6 +312,7 @@ export function resign(ctx: Ctx, actor: PlayerId): void {
   // Resigning is bankruptcy to the bank. On your own turn the auctions run straight away;
   // otherwise they wait until the current turn ends, so nobody else's turn is interrupted.
   const ownTurn = s.turn.player === actor && phase.kind !== "auction";
+  emit(ctx, { type: "resigned", player: actor });
   goBankrupt(ctx, actor, ownTurn ? { kind: "claims", claims: [] } : { kind: "resign" }, after);
 }
 

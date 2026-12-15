@@ -311,7 +311,9 @@ export class GameStore {
       "tokens" in source && source.tokens
         ? source.tokens
         : Object.fromEntries(setup.seats.map((s, i) => [s.id, i]));
-    this.memories = new Map(state.players.map((p) => [p.id, estates.newBotMemory()]));
+    // Bots ration their trade offers to the people at this device (see BotMemory.humans).
+    const humans = setup.seats.filter((s) => !s.isBot).map((s) => s.id);
+    this.memories = new Map(state.players.map((p) => [p.id, estates.newBotMemory({ humans })]));
     return {
       params,
       setup,

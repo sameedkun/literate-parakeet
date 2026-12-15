@@ -38,7 +38,8 @@ export type EstatesEvent =
       tile: number;
       how: "buy" | "auction" | "trade" | "bankruptcy" | "deal";
     }
-  | { type: "propertyReturned"; tile: number }
+  /** A lot goes back to the bank (bankruptcy or resignation); `mortgaged`: it was, and no longer is. */
+  | { type: "propertyReturned"; tile: number; mortgaged: boolean }
   | { type: "cardDrawn"; player: PlayerId; deck: string; card: string; text: string }
   | { type: "jailed"; player: PlayerId; reason: "tile" | "card" | "doubles" }
   | {
@@ -61,6 +62,8 @@ export type EstatesEvent =
     }
   | { type: "debtOpened"; debt: Debt }
   | { type: "debtPaid"; debtor: PlayerId }
+  /** A player leaves by choice; the bankruptcy to the bank that carries it out follows. */
+  | { type: "resigned"; player: PlayerId }
   | { type: "bankrupt"; player: PlayerId; to: PlayerId | "bank" | "creditors" }
   | { type: "turnEnded"; player: PlayerId }
   | { type: "gameOver"; result: GameResult };

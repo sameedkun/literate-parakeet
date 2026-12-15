@@ -154,6 +154,17 @@ function Dice({ dice }: { dice: Snapshot["dice"] }) {
 }
 
 /** The lot being decided on: what it costs and earns, and how it fits the player's set. */
+/** A lot's rent in one line: base and with the set, by stations owned, or a dice multiple. */
+export function rentSummary(state: estates.EstatesState, tile: number): string | null {
+  const t = state.config.map.tiles[tile];
+  if (!t || !estates.isBuyableTile(t)) return null;
+  return t.kind === "property"
+    ? `${money(state, t.rent[0])}, ${money(state, t.rent[0] * 2)} with the set`
+    : t.kind === "transit"
+      ? `${money(state, t.rent[0] ?? 0)} to ${money(state, t.rent.at(-1) ?? 0)}`
+      : `${t.diceMultiplier.join(" or ")} × the dice`;
+}
+
 export function Deed({ state, tile }: { state: estates.EstatesState; tile: number }) {
   const map = state.config.map;
   const t = map.tiles[tile];
@@ -166,12 +177,7 @@ export function Deed({ state, tile }: { state: estates.EstatesState; tile: numbe
           .length
       : 0;
   const lots = t.kind === "property" ? estates.groupTileIndices(map, t.group).length : 0;
-  const rent =
-    t.kind === "property"
-      ? `${money(state, t.rent[0])}, ${money(state, t.rent[0] * 2)} with the set`
-      : t.kind === "transit"
-        ? `${money(state, t.rent[0] ?? 0)} to ${money(state, t.rent.at(-1) ?? 0)}`
-        : `${t.diceMultiplier.join(" or ")} × the dice`;
+  const rent = rentSummary(state, tile);
   return (
     <div className="deed" style={{ "--group": group?.color ?? "var(--corner)" } as CSSProperties}>
       <span className="deed-band">

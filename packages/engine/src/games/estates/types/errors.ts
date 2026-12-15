@@ -11,12 +11,16 @@ export type EstatesErrorCode =
   | "NOT_OWNER"
   | "NOT_BUYABLE"
   | "ALREADY_MORTGAGED"
+  /** Building on a set with a mortgaged lot (another one, or this one). */
+  | "SET_MORTGAGED"
   | "NOT_MORTGAGED"
   | "INCOMPLETE_SET"
   | "UNEVEN_BUILD"
   | "NO_BUILDINGS_LEFT"
   | "MAX_LEVEL"
   | "HAS_BUILDINGS"
+  /** Selling where there is nothing to sell. */
+  | "NO_BUILDINGS"
   | "BID_TOO_LOW"
   | "INVALID_TRADE"
   | "TRADE_NOT_FOUND"
