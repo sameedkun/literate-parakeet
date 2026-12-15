@@ -29,12 +29,12 @@ Money is always a whole number. Derived amounts are rounded against the player: 
 | `freeParkingJackpotSeed`     | 0             | The bank puts this in the pot at setup and after every payout.                                                                                                                                                                          |
 | `jailFine`                   | 50            | Fine to leave jail.                                                                                                                                                                                                                     |
 | `maxJailTurns`               | 3             | Failed doubles attempts allowed; on the last one the fine is forced and you move.                                                                                                                                                       |
-| `evenBuild`                  | true          | _(milestone 3)_ Build and sell evenly within a group.                                                                                                                                                                                   |
+| `evenBuild`                  | true          | Build and sell evenly within a group (§7).                                                                                                                                                                                              |
 | `limitedBuildings`           | true          | Finite building supply; when false, supply is unlimited (`bank.houses/hotels = null`).                                                                                                                                                  |
 | `houseSupply`                | 32            | Houses in the bank at setup.                                                                                                                                                                                                            |
 | `hotelSupply`                | 12            | Hotels in the bank at setup.                                                                                                                                                                                                            |
 | `buildingSellbackRate`       | 0.5           | Fraction of the building cost refunded when selling (floored).                                                                                                                                                                          |
-| `mortgageInterestPct`        | 10            | _(milestone 3)_ Interest on unmortgaging and on receiving a mortgaged tile in a trade.                                                                                                                                                  |
+| `mortgageInterestPct`        | 10            | Interest on unmortgaging (§8) and on receiving a mortgaged tile in a trade.                                                                                                                                                             |
 | `turnLimit`                  | null          | Rounds. When the round counter would exceed it, the game ends and net worth decides (§12).                                                                                                                                              |
 | `timeLimitMinutes`           | null          | Enforced by the host, which sends `endByTimeLimit`; net worth decides (§12).                                                                                                                                                            |
 | `timers.*`                   | null          | `turnSeconds`, `bidSeconds`, `tradeResponseSeconds`, `debtSeconds`, `choiceSeconds`. Data only: `pending()` reports them; the host runs the clock and sends `timeout`. `ONLINE_TIMERS` holds suggested online values (90/15/30/120/20). |
@@ -58,7 +58,7 @@ all come from it, in that order. Everyone starts on GO with `startingCash`.
    exact landing).
 4. Resolve the tile (§3–§5). This may interrupt the turn with a buy decision, auction or debt.
 5. **postRoll:** roll again if you rolled doubles, otherwise end the turn. Building, mortgaging
-   and trading also happen here and in preRoll _(milestones 3–4)_.
+   (§7–8) also happen here and in preRoll; trading arrives in milestone 4.
 
 A **round** ends when turn order wraps around past the last seat. All open trade offers are
 cancelled when a turn ends.
@@ -120,17 +120,48 @@ normally is just visiting. In jail, at the start of your turn you can:
   Otherwise you stay and `turnsServed` goes up. On the `maxJailTurns`-th failed attempt the fine is
   forced; if you can't pay, a debt opens, and once it's paid you're released and move by that roll.
 
-## 7. Building _(milestone 3)_
+## 7. Building
 
-## 8. Mortgages _(milestone 3)_
+Who and when: the turn player in preRoll or postRoll. During a buy decision, or as the debtor in a
+debt phase, you may only **sell and mortgage** (to raise cash), not build or unmortgage.
+
+**Building** one level on a property (levels 1–4 are houses, 5 is a hotel) requires:
+
+- you own the whole colour group and no lot in it is mortgaged;
+- with `evenBuild`, the tile is at the group's lowest level (no lot may get two levels ahead);
+- supply (with `limitedBuildings`): a house needs one house in the bank; a hotel needs one hotel
+  in the bank and **returns four houses** to it;
+- the cash: the group's `houseCost` (or `hotelCost` for the hotel).
+
+**Selling** one level refunds `floor(cost × buildingSellbackRate)` (half by default). With
+`evenBuild`, you sell from the group's highest level first. A hotel turns back into four houses,
+which must come from the bank. **Hotel break-down:** if the bank has fewer than four houses, the
+hotel drops to as many houses as the bank has (possibly none), and you're refunded for everything
+removed. The even-build rule is relaxed for this forced sale.
+
+**Building shortage:** with `limitedBuildings` (32 houses, 12 hotels by default), when the bank is
+out of houses or hotels, nobody can build that level until some are sold back. Bankruptcy returns
+buildings to the bank too.
+
+## 8. Mortgages
+
+- **Mortgage** an unmortgaged tile you own to receive its mortgage value (`floor(price / 2)` unless
+  the map sets it). A property can only be mortgaged when its whole group has no buildings.
+  Transit and utilities can always be mortgaged.
+- A mortgaged tile collects **no rent**. With `mortgagedBreaksSetBonus` off (default), it still
+  counts towards a full set's doubled rent on the other lots; buildings can't be added to a group
+  with any mortgaged lot.
+- **Unmortgage** for the mortgage value plus `mortgageInterestPct` interest, rounded up
+  (10% by default).
+- Receiving a mortgaged tile in a trade costs its interest straight away _(milestone 4)_.
 
 ## 9. Trades _(milestone 4)_
 
 ## 10. Debt and bankruptcy
 
 A payment you can't afford **does not take your cash below zero.** It opens a **debt phase** for
-you, and the game waits on you. You can `payDebt` once you have the cash. Raising cash by selling,
-mortgaging and trading arrives in milestones 3–4. Or you can `declareBankruptcy`:
+you, and the game waits on you. You raise cash by selling buildings and mortgaging (§7–8; trading arrives in
+milestone 4), then `payDebt`. Or you can `declareBankruptcy`:
 
 - **To one player:** your buildings are sold back to the bank at the sell-back rate. Then your
   cash, properties (mortgaged ones stay mortgaged) and jail cards go to that player.
