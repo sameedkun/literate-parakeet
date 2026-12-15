@@ -47,6 +47,9 @@ test("leaving an unsaved game asks first: Back shows a dialog, reload the browse
   await page.goBack();
   await dialog.getByRole("button", { name: "Leave game" }).click();
   await expect(page).toHaveURL(/\/new$/);
+  // The game is gone: Forward doesn't bring it back.
+  await page.goForward();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the current piece's hop stays inside a top-row tile", async ({ page }) => {

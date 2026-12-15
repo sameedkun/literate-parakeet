@@ -53,3 +53,10 @@ test("a bot's trade offer: Accept and Turn it down are on screen", async ({ page
   await actionsOnScreen(page);
   await press(page, "Turn it down");
 });
+
+test("watching bots: no empty action bar", async ({ page }) => {
+  await page.goto("/game?seed=w1&players=4&map=classic&preset=classic");
+  await expect(page.locator(".board")).toBeVisible();
+  await expect(page.locator(".phone-panel")).toBeHidden();
+  await expect(page.locator(".phone-more")).toBeVisible();
+});

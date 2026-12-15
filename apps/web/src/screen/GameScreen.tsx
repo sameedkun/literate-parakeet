@@ -1,7 +1,7 @@
 import { estates } from "@game/engine";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
-import { currentGame } from "../app/session";
+import { currentGame, setCurrentGame } from "../app/session";
 import type { Speed } from "../game/animation";
 import { money } from "../game/format";
 import {
@@ -371,8 +371,10 @@ function Game({ source }: { source: GameSource }) {
         <LeaveGame
           onStay={() => setLeavingTo(null)}
           onLeave={() => {
+            // Go where Back was going, and forget the game, so Forward can't restart it.
             setLeaveGuard(null);
-            navigate(leavingTo);
+            setCurrentGame(null);
+            window.history.back();
           }}
         />
       )}

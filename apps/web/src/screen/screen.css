@@ -468,6 +468,20 @@
     bottom: 0;
     z-index: 40;
   }
+  /* The controls continue the bar's panel (across the grid gap)... */
+  .phone-more {
+    margin-top: -8px;
+  }
+  /* ...and when nobody here has a move (bots, watching), the bar goes and they start the panel. */
+  .phone-panel:not(:has(.actions)) {
+    display: none;
+  }
+  .phone-panel:not(:has(.actions)) + .phone-more {
+    margin-top: 0;
+    padding-top: 12px;
+    border-top: var(--outline) solid var(--ink);
+    border-radius: 20px 20px 0 0;
+  }
 }
 
 /* Tablets: the stage carries the actions, so only the controls show below the board. */

@@ -1,6 +1,10 @@
 /**
  * Plays Estates through the UI the way a person would: Setup's fields, then the visible buttons.
  * With a fixed seed and the same choices every run is the same game.
+ *
+ * The seeds in the tests were picked by simulating Setup's default seats with this policy (the
+ * engine's `setup` + `chooseAction` for the bots) until the wanted moment came early. They depend
+ * on the bots: when bot behaviour changes (milestone 5), re-pick them the same way.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
