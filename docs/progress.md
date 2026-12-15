@@ -2,6 +2,41 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): play-test after M2, fixes, e2e tests
+
+**Done**
+
+- **Play-test.** A full play-test through the UI, in Chrome, of all ten scenarios. The report and
+  the UX list are in `docs/playtests/2026-12-15-m2.md`. All scenarios passed; six bugs were found.
+- **Bugs fixed (B1–B6), each with a regression test that fails without the fix:**
+  - **B1:** the dice went blank whenever the speed die showed, and the speed die was clipped.
+  - **B2:** the current piece's hop left top-row tiles.
+  - **B3:** on phones the action buttons fell below the screen. The actions are now a sticky
+    bottom bar, and the game controls follow below it.
+  - **B4:** Setup's name fields were about 40 px wide on phones.
+  - **B5:** the results said "after 31 rounds" for a 30-round game, and "after 1 rounds".
+  - **B6:** the resign confirmation said properties go to the bank; they are auctioned.
+- **Leaving a game.** Until saving exists, reloading or closing a game with humans asks first
+  (the browser's prompt), and so does the Back button (an in-app "Leave game? It isn't saved yet"
+  dialog).
+- **E2E tests.** Playwright e2e tests (`pnpm --filter @game/web e2e`, 16 tests, about 1.5 minutes)
+  run in CI's build job. They play real games through the UI with fixed seeds:
+  - jail exits (fine, card, doubles, forced fine);
+  - a speed-die choice;
+  - a full Quick game;
+  - debt ending in raising cash, and in bankruptcy to the bank and to a player;
+  - resigning, Game over and Rematch;
+  - leaving;
+  - phone layout, touch, handovers and the bid banner.
+  - Locally they run headless in Edge (Google Chrome isn't installed); in CI, in Chrome.
+- **Layout check:** it now also fails when a piece sticks out above or below its tile.
+- **Roadmap:** reordered so that saves and undo come first (M3), then trades (M4), bot levels (M5),
+  and settings and the PWA (M6).
+
+**Next**
+
+- The user picks UX items from the play-test report. Then M3 (saved games and undo).
+
 ## 2026-12-15 — Session 2 (cont.): Phase 2 milestone 2 — human play
 
 **Done**
