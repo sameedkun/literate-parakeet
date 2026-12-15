@@ -31,7 +31,7 @@ applyAction(state, { actor, action })         -> Result<{ state, events }, Actio
 getLegalActions(state, playerId)              -> LegalAction[]   // concrete actions + bounded templates
 playerView(state, playerId | null)            -> View            // hides RNG state and deck order
 isOver(state)                                 -> GameResult | null
-pending(state)                                -> { actors, timeout } | null
+pending(state)                                -> { actors, timeout, replies } | null
 ```
 
 - **Pure and deterministic.** No I/O, clock, `Math.random` or timers (lint-enforced). Randomness
@@ -44,8 +44,11 @@ pending(state)                                -> { actors, timeout } | null
 - **Events** describe what happened (dice, movement, money transfers, cards drawn), so clients
   can animate locally without waiting on the network. All money moves as `transfer` events
   between `PlayerId | "bank" | "pot"`, which makes money-conservation checks trivial.
-- **Time is data.** Rules hold timer durations; `pending()` reports who must act and which timer
-  applies. Hosts own the clock and send `timeout`.
+- **Time is data.** Rules hold timer durations. `pending()` reports who must act, the main
+  actor's timer and any optional replies with their own timers. Every timer has a `clock` key:
+  hosts keep **one deadline per key** (never extended or reset while the key is unchanged) and send
+  `timeout` (main actor) or `timeout { reply }` (one reply) when it passes. The turn clock has one
+  key per turn, so nothing that happens during the turn, trades included, can stretch it.
 - **Untrusted input.** `applyAction` validates the action's shape with zod before applying it.
 
 ### Inside `applyAction`
@@ -97,8 +100,9 @@ turn after end-of-turn auctions). Auctions also carry a `queue` of further lots 
 auctions, a `payout` of creditor claims.
 
 Who acts (`pending()`): the turn player, the next bidder in an auction, or the first debtor in a debt
-queue. Trade responders are added while offers can be answered. All other players have no legal
-actions, except `resign`, which is always allowed and not listed.
+queue. Trade responders are added (as `replies`, each with its own timer) while offers can be
+answered. All other players have no legal actions, except `resign`, which is always allowed and not
+listed. Each player may make at most 3 trade offers per turn (`turn.offers`).
 
 ### Actions and events
 

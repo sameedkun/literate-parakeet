@@ -34,13 +34,15 @@ Money is always a whole number. Derived amounts are rounded against the player: 
 | `houseSupply`                | 32            | Houses in the bank at setup.                                                                                                                                                                                                            |
 | `hotelSupply`                | 12            | Hotels in the bank at setup.                                                                                                                                                                                                            |
 | `buildingSellbackRate`       | 0.5           | Fraction of the building cost refunded when selling (floored).                                                                                                                                                                          |
-| `mortgageInterestPct`        | 10            | Interest on unmortgaging (§8) and on receiving a mortgaged tile in a trade.                                                                                                                                                             |
+| `mortgageInterestPct`        | 10            | Interest on unmortgaging (§8) and on receiving a mortgaged tile (see below).                                                                                                                                                            |
+| `mortgageTransferInterest`   | true          | Receiving a mortgaged tile from another player (trade **or** bankruptcy) costs its interest immediately (§8). Off: no interest on transfers.                                                                                            |
 | `turnLimit`                  | null          | Rounds. When the round counter would exceed it, the game ends and net worth decides (§12).                                                                                                                                              |
 | `timeLimitMinutes`           | null          | Enforced by the host, which sends `endByTimeLimit`; net worth decides (§12).                                                                                                                                                            |
 | `timers.*`                   | null          | `turnSeconds`, `bidSeconds`, `tradeResponseSeconds`, `debtSeconds`, `choiceSeconds`. Data only: `pending()` reports them; the host runs the clock and sends `timeout`. `ONLINE_TIMERS` holds suggested online values (90/15/30/120/20). |
 
-Presets: **Classic** (no overrides) and **Quick** (`startingCash 2500`, `dealStartingProperties 2`,
-`turnLimit 30`, `speedDie true`). A room's config = defaults ← preset ← room tweaks.
+Presets: **Classic** (`randomizeTurnOrder true`) and **Quick** (`randomizeTurnOrder true`,
+`startingCash 2500`, `dealStartingProperties 2`, `turnLimit 30`, `speedDie true`). Both state the
+random turn order explicitly, so it stays on even if the default changes. A room's config = defaults ← preset ← room tweaks.
 
 ## 1. Setup
 
@@ -153,7 +155,10 @@ buildings to the bank too.
   with any mortgaged lot.
 - **Unmortgage** for the mortgage value plus `mortgageInterestPct` interest, rounded up
   (10% by default).
-- Receiving a mortgaged tile in a trade costs its interest straight away.
+- **Receiving a mortgaged tile** from another player, through a trade or a bankruptcy, follows one
+  rule, `mortgageTransferInterest` (default **on**): the receiver pays its mortgage interest
+  (`mortgageInterestPct`, rounded up) to the bank immediately, and unmortgaging later costs the
+  full value plus interest again. When off, mortgaged tiles change hands free of interest.
 
 ## 9. Trades
 
@@ -167,9 +172,8 @@ A trade swaps any mix of **properties, cash and get-out-of-jail cards** between 
   the responder's outgoing offer). The proposer may **cancel** their own offer.
 - **What can be traded:** tiles you own (mortgaged ones included) whose colour group has **no
   buildings**, cash up to what you have, and jail cards you hold. An offer can't be empty.
-- **Mortgaged tiles** change hands still mortgaged, and the receiver pays the mortgage interest
-  (`mortgageInterestPct`, rounded up) to the bank **immediately**. Unmortgaging later costs the
-  full value plus interest again.
+- **Mortgaged tiles** change hands still mortgaged; with `mortgageTransferInterest` (default on)
+  the receiver pays the interest to the bank immediately (§8).
 - **Never a debt:** a trade is refused (`INSUFFICIENT_FUNDS`) if either side couldn't cover its cash
   and any mortgage interest from cash.
 - **Re-validated at acceptance:** an offer records the state of every asset in it. If anything
@@ -177,9 +181,13 @@ A trade swaps any mix of **properties, cash and get-out-of-jail cards** between 
   (`TRADE_STALE`).
 - **Auto-cancel:** all open offers are cancelled when the turn ends, when a party goes bankrupt
   or resigns, and as soon as an asset in an offer changes hands.
-- **Timers:** while offers can be answered, `pending()` lists the responders and reports
-  `tradeResponseSeconds` (if set). A host `timeout` then rejects all open offers; the next timeout
-  acts for the pending player.
+- **At most 3 offers per player per turn** (proposals and counters both count; the count resets
+  when the next turn starts). Further offers are refused (`TRADE_LIMIT`) and aren't listed as
+  legal.
+- **Timers:** trades never pause, extend or reset the turn clock: the turn has one clock (key
+  `turn:<round>:<player>`) however much trading happens. Each open, answerable offer is listed in
+  `pending().replies` with its own `tradeResponseSeconds` timer (key `trade:<id>`). When it runs
+  out, the host sends `{ type: "timeout", reply: "trade:<id>" }` and that offer is rejected.
 
 ## 10. Debt and bankruptcy
 
@@ -190,8 +198,9 @@ buildings, mortgaging (§7–8) and proposing trades (§9), then `payDebt`. Or y
 `declareBankruptcy`:
 
 - **To one player** (e.g. rent): your buildings are sold back to the bank at the sell-back rate,
-  then your cash, properties (mortgaged ones stay mortgaged, no interest charged) and jail cards
-  go to that player.
+  then your cash, properties (mortgaged ones stay mortgaged) and jail cards go to that player.
+  Mortgaged tiles cost the receiver their interest, as in a trade (`mortgageTransferInterest`, §8);
+  if they can't pay it, it becomes their debt, settled before the turn passes on.
 - **To the bank or the pot** (tax, fees, fines): buildings are sold back to the bank, and your cash
   pays what you owe (to the pot if that's the creditor), with the rest going to the bank. Jail cards
   go under their decks. Your properties return to the bank unmortgaged and are **auctioned one by
@@ -244,14 +253,20 @@ Only the host may send these (`actor: "system"`); players can't, and the host ca
 player. On the server, `actor` always comes from the authenticated session.
 
 - `endByTimeLimit`: ends the game (§12).
-- `timeout`: makes the default move for whoever the game is waiting on:
+- `timeout` (no `reply`): the main actor's clock ran out; makes the default move for whoever the
+  game is waiting on. It never touches trade offers.
+- `timeout` with `reply: "trade:<id>"`: that offer's reply timer ran out; the offer is rejected.
 
-| Phase                   | Default move                                                     |
-| ----------------------- | ---------------------------------------------------------------- |
-| preRoll (incl. jail)    | roll                                                             |
-| buyDecision             | decline (→ auction if enabled)                                   |
-| auction                 | the pending bidder passes                                        |
-| postRoll                | roll again if doubles allow it, otherwise end the turn           |
-| debt                    | pay if cash covers it, otherwise declare bankruptcy              |
-| speedChoice             | shortcut: the sum of both dice; triple: stay on the current tile |
-| answerable trade offers | all rejected first; the next timeout acts for the pending player |
+Hosts keep **one deadline per clock key** (`pending().timeout.clock`, `replies[].timeout.clock`):
+start it the first time the key appears and never extend or reset it while the key is unchanged.
+
+Default moves for a plain `timeout`:
+
+| Phase                | Default move                                                     |
+| -------------------- | ---------------------------------------------------------------- |
+| preRoll (incl. jail) | roll                                                             |
+| buyDecision          | decline (→ auction if enabled)                                   |
+| auction              | the pending bidder passes                                        |
+| postRoll             | roll again if doubles allow it, otherwise end the turn           |
+| debt                 | pay if cash covers it, otherwise declare bankruptcy              |
+| speedChoice          | shortcut: the sum of both dice; triple: stay on the current tile |
