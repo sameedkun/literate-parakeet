@@ -1,10 +1,12 @@
-import type { estates } from "@game/engine";
+import { estates } from "@game/engine";
 import { useState, type CSSProperties } from "react";
 import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
 import type { GameStore, Snapshot } from "../game/store";
-import { playerColor } from "./theme";
+import { PieceIcon } from "./art/Pieces";
+import { rentSummary } from "./Stage";
+import { inkOn, playerColor, playerPiece } from "./theme";
 import "./actions.css";
 
 type Legal = estates.LegalAction;
@@ -50,7 +52,7 @@ export function ActionPanel({
   const label = (a: Action) => describeAction(s, actor, a);
   const act = (a: Action) => {
     const code = store.act(a, actor);
-    setProblem(code ? errorText(code) : null);
+    setProblem(code ? errorText(code, a) : null);
     setConfirmBankrupt(false);
   };
   const has = (type: Legal["type"]) => legal.some((l) => l.type === type);
@@ -71,6 +73,28 @@ export function ActionPanel({
     </p>
   );
   const note = problem && <p className="actions-problem">{problem}</p>;
+  // On a shared device a bid can fall to someone else mid-turn: a bar in their colour, with their
+  // piece, says loudly whose bid it is (proposal 0002 §4, "auction bids").
+  const humans = snap.setup.seats.filter((seat) => !seat.isBot).length;
+  const bidBar = humans > 1 && phase.kind === "auction" && (
+    <p
+      className="bid-bar"
+      style={
+        {
+          "--who": playerColor(s.players, actor),
+          "--on-who": inkOn(playerColor(s.players, actor)),
+        } as CSSProperties
+      }
+    >
+      <PieceIcon
+        piece={playerPiece(s.players, actor)}
+        color={playerColor(s.players, actor)}
+        label=""
+        decorative
+      />
+      {me.name}&rsquo;s bid
+    </p>
+  );
 
   // An offer waiting for this player's answer (counter-offers come with trading, milestone 3).
   if (has("acceptTrade") || has("rejectTrade")) {
@@ -104,7 +128,7 @@ export function ActionPanel({
     const bid = find(legal, "bid");
     return (
       <div className="actions">
-        {who}
+        {bidBar || who}
         <p className="actions-info">
           {tileName(s, phase.auction.tile)}:{" "}
           {phase.auction.highBidder
@@ -117,6 +141,7 @@ export function ActionPanel({
             state={s}
             min={bid.min}
             max={bid.max}
+            price={listPrice(s, phase.auction.tile)}
             onBid={(amount) => act({ type: "bid", amount })}
           />
         ) : null}
@@ -222,9 +247,33 @@ export function ActionPanel({
   if (phase.kind === "buyDecision") {
     const t = s.config.map.tiles[phase.tile];
     const price = t && "price" in t ? t.price : 0;
+    const rent = rentSummary(s, phase.tile);
+    const group = t?.kind === "property" ? estates.groupTileIndices(s.config.map, t.group) : null;
     return (
       <div className="actions">
         {who}
+        {/* Phones have no deed card on the stage: the facts for the decision, compactly. */}
+        <dl className="buy-facts">
+          {rent && (
+            <div>
+              <dt>Rent</dt>
+              <dd>{rent}</dd>
+            </div>
+          )}
+          {group && (
+            <div>
+              <dt>Set</dt>
+              <dd>
+                You own {group.filter((i) => s.properties[i]?.owner === actor).length} of{" "}
+                {group.length}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>Cash after</dt>
+            <dd>{money(s, me.cash - price)}</dd>
+          </div>
+        </dl>
         <div className="actions-row">
           <button
             type="button"
@@ -295,11 +344,14 @@ function BidControls({
   state,
   min,
   max,
+  price,
   onBid,
 }: {
   state: estates.EstatesState;
   min: number;
   max: number;
+  /** The lot's list price: bids above it get a hint. */
+  price: number | null;
   onBid: (n: number) => void;
 }) {
   const [custom, setCustom] = useState("");
@@ -345,8 +397,17 @@ function BidControls({
           </button>
         </form>
       </details>
+      {price !== null && min > price && (
+        <p className="bid-hint">Above list price ({money(state, price)})</p>
+      )}
     </div>
   );
+}
+
+/** A lot's list price, or null for something without one. */
+function listPrice(s: estates.EstatesState, tile: number): number | null {
+  const t = s.config.map.tiles[tile];
+  return t && estates.isBuyableTile(t) ? t.price : null;
 }
 
 function OfferSummary({

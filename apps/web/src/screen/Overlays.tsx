@@ -57,7 +57,7 @@ export function ManageSheet({
   const me = s.players.find((p) => p.id === actor);
   const run = (a: Action) => {
     const code = store.act(a, actor);
-    setProblem(code ? errorText(code) : null);
+    setProblem(code ? errorText(code, a) : null);
   };
   const button = (a: Action, text: string) => {
     const code = store.check(a, actor);
@@ -66,11 +66,11 @@ export function ManageSheet({
         type="button"
         className="button small"
         disabled={!!code}
-        title={code ? errorText(code) : undefined}
+        title={code ? errorText(code, a) : undefined}
         onClick={() => run(a)}
       >
         {text}
-        {code && <span className="visually-hidden">: {errorText(code)}</span>}
+        {code && <span className="visually-hidden">: {errorText(code, a)}</span>}
       </button>
     );
   };
@@ -200,10 +200,13 @@ export function GameMenu({
   snap,
   store,
   onClose,
+  onEndGame,
 }: {
   snap: Snapshot;
   store: GameStore;
   onClose: () => void;
+  /** End now and show the standings ("Game ended early"). */
+  onEndGame: () => void;
 }) {
   const s = snap.committed;
   const [resigning, setResigning] = useState<string | null>(null);
@@ -261,8 +264,8 @@ export function GameMenu({
         <section>
           {ending ? (
             <div className="menu-confirm">
-              <p>End this game and go back to the start? It isn't saved.</p>
-              <button type="button" className="button danger" onClick={() => navigate("/")}>
+              <p>End this game now? You'll see the standings, and it isn't saved.</p>
+              <button type="button" className="button danger" onClick={onEndGame}>
                 End the game
               </button>
               <button type="button" className="button" onClick={() => setEnding(false)}>
@@ -281,7 +284,16 @@ export function GameMenu({
 }
 
 /** Game over (proposal 0002 §2): the winner, the ranking, a few stats, and what next. */
-export function GameOver({ snap, store }: { snap: Snapshot; store: GameStore }) {
+export function GameOver({
+  snap,
+  store,
+  endedEarly = false,
+}: {
+  snap: Snapshot;
+  store: GameStore;
+  /** Ended from the menu: standings by net worth at that point, no winner. */
+  endedEarly?: boolean;
+}) {
   const s = snap.committed;
   const stats = useMemo(() => gameStats(snap.setup, store.actionLog), [snap.setup, store]);
   const winner = stats.ranking[0];
@@ -292,6 +304,7 @@ export function GameOver({ snap, store }: { snap: Snapshot; store: GameStore }) 
     };
     setCurrentGame(source);
     store.newGame(source);
+    if (snap.paused) store.resume(); // ending early pauses the game
   };
   return (
     <div className="handover gameover" role="dialog" aria-modal="true" aria-labelledby="over-title">
@@ -307,8 +320,14 @@ export function GameOver({ snap, store }: { snap: Snapshot; store: GameStore }) 
             decorative
           />
         )}
-        <h2 id="over-title">{winner ? `${winner.name} won` : "Game over"}</h2>
-        <p>{resultLine(s)}</p>
+        <h2 id="over-title">
+          {endedEarly ? "Game ended early" : winner ? `${winner.name} won` : "Game over"}
+        </h2>
+        <p>
+          {endedEarly
+            ? `Standings by net worth in round ${s.round}${winner ? `: ${winner.name} was ahead` : ""}.`
+            : resultLine(s)}
+        </p>
         <table className="ranking">
           <thead>
             <tr>

@@ -114,6 +114,7 @@ export function stepsFor(events: readonly Event[], opts: StepOptions): Step[] {
         break;
       case "jailed":
       case "releasedFromJail":
+      case "resigned":
       case "bankrupt":
         steps.push({
           kind: "event",

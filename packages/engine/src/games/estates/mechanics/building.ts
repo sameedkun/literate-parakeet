@@ -47,7 +47,7 @@ export function checkBuild(s: EstatesState, playerId: PlayerId, tile: number): C
     return no("INCOMPLETE_SET", "You need the whole group to build");
   }
   if (groupTiles.some((i) => s.properties[i]?.mortgaged)) {
-    return no("ALREADY_MORTGAGED", "Unmortgage the whole group before building");
+    return no("SET_MORTGAGED", "Unmortgage the whole group before building");
   }
   if (ps.buildings >= 5) return no("MAX_LEVEL", "This property already has a hotel");
   if (s.config.rules.evenBuild && ps.buildings > Math.min(...groupLevels(s, t.group))) {
@@ -99,7 +99,7 @@ export function checkSellBuilding(
   const ps = s.properties[tile];
   if (t?.kind !== "property" || !ps) return no("NOT_BUYABLE", "Only properties have buildings");
   if (ps.owner !== playerId) return no("NOT_OWNER", "You don't own this property");
-  if (ps.buildings === 0) return no("HAS_BUILDINGS", "There is nothing to sell here");
+  if (ps.buildings === 0) return no("NO_BUILDINGS", "There is nothing to sell here");
   if (s.config.rules.evenBuild && ps.buildings < Math.max(...groupLevels(s, t.group))) {
     return no("UNEVEN_BUILD", "Sell evenly across the group");
   }
