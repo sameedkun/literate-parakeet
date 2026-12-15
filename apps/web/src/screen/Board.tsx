@@ -15,6 +15,8 @@ interface Props {
   currentPlayer: string | null;
   trail: { id: number; tile: number; player: string }[];
   highlightTile: number | null;
+  /** Where a speed-die choice can take the player (proposal 0002 §2, speedChoice). */
+  reachable?: number[];
   selectedTile: number | null;
   onSelectTile: (tile: number) => void;
   children: ReactNode;
@@ -117,6 +119,7 @@ export function Board({
   currentPlayer,
   trail,
   highlightTile,
+  reachable = [],
   selectedTile,
   onSelectTile,
   children,
@@ -153,6 +156,7 @@ export function Board({
             currentPlayer={currentPlayer}
             trail={trail}
             highlight={highlightTile === i}
+            reachable={reachable.includes(i)}
             selected={selectedTile === i}
             onSelect={onSelectTile}
           />
@@ -176,6 +180,7 @@ function Tile({
   currentPlayer,
   trail,
   highlight,
+  reachable,
   selected,
   onSelect,
 }: {
@@ -186,6 +191,7 @@ function Tile({
   currentPlayer: string | null;
   trail: { id: number; tile: number; player: string }[];
   highlight: boolean;
+  reachable: boolean;
   selected: boolean;
   onSelect: (tile: number) => void;
 }) {
@@ -218,6 +224,7 @@ function Tile({
   if (text?.overflow) classes.push("name-overflow");
   if (ps?.mortgaged) classes.push("mortgaged");
   if (highlight) classes.push("highlight");
+  if (reachable) classes.push("reachable");
   if (selected) classes.push("selected");
   const label = [
     tile.name,

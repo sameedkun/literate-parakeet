@@ -53,8 +53,8 @@ export const RULE_GROUPS: { title: string; rules: RuleMeta[] }[] = [
       },
       {
         key: "freeParkingJackpot",
-        label: "Jackpot on the rest corner",
-        hint: "Taxes and fees go into a pot; landing on the rest corner collects it.",
+        label: "Jackpot on {rest}",
+        hint: "Taxes and fees go into a pot; landing on {rest} collects it.",
         kind: "toggle",
       },
       {

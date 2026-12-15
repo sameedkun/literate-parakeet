@@ -43,6 +43,14 @@ export function Setup() {
   );
   const rules: Rules = { ...base, ...tweaks };
   const custom = Object.keys(tweaks).length > 0;
+  const rest =
+    estates.BUILT_IN_MAPS[mapId]?.tiles.find((t) => t.kind === "freeParking")?.name ??
+    "the rest corner";
+  const named = (r: RuleMeta): RuleMeta => ({
+    ...r,
+    label: r.label.replace("{rest}", rest),
+    hint: r.hint.replace("{rest}", rest),
+  });
 
   const names = players.map((p) => p.name.trim().toLowerCase());
   const problems: string[] = [];
@@ -133,6 +141,7 @@ export function Setup() {
       </section>
 
       <section className="setup-section" aria-labelledby="rules-h">
+        {/* Rule texts name the map's own rest corner (Town Square, Chai Dhaba, ...). */}
         <h2 id="rules-h">Rules</h2>
         <div className="choice-row">
           {estates.PRESETS.map((p) => (
@@ -149,8 +158,17 @@ export function Setup() {
               {p.name}
             </label>
           ))}
-          {custom && <span className="pill-choice on static">Custom</span>}
         </div>
+        {custom && (
+          <p className="custom-note">
+            <span className="pill-choice on static">
+              Custom (changed from {estates.getPreset(presetId)?.name ?? presetId})
+            </span>
+            <button type="button" className="link-button" onClick={() => setTweaks({})}>
+              Reset to {estates.getPreset(presetId)?.name ?? presetId}
+            </button>
+          </p>
+        )}
         <details className="customise">
           <summary>Customise rules</summary>
           {RULE_GROUPS.map((g) => (
@@ -159,7 +177,7 @@ export function Setup() {
               {g.rules.map((r) => (
                 <RuleControl
                   key={r.key}
-                  meta={r}
+                  meta={named(r)}
                   value={rules[r.key]}
                   onChange={(v) => setRule(r.key, v)}
                 />

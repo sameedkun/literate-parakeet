@@ -255,6 +255,11 @@
 .tile.highlight {
   box-shadow: inset 0 0 0 3px var(--ink);
 }
+/* Where a speed-die choice can land: a dashed ring, so it reads as "options", not "here". */
+.tile.reachable {
+  outline: 3px dashed var(--ink);
+  outline-offset: -5px;
+}
 .tile.selected {
   box-shadow:
     inset 0 0 0 3px var(--ink),
