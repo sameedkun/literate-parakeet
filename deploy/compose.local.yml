@@ -1,0 +1,6 @@
+# Local try-out: docker compose -f docker-compose.yml -f deploy/compose.local.yml up --build
+# then open http://localhost:8080 (Dokploy routes by domain and needs no published port).
+services:
+  web:
+    ports:
+      - "127.0.0.1:8080:80"
