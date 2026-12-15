@@ -24,5 +24,17 @@ and the JSON Patch helper are in `@game/server/protocol`.
 | `PAUSED_CLOSE_MINUTES`   | `30`     | A game with nobody connected is closed after this long                      |
 | `FINISHED_CLOSE_MINUTES` | `10`     | A finished game stays open this long for the results                        |
 
+Protection for a public server (proposal 0005):
+
+| Variable                 | Default | Meaning                                                                       |
+| ------------------------ | ------- | ----------------------------------------------------------------------------- |
+| `CREATE_KEY`             | (none)  | If set, creating a room needs this key (`createKey` option); joining does not |
+| `MAX_ROOMS`              | `200`   | Rooms open at once                                                            |
+| `MAX_ROOMS_PER_GUEST`    | `2`     | Rooms one guest may have open                                                 |
+| `MAX_CONNECTIONS_PER_IP` | `20`    | Live connections per client address                                           |
+| `JOINS_PER_MINUTE`       | `30`    | Join/create attempts per client address per minute                            |
+| `PUBLIC_ROOMS`           | `true`  | `false`: no room is ever listed publicly                                      |
+| `TRUSTED_PROXY_HOPS`     | `0`     | Proxies appending to `X-Forwarded-For` (Dokploy stack: 2)                     |
+
 Runs as a single process (rooms live in memory; no Redis). On `SIGTERM` it saves running games and
 exits; on start it restores them, paused until a player rejoins.
