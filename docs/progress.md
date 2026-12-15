@@ -6,6 +6,24 @@ Newest entry first.
 
 **Done**
 
+- **Milestone 5 — bot and simulation:** heuristic bot (view + legal actions + small memory),
+  pure `runBotGame` / `replay`, parallel `pnpm sim` CLI with failure files and a balance report,
+  `pnpm replay`. The first probe showed most 4+ player games stalling (split colour groups, no
+  trades accepted); escalating cash offers for nearly complete groups fixed it. CI: separate
+  **"Simulation (1,000 games)"** job (fixed `ci-*` seeds), now a required check on `main`;
+  nightly 10,000-game workflow with new seeds. Both upload failing games and the report.
+- **First balance report** (CI, 1,000 games, 0 failures, 149 s):
+
+  | Variant          | Endings                 | Rounds mean / p90 / max | First-seat advantage |
+  | ---------------- | ----------------------- | ----------------------- | -------------------- |
+  | classic/classic  | 252 last standing       | 44 / 69 / 110           | 0.97                 |
+  | pakistan/classic | 252 last standing       | 43 / 65 / 121           | 1.15                 |
+  | classic/quick    | 145 standing, 106 limit | 26 / 31 / 31            | 1.32                 |
+  | pakistan/quick   | 142 standing, 103 limit | 26 / 31 / 31            | 1.10                 |
+
+  Pakistan and Classic play out alike (same economy generator). Seat win rates are within noise
+  at ~35 games per cell; the nightly run will give tighter numbers (I-008).
+
 - **Milestone 4 — trades, full debt and bankruptcy:** propose/counter/accept/reject/cancel with
   the approved rules (turn player or debtor proposes; one open outgoing offer; answers only in
   calm phases; snapshot re-validation → `TRADE_STALE`; auto-cancel on turn end, bankruptcy or an
