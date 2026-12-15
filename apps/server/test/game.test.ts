@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { matchMaker } from "@colyseus/core";
+import { CloseCode, matchMaker } from "@colyseus/core";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameHost } from "../src/host/GameHost";
 import type { RoomStateInfo } from "../src/protocol";
@@ -205,8 +205,13 @@ describe("online game", () => {
       const code = ann.room.roomId;
       const before = serverRoom(code).game.view;
       for (const p of [ann, bob]) p.room.reconnection.enabled = false;
+      const closes: number[] = [];
+      for (const p of [ann, bob]) p.room.onLeave((c) => closes.push(c));
       await srv.shutdown();
       srv = null;
+      // A restart, not a goodbye: clients rejoin instead of treating it as having left.
+      await waitUntil(() => closes.length === 2, 5000, "both clients closed");
+      expect(closes).toEqual([CloseCode.SERVER_SHUTDOWN, CloseCode.SERVER_SHUTDOWN]);
       expect(await readdir(dir)).toContain(`${code}.json`);
 
       srv = await boot({ seatHoldMs: 5000 }, new FileStore(dir));

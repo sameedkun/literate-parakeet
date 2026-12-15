@@ -210,7 +210,8 @@ export function createEstatesRoom(deps: RoomDeps) {
 
     override onBeforeShutdown(): void {
       this.shuttingDown = true;
-      void this.disconnect();
+      // Not CONSENTED (the default): clients must see a restart, not a goodbye, and rejoin.
+      void this.disconnect(CloseCode.SERVER_SHUTDOWN);
     }
 
     override async onDispose(): Promise<void> {
