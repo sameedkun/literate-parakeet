@@ -4,6 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: false
+  msgpackr-extract: false
 
 engineStrict: true
 

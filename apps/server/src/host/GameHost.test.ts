@@ -1,0 +1,157 @@
+import { estates } from "@game/engine";
+import { describe, expect, it } from "vitest";
+import { applyPatch } from "../protocol";
+import { FakeScheduler } from "./fake-scheduler";
+import { DEDUPE_WINDOW, GameHost, type HostUpdate, type Setup } from "./GameHost";
+
+function makeSetup(opts: { bots: number; humans: number; tweaks?: estates.RuleOverrides }): Setup {
+  const seats = [];
+  for (let i = 0; i < opts.humans + opts.bots; i++) {
+    seats.push({ id: `p${i + 1}`, name: `P${i + 1}`, isBot: i >= opts.humans });
+  }
+  return {
+    config: estates.configFromPreset("classic", {
+      tweaks: {
+        randomizeTurnOrder: false,
+        ...opts.tweaks,
+        timers: { ...estates.ONLINE_TIMERS, ...opts.tweaks?.timers },
+      },
+    }),
+    seed: "host-test",
+    seats,
+  };
+}
+
+function host(setup: Setup, sched = new FakeScheduler(), updates: HostUpdate[] = []) {
+  const h = GameHost.start(setup, {
+    scheduler: sched,
+    botDelayMs: 100,
+    onUpdate: (u) => updates.push(u),
+    onError: (m) => {
+      throw new Error(m);
+    },
+  });
+  return { h, sched, updates };
+}
+
+describe("GameHost", () => {
+  it("plays a bot-only game to the end, and the patches rebuild every view", () => {
+    const setup = makeSetup({ humans: 0, bots: 3, tweaks: { turnLimit: 15 } });
+    const { h, sched, updates } = host(setup);
+    let view = structuredClone(h.view);
+    let checked = 0;
+    for (let i = 0; i < 20_000 && !h.result; i++) {
+      sched.advance(100);
+      while (checked < updates.length) {
+        const u = updates[checked++]!;
+        view = { ...applyPatch(view, u.patch), config: view.config };
+        expect(u.seq).toBe(view.seq);
+      }
+    }
+    expect(h.result).not.toBeNull();
+    expect(view).toEqual(h.view);
+  });
+
+  it("legal actions computed from the public view match the server's", () => {
+    const setup = makeSetup({ humans: 0, bots: 4, tweaks: { turnLimit: 10 } });
+    const { h, sched } = host(setup);
+    for (let i = 0; i < 5_000 && !h.result; i++) {
+      for (const seat of setup.seats) {
+        const fromView = estates.getLegalActions(
+          h.view as unknown as estates.EstatesState,
+          seat.id,
+        );
+        expect(fromView).toEqual(estates.getLegalActions(h.engineState, seat.id));
+      }
+      sched.advance(100);
+    }
+  });
+
+  it("applies a client's action once per id and refuses system actions", () => {
+    const { h } = host(makeSetup({ humans: 2, bots: 0 }));
+    const first = h.view.turn.player;
+    const r1 = h.submit(first, "x1", { type: "roll" });
+    expect(r1).toEqual({ ok: true });
+    const seq = h.seq;
+    expect(h.submit(first, "x1", { type: "roll" })).toEqual(r1);
+    expect(h.seq).toBe(seq);
+    const other = first === "p1" ? "p2" : "p1";
+    expect(h.submit(other, "x2", { type: "endTurn" })).toMatchObject({ ok: false });
+    expect(h.submit(first, "x3", { type: "timeout" })).toMatchObject({
+      ok: false,
+      error: { code: "SYSTEM_ONLY" },
+    });
+    expect(h.submit("system", "x4", { type: "timeout" })).toMatchObject({
+      ok: false,
+      error: { code: "NOT_SEATED" },
+    });
+    for (let i = 0; i < DEDUPE_WINDOW + 5; i++) h.submit(first, `junk${i}`, { type: "nope" });
+    expect(h.seq).toBe(seq);
+  });
+
+  it("runs the turn clock once per turn and applies timeout when it passes", () => {
+    const setup = makeSetup({ humans: 2, bots: 0, tweaks: { timers: { turnSeconds: 30 } } });
+    const { h, sched, updates } = host(setup);
+    const turn = h.clockList.find((c) => c.kind === "turn")!;
+    expect(turn.endsAt).toBe(sched.now() + 30_000);
+    sched.advance(10_000);
+    h.submit(h.view.turn.player, "r", { type: "roll" });
+    // Still the same turn (or a new one if the roll ended it): the deadline is never extended.
+    const same = h.clockList.find((c) => c.clock === turn.clock);
+    if (same) expect(same.endsAt).toBe(turn.endsAt);
+    const before = updates.length;
+    sched.advance(40_000);
+    expect(updates.length).toBeGreaterThan(before);
+  });
+
+  it("pauses clocks and bots, and resumes with the time that was left", () => {
+    const setup = makeSetup({ humans: 1, bots: 1, tweaks: { timers: { turnSeconds: 30 } } });
+    const { h, sched } = host(setup);
+    sched.advance(5_000);
+    h.pause();
+    const seq = h.seq;
+    const paused = h.clockList[0]!;
+    expect(paused.endsAt).toBeNull();
+    const left = paused.remainingMs!;
+    sched.advance(600_000);
+    expect(h.seq).toBe(seq);
+    h.resume();
+    expect(h.clockList.find((c) => c.clock === paused.clock)?.endsAt).toBe(sched.now() + left);
+  });
+
+  it("hands a seat to the bot and back", () => {
+    const setup = makeSetup({ humans: 2, bots: 0, tweaks: { timers: { turnSeconds: null } } });
+    const { h, sched } = host(setup);
+    sched.advance(10_000);
+    const seq = h.seq;
+    expect(seq).toBe(0); // nobody acts for humans
+    h.setBot("p1", true);
+    h.setBot("p2", true);
+    sched.advance(5_000);
+    expect(h.seq).toBeGreaterThan(seq);
+    h.setBot("p1", false);
+    h.setBot("p2", false);
+    const stopped = h.seq;
+    sched.advance(5_000);
+    expect(h.seq).toBe(stopped);
+  });
+
+  it("restores a saved game by replaying its log, paused, with the clocks it had", () => {
+    const setup = makeSetup({ humans: 1, bots: 2, tweaks: { timers: { turnSeconds: 60 } } });
+    const { h, sched } = host(setup);
+    for (let i = 0; i < 30; i++) {
+      sched.advance(100);
+      const me = estates.getLegalActions(h.engineState, "p1");
+      if (me.some((a) => a.type === "roll")) h.submit("p1", `r${i}`, { type: "roll" });
+      else if (me.some((a) => a.type === "endTurn")) h.submit("p1", `e${i}`, { type: "endTurn" });
+    }
+    const savedAt = sched.now();
+    const record = JSON.parse(JSON.stringify(h.record()));
+    const restored = GameHost.restore(record, savedAt, { scheduler: sched, botDelayMs: 100 });
+    expect(restored.isPaused).toBe(true);
+    expect(restored.view).toEqual(h.view);
+    const original = h.clockList.find((c) => c.endsAt !== null)!;
+    const again = restored.clockList.find((c) => c.clock === original.clock)!;
+    expect(again.remainingMs).toBe(original.endsAt! - savedAt);
+  });
+});

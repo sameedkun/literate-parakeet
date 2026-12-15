@@ -188,6 +188,25 @@ Nothing beyond that is generalized until game #2 exists.
 | Online                   | `apps/server` (Colyseus)             | Authoritative. Clients send `{clientActionId, action}`; server dedupes IDs, applies, broadcasts patches + events; full snapshot on (re)connect. |
 | Offline 3: LAN           | Electron app embedding `apps/server` | Same server code, bound to the LAN IP; joiners use the web client in their browser.                                                             |
 
+## Online server (`apps/server`)
+
+Protocol: `proposals/0004-online-protocol.md` (approved). Shared types and the JSON Patch helpers the
+web client needs are exported as `@game/server/protocol` (no Node APIs).
+
+- **`host/GameHost.ts`**: runs one game without knowing about sockets: applies actions (actor = the
+  seat), remembers the last 64 client action ids per seat, starts one deadline per `pending()` clock
+  key and applies `timeout` / `endByTimeLimit` as `"system"`, lets the bot play bot seats and taken-over
+  seats, pauses and resumes clocks, and rebuilds a saved game by replaying its log. It produces one
+  public view per action and a JSON Patch from the previous one (the map is left out). Clients can
+  compute their legal actions from that view; a test checks they match the server's.
+- **`room/EstatesRoom.ts`**: the Colyseus room: lobby, seats, guest identity (`sha256` of a client
+  secret), hold → bot takeover, host hand-over, pause when nobody is connected, chat with a token
+  bucket, mutes, kicks, and the public listing. Room metadata is Colyseus Schema (`room/schema.ts`).
+- **`store.ts`**: running games saved as JSON in `DATA_DIR` after every action; restored paused on
+  boot under the same code.
+- Tests: `GameHost` with a fake clock; integration tests in `apps/server/test` start real servers
+  and drive real `@colyseus/sdk` clients (durations shortened).
+
 ## Poor-connection design (Phase 3)
 
 - Server is authoritative; sends small state patches, full snapshot on reconnect.

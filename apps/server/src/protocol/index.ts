@@ -1,0 +1,171 @@
+/**
+ * The online protocol shared by the server and its clients (docs/proposals/0004-online-protocol.md).
+ * Plain types and pure helpers only: no Node or browser APIs, so the web client can import it.
+ */
+import type { estates, PlayerId } from "@game/engine";
+import type { PatchOp } from "./patch";
+
+export * from "./patch";
+
+/** Colyseus room names. */
+export const ESTATES_ROOM = "estates";
+export const LOBBY_ROOM = "lobby";
+
+/** Room codes: 6 characters, no 0/O, 1/I/L. */
+export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const CODE_LENGTH = 6;
+export const MAX_SEATS = 8;
+export const MIN_SEATS = 2;
+export const NAME_MAX = 20;
+export const CHAT_MAX = 200;
+
+export type Visibility = "public" | "private";
+export type RoomPhase = "lobby" | "playing" | "finished";
+/** online: connected; held: dropped, seat kept; bot: the server's bot plays the seat. */
+export type Connection = "online" | "held" | "bot";
+
+/** What the host chooses in the lobby. `tweaks` are rule overrides on top of the preset. */
+export interface RoomSettings {
+  presetId: string;
+  mapId: string;
+  tweaks: estates.RuleOverrides;
+  seatCount: number;
+  visibility: Visibility;
+}
+
+/** Options for `client.create(ESTATES_ROOM, …)` and `client.joinById(code, …)`. */
+export interface JoinOptions {
+  /** The guest secret: random, at least 22 base64url characters, kept in localStorage. */
+  secret: string;
+  name: string;
+  /** Create only. */
+  settings?: Partial<RoomSettings>;
+}
+
+/** The synced room state (Colyseus Schema) as plain data: see src/room/schema.ts. */
+export interface SeatInfo {
+  /** "p1".."p8": the lobby position, then the game's player id. */
+  seatId: string;
+  /** "" for an empty seat or a bot seat. */
+  guestId: string;
+  name: string;
+  isBot: boolean;
+  ready: boolean;
+  /** "" for an empty seat. */
+  connection: Connection | "";
+  /** Epoch ms when a held seat goes to a bot (game) or is freed (lobby); 0 otherwise. */
+  holdEndsAt: number;
+}
+
+export interface ClockInfo {
+  clock: string;
+  actor: string;
+  kind: string;
+  /** Epoch ms while running, 0 while paused. */
+  endsAt: number;
+  /** Time left while paused, 0 while running. */
+  remainingMs: number;
+}
+
+export interface RoomStateInfo {
+  code: string;
+  phase: RoomPhase;
+  hostId: string;
+  settings: Omit<RoomSettings, "tweaks"> & { tweaks: string };
+  seats: SeatInfo[];
+  clocks: ClockInfo[];
+  paused: boolean;
+}
+
+/** Matchmaking metadata shown in the public room list. */
+export interface RoomListing {
+  code: string;
+  hostName: string;
+  presetId: string;
+  mapId: string;
+  seatsTaken: number;
+  seatCount: number;
+  phase: RoomPhase;
+}
+
+// --- client → server ------------------------------------------------------------------------
+
+export interface ClientMessages {
+  "lobby:update": Partial<RoomSettings>;
+  "lobby:bot": { seatId: string; add: boolean };
+  "lobby:ready": { ready: boolean };
+  "lobby:name": { name: string };
+  "lobby:start": Record<string, never>;
+  "game:action": { id: string; action: estates.EstatesAction };
+  "game:resync": Record<string, never>;
+  "chat:send": { text: string };
+  "chat:mute": { guestId: string; muted: boolean };
+  "room:kick": { guestId: string };
+}
+
+// --- server → client ------------------------------------------------------------------------
+
+export interface Welcome {
+  guestId: string;
+  seatId: string | null;
+  serverNow: number;
+}
+
+export interface GameSnapshot {
+  seq: number;
+  view: estates.EstatesView;
+  you: PlayerId | null;
+  serverNow: number;
+}
+
+export interface GameUpdate {
+  seq: number;
+  events: estates.EstatesEvent[];
+  /** From the previous view to this one; `config` (the map) is never included. */
+  patch: PatchOp[];
+}
+
+export interface ActionResult {
+  id: string;
+  ok: boolean;
+  error?: { code: string; message: string };
+}
+
+export interface ChatMessage {
+  id: number;
+  guestId: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
+export type RoomErrorCode =
+  | "NOT_HOST"
+  | "NOT_SEATED"
+  | "WRONG_PHASE"
+  | "INVALID_SETTINGS"
+  | "SEAT_TAKEN"
+  | "NOT_READY"
+  | "CHAT_RATE_LIMIT"
+  | "INVALID";
+
+export interface RoomError {
+  code: RoomErrorCode;
+  message: string;
+}
+
+export interface ServerMessages {
+  "room:welcome": Welcome;
+  "room:error": RoomError;
+  "room:kicked": Record<string, never>;
+  "game:snapshot": GameSnapshot;
+  "game:update": GameUpdate;
+  "game:result": ActionResult;
+  "chat:message": ChatMessage;
+  "chat:history": ChatMessage[];
+}
+
+/** Close codes the server uses when it ends a connection on purpose. */
+export const CLOSE_KICKED = 4003;
+export const CLOSE_REPLACED = 4004;
+export const CLOSE_ROOM_CLOSED = 4005;

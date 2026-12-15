@@ -35,3 +35,6 @@ apps/web/playtest/
 # Playwright e2e output (pnpm --filter @game/web e2e)
 apps/web/playwright-report/
 apps/web/test-results/
+
+# Online server: saved games (DATA_DIR) and build output
+apps/server/data/

@@ -25,7 +25,7 @@ pnpm workspace, TypeScript strict everywhere, Node 26 (`.nvmrc`), pnpm pinned vi
 ```
 packages/engine   Pure game engine (rules, maps, bots, sim). Consumed as TS source.
 apps/web          React + Vite (debug viewer now; real UI + PWA in Phase 2)
-apps/server       Colyseus server            (Phase 3)
+apps/server       Colyseus game server       (Phase 3; protocol: docs/proposals/0004)
 apps/desktop      Electron + embedded server (Phase 6)
 apps/android      Capacitor                  (Phase 8)
 docs/             roadmap, progress, issues, architecture, decisions/, game/
