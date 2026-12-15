@@ -10,6 +10,7 @@ import {
   rigDice,
   setCash,
   tileIndex,
+  transfers,
 } from "./helpers";
 
 function owesRent(players = 2) {
@@ -55,7 +56,8 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
     const r = act(s, "p1", { type: "declareBankruptcy" });
     s = r.state;
     expect(player(s, "p1")).toMatchObject({ status: "bankrupt", cash: 0, jailCards: [] });
-    expect(player(s, "p2").cash).toBe(1600);
+    // p1's 100 cash, minus 3 interest on the mortgaged Mill Lane (mortgageTransferInterest).
+    expect(player(s, "p2").cash).toBe(1597);
     expect(player(s, "p2").jailCards).toEqual([{ deck: "fortune", card: "jail-free" }]);
     expect(s.properties[tileIndex(s, "mill-lane")]).toMatchObject({ owner: "p2", mortgaged: true });
     expect(s.result).toEqual({
@@ -106,5 +108,49 @@ describe("debt and bankruptcy (milestone 1 scope)", () => {
       amount: 212,
       reason: "bankruptcy",
     });
+  });
+});
+
+describe("mortgaged tiles received through bankruptcy (mortgageTransferInterest)", () => {
+  function bankruptToP2(rules = {}, p2Cash?: number) {
+    let s = own(newGame({ players: 3, rules }), "p2", "willow-walk", "ferry-road", "boathouse-row");
+    s = edit(s, (x) => {
+      x.properties[tileIndex(x, "willow-walk")]!.buildings = 4;
+      x.bank.houses = 28;
+      x.properties[tileIndex(x, "mill-lane")]!.owner = "p1";
+      x.properties[tileIndex(x, "mill-lane")]!.mortgaged = true;
+      x.properties[tileIndex(x, "tanners-yard")]!.owner = "p1";
+      x.properties[tileIndex(x, "tanners-yard")]!.mortgaged = true;
+    });
+    if (p2Cash !== undefined) s = setCash(s, "p2", p2Cash);
+    s = setCash(placeAt(s, "p1", 0), "p1", 0);
+    rigDice(2, 3); // -> Willow Walk, 4 houses
+    s = act(s, "p1", { type: "roll" }).state;
+    return act(s, "p1", { type: "declareBankruptcy" });
+  }
+
+  it("the receiving player pays the interest, as in a trade", () => {
+    const r = bankruptToP2();
+    // floor(55/2)=27 -> 3; floor(65/2)=32 -> 4
+    expect(transfers(r.events)).toContainEqual({
+      type: "transfer",
+      from: "p2",
+      to: "bank",
+      amount: 7,
+      reason: "mortgageInterest",
+    });
+  });
+
+  it("if they can't pay it, they get a debt before the game moves on", () => {
+    const r = bankruptToP2({}, 5);
+    expect(r.state.turn.phase).toMatchObject({
+      kind: "debt",
+      debts: [{ debtor: "p2", payments: [{ to: "bank", amount: 7 }], reason: "mortgageInterest" }],
+    });
+  });
+
+  it("no interest anywhere when the rule is off", () => {
+    const r = bankruptToP2({ mortgageTransferInterest: false });
+    expect(transfers(r.events).filter((t) => t.reason === "mortgageInterest")).toEqual([]);
   });
 });

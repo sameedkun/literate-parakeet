@@ -25,7 +25,9 @@ describe("rule config", () => {
       turnLimit: 30,
       speedDie: true,
     });
-    expect(getPreset("classic")?.rules).toEqual({});
+    expect(getPreset("classic")?.rules).toEqual({ randomizeTurnOrder: true });
+    expect(configFromPreset("classic").rules.randomizeTurnOrder).toBe(true);
+    expect(configFromPreset("quick").rules.randomizeTurnOrder).toBe(true);
   });
 });
 

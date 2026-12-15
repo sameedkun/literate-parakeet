@@ -71,9 +71,13 @@ describe("engine contract", () => {
   });
 
   it("pending reports who must act and the configured timer", () => {
-    expect(pending(newGame())).toEqual({ actors: ["p1"], timeout: null });
+    expect(pending(newGame())).toEqual({ actors: ["p1"], timeout: null, replies: [] });
     const timed = newGame({ rules: { timers: { turnSeconds: 90, bidSeconds: 15 } } });
-    expect(pending(timed)).toEqual({ actors: ["p1"], timeout: { kind: "turn", seconds: 90 } });
+    expect(pending(timed)).toEqual({
+      actors: ["p1"],
+      timeout: { kind: "turn", seconds: 90, clock: "turn:1:p1" },
+      replies: [],
+    });
   });
 
   it("implements the GameModule interface", () => {
