@@ -24,16 +24,18 @@ pnpm dev
 over the same WiFi). If the phone can't connect, allow Node.js through the Windows firewall for
 private networks.
 
-### The game screen (Phase 2, in progress)
+### Playing (Phase 2, in progress)
 
-`pnpm dev` opens the game screen, currently watching a bot-only game: pick the number of bots, the
-board and the rules, then **New game**. Pause, skip animations and change the speed with the
-controls. Click (or tap) a tile for its details. URL parameters: `?seed=&players=2-8&map=classic|pakistan&preset=classic|quick`.
+`pnpm dev` opens the home screen. **New game** (`/new`) sets up the board, the rules (Classic,
+Quick, or customised) and 2–8 players, each a human or a bot; humans share the device, and a
+handover screen asks the right person to take it. **Watch the bots play** opens a bot-only game at
+`/game?seed=&players=2-8&map=classic|pakistan&preset=classic|quick`. Click (or tap) a tile for its
+details. Games aren't saved yet (milestone 4): reloading `/game` goes back to the start.
 
 ### Jumping to a position (development builds only)
 
 Add `&at=N` to play the first N bot actions at once and pause there, for example
-`/?seed=look-classic-0&players=6&map=classic&at=186` (a buy decision).
+`/game?seed=look-classic-0&players=6&map=classic&at=186` (a buy decision).
 
 ### Layout check
 

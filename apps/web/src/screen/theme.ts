@@ -44,11 +44,20 @@ export function inkOn(color: string): string {
   return (l + 0.05) / (luminance(INK) + 0.05) >= 1.05 / (l + 0.05) ? INK : "#ffffff";
 }
 
+/** Token chosen for each player at setup (piece and colour index), by player id. */
+let chosenTokens: Record<string, number> = {};
+
+/** The game screen sets this from the game it shows. */
+export function setTokens(tokens: Record<string, number>): void {
+  chosenTokens = tokens;
+}
+
 export function seatIndex(
   players: readonly { id: string }[],
   id: string | null | undefined,
 ): number {
-  return players.findIndex((p) => p.id === id);
+  const chosen = id ? chosenTokens[id] : undefined;
+  return chosen ?? players.findIndex((p) => p.id === id);
 }
 
 export function playerColor(

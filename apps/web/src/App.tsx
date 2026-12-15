@@ -1,5 +1,8 @@
 import { lazy, Suspense } from "react";
+import { usePath } from "./app/router";
 
+const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
+const Setup = lazy(() => import("./screens/Setup").then((m) => ({ default: m.Setup })));
 const GameScreen = lazy(() =>
   import("./screen/GameScreen").then((m) => ({ default: m.GameScreen })),
 );
@@ -9,9 +12,12 @@ const DebugViewer = import.meta.env.DEV
   ? lazy(() => import("./debug/DebugViewer").then((m) => ({ default: m.DebugViewer })))
   : null;
 
-/** Routes: the game screen; in development also /debug. */
+/** Screens: / (home), /new (setup), /game; in development also /debug. */
 export function App() {
-  const path = window.location.pathname.replace(/\/+$/, "");
-  const page = path === "/debug" && DebugViewer ? <DebugViewer /> : <GameScreen />;
+  const path = usePath();
+  let page = <Home />;
+  if (path === "/new") page = <Setup />;
+  if (path === "/game") page = <GameScreen />;
+  if (path === "/debug" && DebugViewer) page = <DebugViewer />;
   return <Suspense fallback={null}>{page}</Suspense>;
 }

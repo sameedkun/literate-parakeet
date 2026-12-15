@@ -59,7 +59,7 @@ for (const [width, height] of VIEWPORTS) {
   for (const pos of positions) {
     const page = await context.newPage();
     await page.goto(
-      `${base}?seed=${pos.seed}&players=6&map=${pos.map}&preset=classic&at=${pos.at}`,
+      `${base}game?seed=${pos.seed}&players=6&map=${pos.map}&preset=classic&at=${pos.at}`,
     );
     await page.waitForSelector(".board .tile");
     await page.waitForFunction(() => document.fonts.status === "loaded");

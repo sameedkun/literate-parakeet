@@ -1,0 +1,400 @@
+/* Home and Setup (direction C, decision 0007). Buttons come from screen/screen.css tokens. */
+.button {
+  min-height: 44px;
+  padding: 0.45em 1.1em;
+  border: var(--outline) solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-display);
+  font-weight: 600;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.button.primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.button.big {
+  min-height: 54px;
+  padding: 0.5em 1.6em;
+  font-size: var(--step-1);
+}
+
+/* Home */
+.home {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.home-card {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 620px);
+  padding: 36px 32px 150px;
+  text-align: center;
+  background: var(--centre);
+  border: var(--outline) solid var(--ink);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+.home-pieces {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.home-pieces .piece {
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  overflow: visible;
+}
+.home-logo {
+  margin: 12px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(48px, 14vw, 96px);
+  line-height: 1;
+  color: var(--surface);
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 5px 5px 0 var(--ink);
+}
+.home-lead {
+  max-width: 42ch;
+  margin: 0 auto 22px;
+  font-weight: 700;
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.home-maps {
+  position: relative;
+  z-index: 1;
+  margin: 18px 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.home-rosette {
+  width: 26px;
+  height: 26px;
+}
+.home-art {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  width: 100%;
+}
+
+/* Setup */
+.setup {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 16px 16px 120px;
+}
+.setup-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.setup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+}
+.setup-section {
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-small);
+}
+.setup-section h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+}
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.choice-row input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.board-choice,
+.pill-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--surface-quiet);
+  font-weight: 800;
+  cursor: pointer;
+}
+.pill-choice {
+  border-radius: 999px;
+}
+.board-choice.on,
+.pill-choice.on {
+  background: var(--surface-current);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.board-choice:has(input:focus-visible),
+.pill-choice:has(input:focus-visible),
+.segmented label:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+.pill-choice.static {
+  cursor: default;
+}
+.board-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 12px);
+  gap: 2px;
+}
+.board-swatches span {
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--ink);
+}
+
+.customise {
+  margin-top: 12px;
+}
+.customise summary,
+.advanced summary {
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 32px;
+}
+.rule-group {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+.rule-group legend {
+  padding: 0 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.rule + .rule {
+  border-top: 1px solid var(--line);
+}
+.rule.number {
+  justify-content: space-between;
+}
+.rule-text {
+  display: flex;
+  flex-direction: column;
+}
+.rule-label {
+  font-weight: 800;
+}
+.rule-hint {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.rule-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rule-input input[type="number"] {
+  width: 6em;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+.rule-off {
+  display: flex;
+  gap: 4px;
+  font-size: var(--step--1);
+}
+.rule input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.player-rows {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.player-row {
+  --who: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--who);
+  border-radius: 12px;
+}
+.name-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-weight: 800;
+}
+.segmented {
+  display: flex;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.segmented label {
+  position: relative;
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+.segmented label.on {
+  background: var(--ink);
+  color: var(--surface);
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+.icon-button {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.token-picker {
+  position: relative;
+}
+.token-picker summary {
+  list-style: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.token-picker summary::-webkit-details-marker {
+  display: none;
+}
+.token-picker .piece {
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+  overflow: visible;
+}
+.token-options {
+  position: absolute;
+  z-index: 10;
+  top: 50px;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.token-options button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-quiet);
+  cursor: pointer;
+}
+.token-options button.on {
+  border-color: var(--ink);
+}
+.setup-note {
+  margin: 10px 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.seed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  font-weight: 700;
+}
+.seed input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+/* The Start button stays in reach. */
+.setup-start {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: var(--outline) solid var(--ink);
+}
+.setup-problems {
+  margin: 0;
+  font-weight: 800;
+  color: var(--money-out);
+}

@@ -1,16 +1,26 @@
 import { estates } from "@game/engine";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { navigate } from "../app/router";
+import { currentGame } from "../app/session";
 import type { Speed } from "../game/animation";
 import { money } from "../game/format";
-import { GameStore, stageCaption, type GameParams, type Snapshot } from "../game/store";
+import {
+  GameStore,
+  stageCaption,
+  type GameParams,
+  type GameSource,
+  type Snapshot,
+} from "../game/store";
+import { ActionPanel } from "./ActionPanel";
 import { PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
 import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Log } from "./Log";
+import { GameMenu, GameOver, Handover, ManageSheet } from "./Overlays";
 import { PlayerList, PlayerStrip } from "./Players";
 import { Stage } from "./Stage";
-import { inkOn, playerColor, playerPiece } from "./theme";
+import { inkOn, playerColor, playerPiece, setTokens } from "./theme";
 import "./screen.css";
 
 /** Below this width the inspector opens as a sheet instead of a side panel. */
@@ -27,22 +37,26 @@ function randomSeed(): string {
   return Math.random().toString(36).slice(2, 8);
 }
 
-function paramsFromUrl(): GameParams {
+/** `/game?seed=…` watches a bot-only game; plain `/game` plays the game set up on /new. */
+function sourceFromUrl(): GameSource | null {
   const q = new URLSearchParams(window.location.search);
+  if (!q.has("seed")) return currentGame();
   const players = Number(q.get("players") ?? 4);
   const mapId = q.get("map") ?? "classic";
   const presetId = q.get("preset") ?? "classic";
   return {
-    seed: q.get("seed") ?? randomSeed(),
-    players: Number.isInteger(players) && players >= 2 && players <= 8 ? players : 4,
-    mapId: estates.BUILT_IN_MAPS[mapId] ? mapId : "classic",
-    presetId: estates.getPreset(presetId) ? presetId : "classic",
+    params: {
+      seed: q.get("seed") ?? randomSeed(),
+      players: Number.isInteger(players) && players >= 2 && players <= 8 ? players : 4,
+      mapId: estates.BUILT_IN_MAPS[mapId] ? mapId : "classic",
+      presetId: estates.getPreset(presetId) ? presetId : "classic",
+    },
   };
 }
 
 /**
- * Development only: `?at=N` plays the first N bot actions at once and pauses there, so a
- * position can be reviewed (and screenshotted) exactly.
+ * Development only: `?at=N` plays the first N actions at once and pauses there, so a position
+ * can be reviewed (and screenshotted) exactly.
  */
 function startAt(): number | null {
   if (!import.meta.env.DEV) return null;
@@ -70,8 +84,8 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-function createStore(reducedMotion: boolean): GameStore {
-  const store = new GameStore(paramsFromUrl(), { reducedMotion });
+function createStore(source: GameSource, reducedMotion: boolean): GameStore {
+  const store = new GameStore(source, { reducedMotion });
   const at = startAt();
   if (at !== null) {
     store.runSync(at);
@@ -80,33 +94,50 @@ function createStore(reducedMotion: boolean): GameStore {
   return store;
 }
 
-/** The game screen, watching a bot-only game. Human actions and setup come in later milestones. */
+/** The game screen. Without a game to show (e.g. after a reload), it goes back to the start. */
 export function GameScreen() {
+  const [source] = useState(sourceFromUrl);
+  useEffect(() => {
+    if (!source) navigate("/", { replace: true });
+  }, [source]);
+  return source ? <Game source={source} /> : null;
+}
+
+function Game({ source }: { source: GameSource }) {
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const sheetLayout = useMedia(SHEET_QUERY);
-  const [store] = useState(() => createStore(reducedMotion));
+  const [store] = useState(() => createStore(source, reducedMotion));
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const [selected, setSelected] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"log" | "tile" | null>(null);
+  const [overlay, setOverlay] = useState<"manage" | "menu" | "results" | null>(null);
+  setTokens(snap.tokens);
 
   useEffect(() => {
     store.start();
     return () => store.dispose();
   }, [store]);
   useEffect(() => store.setReducedMotion(reducedMotion), [store, reducedMotion]);
-  useEffect(() => writeUrl(snap.params), [snap.params]);
+  useEffect(() => {
+    if (snap.params) writeUrl(snap.params);
+  }, [snap.params]);
 
   const s = snap.display;
   const map = s.config.map;
-  const preset = estates.getPreset(snap.params.presetId)?.name ?? snap.params.presetId;
+  const watching = snap.params !== null;
+  const humans = snap.setup.seats.filter((x) => !x.isBot).length;
+  const presetId = snap.setup.config.presetId;
+  const preset = presetId ? (estates.getPreset(presetId)?.name ?? presetId) : "custom";
   const here = s.players.find((p) => p.id === s.turn.player)?.position ?? 0;
   const focusTile = selected ?? here;
+  const over = !!snap.committed.result && !snap.animating;
 
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
     if (sheetLayout) setSheet("tile");
   };
-  const newGame = (patch: Partial<GameParams>) => {
+  const newWatch = (patch: Partial<GameParams>) => {
+    if (!snap.params) return;
     setSelected(null);
     store.newGame({ ...snap.params, seed: randomSeed(), ...patch });
   };
@@ -131,10 +162,10 @@ export function GameScreen() {
 
   const controls = (where: string, withSpeed: boolean) => (
     <div className="controls">
-      {/* The screen's one primary action. */}
+      {/* Watching bots, pausing is the screen's primary action; with humans, theirs is. */}
       <button
         type="button"
-        className="button primary"
+        className={`button${watching ? " primary" : ""}`}
         onClick={() => (snap.paused ? store.resume() : store.pause())}
       >
         {snap.paused ? "Resume" : "Pause"}
@@ -147,17 +178,22 @@ export function GameScreen() {
       >
         Skip animation
       </button>
+      {!watching && (
+        <button type="button" className="button" onClick={() => setOverlay("menu")}>
+          Menu
+        </button>
+      )}
       {withSpeed && speed(where)}
     </div>
   );
 
-  const watchSettings = (
+  const watchSettings = snap.params && (
     <form
       className="watch"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        newGame({
+        newWatch({
           players: Number(f.get("players")),
           mapId: String(f.get("map")),
           presetId: String(f.get("preset")),
@@ -198,12 +234,26 @@ export function GameScreen() {
     </form>
   );
 
+  // The one primary action for the game's state: a human's move, or the results at the end.
+  const actions = over ? (
+    <div className="actions">
+      <button type="button" className="button primary" onClick={() => setOverlay("results")}>
+        See results
+      </button>
+    </div>
+  ) : (
+    <ActionPanel snap={snap} store={store} onManage={() => setOverlay("manage")} />
+  );
+
   return (
     <div className="game" data-map={map.id}>
       <header className="topbar">
         <h1 className="wordmark">Estates</h1>
         <p className="topbar-info">
-          {s.players.length} bots, {map.name} board, {preset} rules
+          {watching
+            ? `${s.players.length} bots`
+            : `${humans} ${humans === 1 ? "human" : "humans"}, ${s.players.length - humans} ${s.players.length - humans === 1 ? "bot" : "bots"}`}
+          , {map.name} board, {preset} rules
         </p>
         <div className="topbar-wide">{watchSettings}</div>
       </header>
@@ -230,7 +280,14 @@ export function GameScreen() {
           selectedTile={selected}
           onSelectTile={selectTile}
         >
-          <Stage snap={snap} />
+          <Stage
+            snap={snap}
+            acting={
+              over || snap.awaitingContinue || (!!snap.human && !snap.animating && !snap.handover)
+            }
+          >
+            {actions}
+          </Stage>
         </Board>
         {snap.error && <p className="error">The game stopped: {snap.error}</p>}
       </main>
@@ -253,9 +310,10 @@ export function GameScreen() {
       </button>
 
       <section className="phone-panel" aria-label="Game controls">
+        <div className="phone-actions">{actions}</div>
         {controls("phone", false)}
         <details className="phone-watch">
-          <summary>Speed and new game</summary>
+          <summary>{watching ? "Speed and new game" : "Speed"}</summary>
           {speed("phone")}
           {watchSettings}
         </details>
@@ -281,6 +339,15 @@ export function GameScreen() {
           </div>
         </div>
       )}
+
+      {overlay === "manage" && snap.human && (
+        <ManageSheet snap={snap} store={store} onClose={() => setOverlay(null)} />
+      )}
+      {overlay === "menu" && (
+        <GameMenu snap={snap} store={store} onClose={() => setOverlay(null)} />
+      )}
+      {overlay === "results" && over && <GameOver snap={snap} store={store} />}
+      {snap.handover && !snap.animating && <Handover snap={snap} store={store} />}
 
       <p className="visually-hidden" aria-live="polite">
         {snap.turns[0]?.lines.at(-1)?.text}
