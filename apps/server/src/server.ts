@@ -1,6 +1,7 @@
 import { LobbyRoom, matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import type { ServerConfig } from "./config";
+import { Limits } from "./limits";
 import { ESTATES_ROOM, LOBBY_ROOM } from "./protocol";
 import { createEstatesRoom } from "./room/EstatesRoom";
 import { FileStore, MemoryStore, type RoomRecord, type RoomStore } from "./store";
@@ -34,7 +35,10 @@ export async function startServer(
   });
   server.define(LOBBY_ROOM, LobbyRoom);
   server
-    .define(ESTATES_ROOM, createEstatesRoom({ config, store, restores }))
+    .define(
+      ESTATES_ROOM,
+      createEstatesRoom({ config, store, restores, limits: new Limits(config) }),
+    )
     .enableRealtimeListing();
   await server.listen(config.port);
   const address = transport.server?.address();

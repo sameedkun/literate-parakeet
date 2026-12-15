@@ -18,3 +18,14 @@ certificates in the sandbox); CI's Docker workflow does that.
 following `docs/deploy-dokploy.md`), the hostname, and the protection decision.
 
 **For thread D:** connect to `${location.origin}/ws` in production.
+
+## 2026-12-15 (later): protection
+
+- Owner chose option B of proposal 0005. `apps/server/src/limits.ts`: invite key (`CREATE_KEY`) for
+  creating rooms, room caps (total and per guest), per-address connection cap and join/create rate
+  limit (real client address from `X-Forwarded-For` with `TRUSTED_PROXY_HOPS`), `PUBLIC_ROOMS=false`.
+  Tests: `apps/server/test/limits.test.ts` (unit + real clients).
+- **For thread D:** the "Create room" screen needs an optional field for the invite key, sent as
+  `createKey` in the create options (`JoinOptions.createKey`); the server answers "An invite key is
+  needed to create a room" when it is missing or wrong. Remember it in `localStorage`.
+- Not done: disk cap (room cap bounds saved games).

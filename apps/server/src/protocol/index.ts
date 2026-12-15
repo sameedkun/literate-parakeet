@@ -40,6 +40,8 @@ export interface JoinOptions {
   name: string;
   /** Create only. */
   settings?: Partial<RoomSettings>;
+  /** Create only: the server's invite key, when it requires one (`CREATE_KEY`). */
+  createKey?: string;
 }
 
 /** The synced room state (Colyseus Schema) as plain data: see src/room/schema.ts. */

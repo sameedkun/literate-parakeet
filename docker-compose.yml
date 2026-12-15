@@ -22,6 +22,16 @@ services:
       BOT_DELAY_MS: ${BOT_DELAY_MS:-800}
       PAUSED_CLOSE_MINUTES: ${PAUSED_CLOSE_MINUTES:-30}
       FINISHED_CLOSE_MINUTES: ${FINISHED_CLOSE_MINUTES:-10}
+      # Protection (docs/proposals/0005-server-protection.md). Set CREATE_KEY in Dokploy: only
+      # people who know it can create rooms; anyone with a room link can join.
+      CREATE_KEY: ${CREATE_KEY:-}
+      MAX_ROOMS: ${MAX_ROOMS:-200}
+      MAX_ROOMS_PER_GUEST: ${MAX_ROOMS_PER_GUEST:-2}
+      MAX_CONNECTIONS_PER_IP: ${MAX_CONNECTIONS_PER_IP:-20}
+      JOINS_PER_MINUTE: ${JOINS_PER_MINUTE:-30}
+      PUBLIC_ROOMS: ${PUBLIC_ROOMS:-true}
+      # Proxies that append to X-Forwarded-For before the server: Traefik + nginx.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-2}
     volumes:
       - game-data:/data
     expose:
