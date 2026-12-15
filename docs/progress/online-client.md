@@ -11,7 +11,7 @@
   remembered in `localStorage` (`estates.inviteKey`) and sent as `createKey` only when filled in.
   The server's "An invite key is needed to create a room" becomes an inline message on the field
   ("needs an invite key" when it was empty, "isn't right" otherwise) and the field takes the focus.
-  Joining never sends it. `createKey` is typed locally until PR 21 adds it to `JoinOptions`.
+  Joining never sends it.
 - **Room** (`/r/CODE`, the invite link): asks for a name first if needed. Lobby with the seats
   (colour in game order, You/Host/Bot, Ready, Reconnecting countdown), copy invite link, chat, and
   for the host: board, rules preset, every rule tweak (the Setup screen's controls), seat count,

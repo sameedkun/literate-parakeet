@@ -182,7 +182,7 @@ export class OnlineSession {
     }: { inviteKey?: string; client?: Client } = {},
   ): Promise<OnlineSession> {
     // `createKey` is only sent when there is one; a server without a key ignores it.
-    const options: JoinOptions & { createKey?: string } = { secret: guestSecret(), name, settings };
+    const options: JoinOptions = { secret: guestSecret(), name, settings };
     const key = inviteKey.trim();
     if (key) options.createKey = key;
     const room = (await client.create(ESTATES_ROOM, options)) as AnyRoom;
