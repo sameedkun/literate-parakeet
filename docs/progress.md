@@ -2,6 +2,33 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): Phase 2 milestone 1 — the game screen
+
+**Done**
+
+- Proposal 0002 updated with the user's eight changes and answers; merged (PR #9).
+- **Game screen** (`apps/web/src/screen`, `apps/web/src/game`), watching a bot-only game:
+  - Wayfinding look: Overpass (self-hosted, Latin + Latin Extended; tabular figures confirmed),
+    ink, platform grey, signal yellow, money green, alarm red.
+  - Board: colour groups as transit lines on each tile's inner edge, houses as stops and hotels as
+    stations, owners as a strip in their colour on the outer edge, mortgages hatched, tokens
+    stacked (three, then "+N"), and the route a token travels traced in its colour.
+  - Stage in the board's centre: a station sign for the current player, dice, a plain-language
+    caption, the card reveal, and the action taken shown as the pressed primary button.
+  - Players: a seat-ordered list on desktop (cash, worth, jail, cards, "Deciding", money moving
+    in and out); a seat-ordered strip on phones that scrolls to the current player.
+  - Log (plain language, newest first) and a tile inspector (rent table with the current rent
+    marked); a bottom sheet for both on phones.
+  - Event animation queue: dice, tile-by-tile movement (capped at 1.4 s), money, cards,
+    ownership, buildings, jail, bankruptcy; pause, skip, four speeds; reduced motion respected.
+  - The debug viewer is development-only (`/debug`); production builds exclude it.
+- Tests: display reducer reaches the engine's state for every action of whole games; plain-language
+  text for every event and action has no gaps; animation steps; token stacking; the store plays a
+  game to the end and its log replays exactly.
+- Checked in the browser at 1440×900, 1366×768 and 375×812 (Classic and Pakistan, 4–8 bots).
+
+**Waiting on the user:** review of the look (milestone 1 stops here), and the OK to merge PR #8.
+
 ## 2026-12-15 — Session 2 (cont.): Phase 2 UI proposal
 
 **Done**

@@ -40,7 +40,7 @@ normal text). Primary buttons are ink text on signal yellow.
 
 **Type.** One family: **Overpass** (open source, SIL OFL, modelled on highway signage), self-hosted so it
 works offline. Weights 400/600/800; tabular figures for all money (`font-variant-numeric:
-tabular-nums`; to be confirmed in the font before building). Money amounts are the
+tabular-nums`; confirmed in the self-hosted font). Money amounts are the
 typographic hero: large, heavy and always aligned. No second display face, no monospace labels.
 
 **Layout principles.**
