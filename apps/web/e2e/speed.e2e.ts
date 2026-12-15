@@ -38,5 +38,9 @@ test("a full Quick game ends at the round limit and the results count the rounds
   const results = page.locator(".gameover");
   await expect(results).toContainText("Richest at the round limit, after 30 rounds.");
   await press(page, "Rematch");
-  await expect(button(page, "Roll")).toBeVisible();
+  // A new game with a new seed: back to round 1, whatever Player 1's first move is.
+  await expect(page.locator(".turn-sign").filter({ visible: true })).toContainText(/Round 1(?!\d)/);
+  await expect(
+    page.locator(".actions, .handover-card").filter({ visible: true }).getByRole("button").first(),
+  ).toBeVisible();
 });

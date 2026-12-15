@@ -19,7 +19,11 @@ test("resigning in a two-player game: the confirmation, Game over and Rematch", 
   await expect(results).toContainText("Last player standing, in round 1.");
   await press(page, "Rematch");
   await expect(results).toHaveCount(0);
-  await expect(button(page, /^Roll$|^I'm /)).toBeVisible();
+  // A new game with a new seed: back to round 1, whatever Player 1's first move is.
+  await expect(page.locator(".turn-sign").filter({ visible: true })).toContainText(/Round 1(?!\d)/);
+  await expect(
+    page.locator(".actions, .handover-card").filter({ visible: true }).getByRole("button").first(),
+  ).toBeVisible();
 });
 
 test("leaving an unsaved game asks first: Back shows a dialog, reload the browser's prompt", async ({
