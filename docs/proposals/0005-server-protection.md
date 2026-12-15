@@ -1,6 +1,6 @@
 # 0005: Protecting the public game server
 
-Status: **proposed, waiting for the owner's decision.**
+Status: **accepted 2026-12-15: option B (in-game limits + invite key).** Implemented; disk cap\ndropped (the room cap bounds saved games).
 
 ## Threat model
 

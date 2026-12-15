@@ -43,7 +43,12 @@ paused until a player rejoins.
 In production the client must connect to `${location.origin}/ws` (same origin: no CORS, no mixed
 content). In development the server is on port 2567 (`pnpm dev`).
 
-## Not decided yet
+## Protection (decided: in-game limits + invite key)
 
-Protection of the public server: see `docs/proposals/0005-server-protection.md`. Don't point a public
-hostname at this stack until that is decided.
+Set **`CREATE_KEY`** in the Dokploy environment to a secret phrase before the hostname is public.
+Only people who know it can create a room (the web client asks for it on "Create room"); anyone with
+a room link or code can join. Without it, anyone who finds the URL can create rooms. Limits, all
+tunable in the Environment tab: `MAX_ROOMS` (200), `MAX_ROOMS_PER_GUEST` (2),
+`MAX_CONNECTIONS_PER_IP` (20), `JOINS_PER_MINUTE` (30), `PUBLIC_ROOMS` (`false` hides the public
+list). `TRUSTED_PROXY_HOPS=2` (Traefik + nginx) makes the per-address limits use the real client
+address and ignore forged `X-Forwarded-For` headers. See `docs/proposals/0005-server-protection.md`.

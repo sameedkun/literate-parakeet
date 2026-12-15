@@ -16,6 +16,18 @@ export interface ServerConfig {
   chatWindowMs: number;
   /** Colyseus closes a client that sends more messages per second than this. */
   maxMessagesPerSecond: number;
+  /** Creating a room needs this key (joining does not). null = anyone may create. */
+  createKey: string | null;
+  /** Rooms open at once, and rooms one guest may have open. */
+  maxRooms: number;
+  maxRoomsPerGuest: number;
+  /** Live connections per client address, and join/create attempts per address per minute. */
+  maxConnectionsPerIp: number;
+  joinsPerMinute: number;
+  /** Proxies in front of the server that append to X-Forwarded-For (0 = use the socket address). */
+  trustedProxyHops: number;
+  /** false: rooms are never listed publicly, whatever the host chooses. */
+  publicRooms: boolean;
 }
 
 export const DEFAULT_CONFIG: ServerConfig = {
@@ -28,6 +40,13 @@ export const DEFAULT_CONFIG: ServerConfig = {
   chatBurst: 5,
   chatWindowMs: 10_000,
   maxMessagesPerSecond: 20,
+  createKey: null,
+  maxRooms: 200,
+  maxRoomsPerGuest: 2,
+  maxConnectionsPerIp: 20,
+  joinsPerMinute: 30,
+  trustedProxyHops: 0,
+  publicRooms: true,
 };
 
 function num(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -50,5 +69,12 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     chatBurst: d.chatBurst,
     chatWindowMs: d.chatWindowMs,
     maxMessagesPerSecond: d.maxMessagesPerSecond,
+    createKey: env.CREATE_KEY ? env.CREATE_KEY : d.createKey,
+    maxRooms: num(env, "MAX_ROOMS", d.maxRooms),
+    maxRoomsPerGuest: num(env, "MAX_ROOMS_PER_GUEST", d.maxRoomsPerGuest),
+    maxConnectionsPerIp: num(env, "MAX_CONNECTIONS_PER_IP", d.maxConnectionsPerIp),
+    joinsPerMinute: num(env, "JOINS_PER_MINUTE", d.joinsPerMinute),
+    trustedProxyHops: num(env, "TRUSTED_PROXY_HOPS", d.trustedProxyHops),
+    publicRooms: env.PUBLIC_ROOMS !== "false",
   };
 }

@@ -8,6 +8,7 @@ import {
   CloseCode,
   matchMaker,
   Room,
+  type AuthContext,
   type Client,
   type RoomException,
   type RoomMethodName,
@@ -16,6 +17,7 @@ import { ArraySchema } from "@colyseus/schema";
 import { z } from "zod";
 import { ChatRoom, cleanChat, RateLimiter } from "../chat";
 import type { ServerConfig } from "../config";
+import type { Limits } from "../limits";
 import { GameHost, type ClockRecord, type Scheduler, type Setup } from "../host/GameHost";
 import { cleanName, guestIdFor } from "../identity";
 import {
@@ -43,6 +45,7 @@ export interface RoomDeps {
   store: RoomStore;
   /** Saved rooms waiting to be recreated at boot, by code. Only the server fills this. */
   restores: Map<string, RoomRecord>;
+  limits: Limits;
 }
 
 interface GuestAuth {
@@ -90,7 +93,7 @@ const safeScheduler: Scheduler = {
 };
 
 export function createEstatesRoom(deps: RoomDeps) {
-  const { config, store } = deps;
+  const { config, store, limits } = deps;
 
   return class EstatesRoom extends Room<{ state: RoomState; client: GuestClient }> {
     private game: GameHost | null = null;
@@ -107,19 +110,32 @@ export function createEstatesRoom(deps: RoomDeps) {
     /** Set when the room closes for good (finished, abandoned): nothing is saved any more. */
     private closing = false;
     private shuttingDown = false;
+    /** The guest who created this room (counted against their cap); "" for a restored room. */
+    private creatorId = "";
 
     override async onCreate(options: unknown): Promise<void> {
       this.maxMessagesPerSecond = config.maxMessagesPerSecond;
-      const opts = (options ?? {}) as { restoreCode?: unknown; settings?: unknown };
+      const opts = (options ?? {}) as {
+        restoreCode?: unknown;
+        settings?: unknown;
+        secret?: unknown;
+        createKey?: unknown;
+      };
       const record =
         typeof opts.restoreCode === "string" ? deps.restores.get(opts.restoreCode) : undefined;
       if (record) {
         deps.restores.delete(record.code);
         this.restore(record);
+        limits.roomCreated("");
       } else {
+        const creator = guestIdFor(opts.secret);
+        if (!creator) throw new Error("A valid guest secret is required");
+        limits.checkCreate(creator, opts.createKey);
         const merged = mergeSettings(DEFAULT_SETTINGS, opts.settings ?? {});
         if (!merged.ok) throw new Error(`Invalid settings: ${merged.message}`);
         this.settings = merged.settings;
+        this.creatorId = creator;
+        limits.roomCreated(creator);
         let code = newRoomCode();
         while ((await matchMaker.query({ roomId: code })).length > 0) code = newRoomCode();
         this.roomId = code;
@@ -140,16 +156,20 @@ export function createEstatesRoom(deps: RoomDeps) {
 
     // --- joining and leaving -----------------------------------------------------------------
 
-    override onAuth(_client: Client, options: unknown): GuestAuth {
+    override onAuth(client: Client, options: unknown, context: AuthContext): GuestAuth {
+      const ip = limits.clientIp(context);
+      limits.checkAttempt(ip);
       const opts = (options ?? {}) as { secret?: unknown; name?: unknown };
       const guestId = guestIdFor(opts.secret);
       if (!guestId) throw new Error("A valid guest secret is required");
       const name = cleanName(opts.name);
       if (!name) throw new Error("A name is required");
       if (this.bans.has(guestId)) throw new Error("You were removed from this room");
-      if (this.seatOfGuest(guestId)) return { guestId, name };
-      if (this.state.phase !== "lobby") throw new Error("This game has already started");
-      if (!this.freeSeat()) throw new Error("This room is full");
+      if (!this.seatOfGuest(guestId)) {
+        if (this.state.phase !== "lobby") throw new Error("This game has already started");
+        if (!this.freeSeat()) throw new Error("This room is full");
+      }
+      limits.connect(client.sessionId, ip);
       return { guestId, name };
     }
 
@@ -178,6 +198,7 @@ export function createEstatesRoom(deps: RoomDeps) {
     }
 
     override onDrop(client: GuestClient): void {
+      limits.disconnect(client.sessionId);
       if (this.shuttingDown) return;
       const seat = this.seatOfSession(client.sessionId);
       if (!seat) return;
@@ -195,6 +216,7 @@ export function createEstatesRoom(deps: RoomDeps) {
     }
 
     override onLeave(client: GuestClient, code?: number): void {
+      limits.disconnect(client.sessionId);
       if (this.shuttingDown) return;
       const seat = this.seatOfSession(client.sessionId);
       if (!seat) return; // replaced, kicked or freed already
@@ -214,6 +236,7 @@ export function createEstatesRoom(deps: RoomDeps) {
     }
 
     override async onDispose(): Promise<void> {
+      limits.roomClosed(this.creatorId);
       for (const t of this.holds.values()) clearTimeout(t);
       if (this.pausedCloseTimer) clearTimeout(this.pausedCloseTimer);
       if (this.finishedTimer) clearTimeout(this.finishedTimer);
@@ -665,7 +688,8 @@ export function createEstatesRoom(deps: RoomDeps) {
     }
 
     private async updateListing(): Promise<void> {
-      const listed = this.state.phase === "lobby" && this.settings.visibility === "public";
+      const listed =
+        config.publicRooms && this.state.phase === "lobby" && this.settings.visibility === "public";
       const host = this.seatOfGuest(this.state.hostId);
       const meta: RoomListing = {
         code: this.roomId,
