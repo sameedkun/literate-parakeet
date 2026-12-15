@@ -7,7 +7,9 @@ Newest entry first.
 **Next:** the user reviews Phase 1 (PR for milestone 6 is open, unmerged). Then Phase 2: real game UI,
 pass-and-play, bots with difficulty levels (bot `BotProfile`s), installable offline PWA.
 
-**Open questions for the user:** none blocking. See issues I-007 (trade timer) and I-008 (report).
+**Open questions for the user:** please sign off (or reject items of) `decisions/0006`, the
+Phase 1 refinements to the approved design. Some of them were merged before being raised, which the
+merge rules said not to do. See also I-007 (trade timer) and I-008 (report).
 
 **Done**
 
@@ -18,6 +20,15 @@ pass-and-play, bots with difficulty levels (bot `BotProfile`s), installable offl
   them. Checked in the browser: 4-player Classic and 8-player Pakistan Quick games, stepping,
   jumping to the end, loading a failure file. No console errors.
 - The Phase 1 proposal was folded into the docs and removed (still in git history at `31ffeb0`).
+- **Final review pass before hand-over** (on the milestone 6 PR):
+  - Random resignations added to fuzzing. They found four real bugs, now fixed with regression
+    tests: a resigned player's lot bought before its end-of-turn auction was auctioned over its new
+    owner; creditors who resigned were still paid from bankruptcy auctions; a resigning high
+    bidder's bid stayed; a resigning bidder could appear in the next lot's auction. 300
+    resignation games pass.
+  - Bot games on synthesized **32- and 48-tile boards** (2–8 players, all checks) finish cleanly.
+  - `architecture.md` now documents the as-built state, phases, continuations, actions, events
+    and invariants; `decisions/0006` lists the refinements to the approved design.
 - **Phase 1 is complete and awaiting review.** Per the merge rules, the milestone 6 PR is not merged
   until the user has reviewed the phase.
 - **Milestone 5 — bot and simulation:** heuristic bot (view + legal actions + small memory),
