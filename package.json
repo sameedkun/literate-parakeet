@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:changed": "vitest run --changed",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sim": "pnpm --filter @game/engine sim",
+    "replay": "pnpm --filter @game/engine replay"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
