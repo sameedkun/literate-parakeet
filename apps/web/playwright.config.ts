@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const channel = process.env.E2E_CHANNEL ?? (process.env.CI ? "chrome" : "msedge");
+const GAME_SERVER_PORT = 2598;
 
 /**
  * End-to-end tests: real games through the UI with fixed seeds (deterministic: the same seed and
@@ -47,6 +48,21 @@ export default defineConfig({
       url: "http://localhost:5198/",
       reuseExistingServer: false,
       timeout: 60_000,
+      // The dev server's app talks to the game server below.
+      env: { VITE_GAME_SERVER: `http://localhost:${GAME_SERVER_PORT}` },
+    },
+    {
+      // The real game server for online.e2e.ts: games in memory, a short seat hold, quick bots.
+      command: "tsx ../server/src/main.ts",
+      url: `http://localhost:${GAME_SERVER_PORT}/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        PORT: String(GAME_SERVER_PORT),
+        DATA_DIR: "",
+        SEAT_HOLD_SECONDS: "3",
+        BOT_DELAY_MS: "100",
+      },
     },
     {
       command: "vite build && vite preview --port 5199 --strictPort",
