@@ -82,7 +82,9 @@ export interface TradeOffer {
 export type Continuation =
   | { kind: "postRoll" }
   /** Forced jail fine was paid; now move by the roll. */
-  | { kind: "moveAfterJail"; steps: number };
+  | { kind: "moveAfterJail"; steps: number }
+  /** Speed die "express" face: after resolving the first tile, advance again. */
+  | { kind: "speedExpress" };
 
 export interface AuctionState {
   tile: number;
@@ -111,7 +113,7 @@ export type SpeedChoice =
 
 export type Phase =
   | { kind: "preRoll" }
-  | { kind: "buyDecision"; tile: number }
+  | { kind: "buyDecision"; tile: number; resume: Continuation }
   | { kind: "auction"; auction: AuctionState }
   | { kind: "speedChoice"; options: SpeedChoice }
   | { kind: "debt"; debts: Debt[]; resume: Continuation }

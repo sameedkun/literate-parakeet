@@ -12,7 +12,11 @@ describe("buying", () => {
   it("offers unowned property and buys it", () => {
     let s = atBuyDecision();
     const willow = tileIndex(s, "willow-walk");
-    expect(s.turn.phase).toEqual({ kind: "buyDecision", tile: willow });
+    expect(s.turn.phase).toEqual({
+      kind: "buyDecision",
+      tile: willow,
+      resume: { kind: "postRoll" },
+    });
     const r = act(s, "p1", { type: "buy" });
     s = r.state;
     expect(s.properties[willow]?.owner).toBe("p1");

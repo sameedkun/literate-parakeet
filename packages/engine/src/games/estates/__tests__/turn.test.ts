@@ -35,11 +35,12 @@ describe("turn flow", () => {
 
   it("doubles give another roll; the third double sends you to jail", () => {
     let s = newGame();
-    rigDice(1, 1);
-    s = act(s, "p1", { type: "roll" }).state; // -> 2 (card tile, no-op in M1)
+    rigDice(2, 2);
+    s = act(s, "p1", { type: "roll" }).state; // -> 4 North Station (buy decision)
+    s = act(s, "p1", { type: "buy" }).state;
     expect(s.turn.rollAgain).toBe(true);
     expect(actError(s, "p1", { type: "endTurn" })).toBe("WRONG_PHASE");
-    rigDice(2, 2);
+    rigDice(1, 1);
     s = act(s, "p1", { type: "roll" }).state; // -> 6 Ferry Road (buy decision)
     s = act(s, "p1", { type: "buy" }).state;
     expect(s.turn).toMatchObject({ rollAgain: true, phase: { kind: "postRoll" } });

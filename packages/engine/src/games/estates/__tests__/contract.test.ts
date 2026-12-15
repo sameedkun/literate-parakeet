@@ -113,9 +113,15 @@ function concretize(rng: RngState, legal: LegalAction): [EstatesAction | null, R
     case "unmortgage":
     case "proposeTrade":
     case "counterTrade":
-    case "chooseShortcut":
-    case "chooseDestination":
       return [null, rng];
+    case "chooseShortcut": {
+      const [steps, next] = pick(rng, legal.steps);
+      return [{ type: "chooseShortcut", steps }, next];
+    }
+    case "chooseDestination": {
+      const [tile, next] = pick(rng, legal.tiles);
+      return [{ type: "chooseDestination", tile }, next];
+    }
     default:
       return [legal, rng];
   }
@@ -163,6 +169,12 @@ function playRandom(seed: string, players: number, maxActions: number, tweaks: R
 describe("random legal play", () => {
   it("keeps every invariant over many seeded games with default rules (2–8 players)", () => {
     for (let i = 0; i < 25; i++) playRandom(`fuzz-${i}`, 2 + (i % 7), 1500);
+  });
+
+  it("keeps every invariant with the speed die and Free Parking jackpot on", () => {
+    for (let i = 0; i < 15; i++) {
+      playRandom(`speed-${i}`, 2 + (i % 7), 1500, { speedDie: true, freeParkingJackpot: true });
+    }
   });
 
   it("reaches debt, bankruptcy and game end under pressure (low cash, turn limit)", () => {

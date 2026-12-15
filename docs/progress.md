@@ -6,6 +6,14 @@ Newest entry first.
 
 **Done**
 
+- Merged PR #2 (milestone 1) after branch protection was in place.
+- **Milestone 2 — cards, jail cards, speed die:** every card effect (moveTo, moveBy incl.
+  backwards, nearest transit/utility with modified rent and a fresh utility roll, bank, each
+  player in both directions with per-debtor debts, repairs, go to jail, keepable jail card);
+  chained effects; `useJailCard` (card returns under its deck); speed die (numbers, triples →
+  any tile, express with a continuation that survives purchases/auctions/debts, shortcut).
+  Buy decisions now carry the continuation (`resume`), so the turn resumes correctly after
+  interruptions. 89 tests pass, including a speed-die + jackpot fuzz batch over 2–8 players.
 - `main` branch protection via the GitHub API: the CI check "Typecheck, lint, test, build" is
   required, branches must be up to date, admins are included, history is linear, and force pushes
   and deletion are blocked. Everything requested was enabled.

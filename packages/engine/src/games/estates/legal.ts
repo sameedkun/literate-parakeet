@@ -17,6 +17,11 @@ export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalActio
       if (!isTurnPlayer) break;
       out.push({ type: "roll" });
       if (me.jail && me.cash >= s.config.rules.jailFine) out.push({ type: "payJailFine" });
+      if (me.jail) {
+        for (const deck of new Set(me.jailCards.map((c) => c.deck))) {
+          out.push({ type: "useJailCard", deck });
+        }
+      }
       break;
     case "buyDecision": {
       if (!isTurnPlayer) break;
@@ -46,6 +51,13 @@ export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalActio
       break;
     }
     case "speedChoice":
+      if (!isTurnPlayer) break;
+      if (phase.options.kind === "shortcut") {
+        out.push({ type: "chooseShortcut", steps: phase.options.steps });
+      } else {
+        out.push({ type: "chooseDestination", tiles: phase.options.tiles });
+      }
+      break;
     case "gameOver":
       break;
   }

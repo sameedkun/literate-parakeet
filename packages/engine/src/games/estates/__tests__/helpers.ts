@@ -112,3 +112,14 @@ export function setCash(state: EstatesState, id: string, cash: number): EstatesS
 export function transfers(events: EstatesEvent[]) {
   return events.filter((e) => e.type === "transfer");
 }
+
+/** Puts card instances on top of a deck, in order (test-only). */
+export function stackDeck(state: EstatesState, deck: string, ...cards: string[]): EstatesState {
+  return edit(state, (s) => {
+    for (const c of cards) {
+      if (!s.decks[deck]!.drawPile.includes(c)) throw new Error(`${c} is not in ${deck}`);
+    }
+    const pile = s.decks[deck]!.drawPile.filter((c) => !cards.includes(c));
+    s.decks[deck]!.drawPile = [...cards, ...pile];
+  });
+}
