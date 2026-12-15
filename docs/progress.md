@@ -2,6 +2,29 @@
 
 Newest entry first.
 
+## 2026-12-15 — Session 2 (cont.): Phase 2 milestone 2 — human play
+
+**Done**
+
+- PR #11 merged after the review fixes; decisions 0007 and the 0002 revision approved.
+- Phase 2's remaining work split into milestones M2–M6 (roadmap).
+- **M2:**
+  - **Screens:** `/` home, `/new` game setup, `/game`. Setup covers the board, the rules (presets, or customised in groups with one-line explanations, marked Custom), players (2–8, a name, a unique token, human or bot) and the seed.
+  - **Human actions** come from the engine's legal actions:
+    - roll, and in jail: roll for doubles, pay the fine, or use a card;
+    - buy, or auction / decline;
+    - auction bids (the next minimum, +10, +50, another amount) and pass;
+    - speed-die choices;
+    - debt: pay, raise cash, or declare bankruptcy (confirmed);
+    - end turn and roll again;
+    - accepting or turning down a trade offer.
+  - **Manage sheet:** build, sell, mortgage and pay off, with disabled buttons explained from the engine's error codes.
+  - **Cards and handover:** a human's card waits for Continue. The handover screen follows proposal 0002 §4 (turn changes only by default; auction bids get the inline "<name>'s bid" banner; every change; never), and only appears with two or more humans.
+  - **Menu and game over:** the menu resigns a player (confirmed) or ends the game. Game over shows the ranking, rent in and out, turns in jail, the most profitable lot, and Rematch.
+- Tests: the store waits for humans and plays their actions; handover rules for each mode; cards wait for Continue. Played in the browser: setup, a human turn with a card, a buy decision, an auction, end turn, Manage (mortgage), and the two-human handover.
+
+**Next:** M3 trades.
+
 ## 2026-12-15 — Session 2 (cont.): direction C on the game screen, traditional board layout
 
 **Done**
