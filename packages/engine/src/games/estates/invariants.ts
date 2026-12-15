@@ -85,6 +85,10 @@ export function checkInvariants(
     }
   }
 
+  for (const tile of next.deferredLots) {
+    if (next.properties[tile]?.owner !== null) add(`deferred lot ${tile} is owned`);
+  }
+
   // 4. Bankrupt players own nothing.
   for (const p of next.players) {
     if (p.status !== "bankrupt") continue;
@@ -110,10 +114,12 @@ export function checkInvariants(
     if (seen.size !== all.length) add(`deck ${deck.id} has unknown cards`);
   }
 
-  // 6. The turn belongs to an active player unless the game is over.
+  // 6. The turn belongs to an active player unless the game is over. (If the turn player resigned
+  // while an auction was running, the auction finishes first and then the turn passes on.)
   const turnPlayer = next.players.find((p) => p.id === next.turn.player);
-  if (!next.result && turnPlayer?.status !== "active")
+  if (!next.result && turnPlayer?.status !== "active" && next.turn.phase.kind !== "auction") {
     add(`turn player ${next.turn.player} is not active`);
+  }
   if (next.result && next.turn.phase.kind !== "gameOver")
     add("result set but phase is not gameOver");
 

@@ -84,7 +84,17 @@ export type Continuation =
   /** Forced jail fine was paid; now move by the roll. */
   | { kind: "moveAfterJail"; steps: number }
   /** Speed die "express" face: after resolving the first tile, advance again. */
-  | { kind: "speedExpress" };
+  | { kind: "speedExpress" }
+  /** Return to a debt phase with these debts still open (after bankruptcy auctions). */
+  | { kind: "debts"; debts: Debt[]; resume: Continuation }
+  /** Start the next player's turn (after end-of-turn auctions). */
+  | { kind: "beginTurn" };
+
+/** What a creditor is still owed from a bankrupt player; auction proceeds pay it down. */
+export interface Claim {
+  to: Party;
+  remaining: number;
+}
 
 export interface AuctionState {
   tile: number;
@@ -96,6 +106,8 @@ export interface AuctionState {
   nextBidder: PlayerId;
   /** Further lots to auction afterwards (bank bankruptcy). */
   queue: number[];
+  /** Bankruptcy auctions with several creditors: proceeds pay these claims first, in order. */
+  payout: Claim[] | null;
   resume: Continuation;
 }
 
@@ -149,5 +161,7 @@ export interface EstatesState {
   turn: TurnState;
   trades: TradeOffer[];
   nextTradeId: number;
+  /** Properties of players who resigned during someone else's turn, auctioned when it ends. */
+  deferredLots: number[];
   result: GameResult | null;
 }

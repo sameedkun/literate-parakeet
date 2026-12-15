@@ -7,6 +7,7 @@ import {
   tilesWhere,
 } from "./mechanics/building";
 import { debtTotal } from "./mechanics/debt";
+import { canPropose, canRespond, checkAccept } from "./mechanics/trade";
 import type { LegalAction } from "./types/actions";
 import type { EstatesState } from "./types/state";
 
@@ -23,7 +24,10 @@ function assetActions(s: EstatesState, playerId: PlayerId): LegalAction[] {
   return out;
 }
 
-/** Everything `playerId` may do right now. Empty when the game isn't waiting on them. */
+/**
+ * Everything `playerId` may do right now. Empty when the game isn't waiting on them.
+ * `resign` is always allowed for an active player and is not listed.
+ */
 export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalAction[] {
   if (s.result) return [];
   const me = s.players.find((p) => p.id === playerId);
@@ -69,7 +73,7 @@ export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalActio
     case "debt": {
       const debt = phase.debts[0];
       if (!debt || debt.debtor !== playerId) break;
-      if (me.cash >= debtTotal(debt)) out.push({ type: "payDebt" });
+      if (me.cash >= debtTotal(s, debt)) out.push({ type: "payDebt" });
       out.push({ type: "declareBankruptcy" });
       out.push(...assetActions(s, playerId));
       break;
@@ -84,6 +88,28 @@ export function getLegalActions(s: EstatesState, playerId: PlayerId): LegalActio
       break;
     case "gameOver":
       break;
+  }
+  out.push(...tradeActions(s, playerId));
+  // `resign` is always allowed for an active player and is deliberately not listed.
+  return out;
+}
+
+/** Proposing (turn player or debtor), answering offers addressed to you, cancelling your own. */
+function tradeActions(s: EstatesState, playerId: PlayerId): LegalAction[] {
+  const out: LegalAction[] = [];
+  const hasOutgoing = s.trades.some((t) => t.from === playerId);
+  if (canPropose(s, playerId) && !hasOutgoing) {
+    const partners = s.players
+      .filter((p) => p.status === "active" && p.id !== playerId)
+      .map((p) => p.id);
+    if (partners.length > 0) out.push({ type: "proposeTrade", partners });
+  }
+  for (const t of s.trades) {
+    if (t.from === playerId) out.push({ type: "cancelTrade", tradeId: t.id });
+    if (t.to !== playerId || !canRespond(s)) continue;
+    if (checkAccept(s, t).ok) out.push({ type: "acceptTrade", tradeId: t.id });
+    out.push({ type: "rejectTrade", tradeId: t.id });
+    if (!hasOutgoing) out.push({ type: "counterTrade", tradeId: t.id });
   }
   return out;
 }

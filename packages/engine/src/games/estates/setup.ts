@@ -117,6 +117,7 @@ export function setup({ config, seed, seats }: GameSetup<GameConfig>): SetupResu
     },
     trades: [],
     nextTradeId: 1,
+    deferredLots: [],
     result: null,
   };
   return ok(state);

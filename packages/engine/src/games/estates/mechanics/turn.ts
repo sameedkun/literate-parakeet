@@ -13,6 +13,7 @@ import type { Continuation, PlayerState, SpeedFace } from "../types/state";
 import { charge } from "./debt";
 import { endGame } from "./endgame";
 import { landOn } from "./landing";
+import { startAuction } from "./purchase";
 
 export function requireTurnPlayer(ctx: Ctx, actor: PlayerId): PlayerState {
   if (ctx.s.turn.player !== actor) fail("NOT_YOUR_TURN", "It is not your turn");
@@ -238,6 +239,10 @@ export function payJailFine(ctx: Ctx, actor: PlayerId): void {
 /** Resumes the turn after an interruption (auction, debt, choice) is resolved. */
 export function continueWith(ctx: Ctx, next: Continuation): void {
   if (ctx.s.result) return;
+  if (next.kind === "beginTurn") {
+    beginNextTurn(ctx);
+    return;
+  }
   const turnPlayer = getPlayer(ctx.s, ctx.s.turn.player);
   if (turnPlayer.status === "bankrupt") {
     nextTurn(ctx);
@@ -251,6 +256,16 @@ export function continueWith(ctx: Ctx, next: Continuation): void {
       turnPlayer.jail = null;
       emit(ctx, { type: "releasedFromJail", player: turnPlayer.id, how: "forcedFine" });
       moveAndLand(ctx, turnPlayer, next.steps);
+      return;
+    case "debts":
+      ctx.s.turn.phase = {
+        kind: "debt",
+        debts: next.debts.filter((d) => getPlayer(ctx.s, d.debtor).status === "active"),
+        resume: next.resume,
+      };
+      if (ctx.s.turn.phase.kind === "debt" && ctx.s.turn.phase.debts.length === 0) {
+        continueWith(ctx, next.resume);
+      }
       return;
     case "speedExpress": {
       const steps = speedExpressSteps(ctx, turnPlayer);
@@ -273,11 +288,26 @@ export function endTurn(ctx: Ctx, actor: PlayerId): void {
   nextTurn(ctx);
 }
 
-/** Passes the turn to the next active player; handles rounds and the turn limit. */
+/**
+ * Ends the current turn. Properties of players who resigned during the turn are auctioned first;
+ * then the next turn begins.
+ */
 export function nextTurn(ctx: Ctx): void {
   const s = ctx.s;
   emit(ctx, { type: "turnEnded", player: s.turn.player });
   cancelAllTrades(ctx);
+  if (s.deferredLots.length > 0) {
+    const lots = s.deferredLots;
+    s.deferredLots = [];
+    startAuction(ctx, lots, { kind: "beginTurn" });
+    return;
+  }
+  beginNextTurn(ctx);
+}
+
+/** Passes the turn to the next active player; handles rounds and the turn limit. */
+function beginNextTurn(ctx: Ctx): void {
+  const s = ctx.s;
   const alive = activePlayers(s);
   if (alive.length === 0) return;
   const currentIndex = s.players.findIndex((p) => p.id === s.turn.player);
