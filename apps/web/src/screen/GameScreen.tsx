@@ -35,6 +35,11 @@ import "./screen.css";
 
 /** Below this width the inspector opens as a sheet instead of a side panel. */
 const SHEET_QUERY = "(max-width: 1399px)";
+/**
+ * Below this width the side panel (with the log and chat tabs) is hidden and chat opens as a sheet
+ * from the event row instead (screen.css: the one-column layout).
+ */
+const CHAT_SHEET_QUERY = "(max-width: 1199px)";
 
 const SPEEDS: { id: Speed; label: string }[] = [
   { id: "relaxed", label: "Relaxed" },
@@ -210,6 +215,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   const reducedMotion =
     useMedia("(prefers-reduced-motion: reduce)") || settings.motion === "reduced";
   const sheetLayout = useMedia(SHEET_QUERY);
+  const chatInSheet = useMedia(CHAT_SHEET_QUERY);
   const [store] = useState(() => {
     if (online) return online.store;
     if (!source) throw new Error("A local game needs a source");
@@ -223,7 +229,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   const [selected, setSelected] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"log" | "tile" | "chat" | null>(null);
   const [sideTab, setSideTab] = useState<"log" | "chat">("log");
-  const chatOpen = (sheet === "chat" && sheetLayout) || (sideTab === "chat" && !sheetLayout);
+  const chatOpen = (sheet === "chat" && chatInSheet) || (sideTab === "chat" && !chatInSheet);
   const onChatSeen = online?.onChatSeen;
   useEffect(() => {
     if (chatOpen && online?.unread) onChatSeen?.();
@@ -614,7 +620,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         )}
         {online && sideTab === "chat" ? (
           <div className="side-chat" id="panel-side" role="tabpanel" aria-labelledby="tab-chat">
-            {!sheetLayout && online.chat}
+            {!chatInSheet && online.chat}
           </div>
         ) : (
           <div

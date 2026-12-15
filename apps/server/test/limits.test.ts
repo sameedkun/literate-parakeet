@@ -76,6 +76,23 @@ describe("limits (real clients)", () => {
     expect(guest.room.roomId).toBe(host.room.roomId);
   });
 
+  it("refuses with a standard HTTP status, never one in Cloudflare's 520–526 range", async () => {
+    await start({ createKey: "friends-only" });
+    const res = await fetch(`http://localhost:${srv.port}/matchmake/create/${ESTATES_ROOM}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ secret: newSecret(), name: "Ann", createKey: "wrong" }),
+    });
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { error: string }).error).toMatch(/invite key/);
+    const missing = await fetch(`http://localhost:${srv.port}/matchmake/joinById/ZZZZZZ`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ secret: newSecret(), name: "Bob" }),
+    });
+    expect(missing.status).toBe(404);
+  });
+
   it("caps the rooms one guest has open, and frees the slot when a room closes", async () => {
     await start({ maxRoomsPerGuest: 1 });
     const secret = newSecret();

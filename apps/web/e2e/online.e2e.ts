@@ -123,3 +123,42 @@ test("the host removes a guest, who can't come back; a bad code is explained", a
   await kim.goto("/r/ZZZZZZ");
   await expect(kim.getByText(/no room with the code ZZZZZZ/)).toBeVisible();
 });
+
+test("on a laptop screen the in-game chat and log fit on screen", async ({ browser }) => {
+  // 1200–1399 px wide: board and one side column. Chat used to be missing here (it only opened as
+  // a sheet, whose button is hidden at this width) and the side column ran below the screen.
+  for (const [width, height] of [
+    [1366, 768],
+    [1366, 650],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    await createRoom(page, "Hana");
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: "Add a bot" }).first().click();
+      await expect(page.getByText("Open seat")).toHaveCount(2 - i);
+    }
+    await page.getByRole("button", { name: "Start game" }).click();
+    await expect(page.locator(".board")).toBeVisible();
+    const inView = async (selector: string) =>
+      page.locator(selector).evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+      });
+    expect(await inView(".rail-side .log-scroll")).toBe(true);
+    await page.getByRole("tab", { name: /Chat/ }).click();
+    const message = page.getByRole("textbox", { name: "Message" });
+    await expect(message).toBeVisible();
+    expect(await inView(".rail-side .side-chat")).toBe(true);
+    await message.fill(`hello at ${width}×${height}`);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator(".side-chat .chat-list")).toContainText(
+      `hello at ${width}×${height}`,
+    );
+    // The page itself doesn't scroll: the log and chat scroll inside the side column.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      height,
+    );
+    await context.close();
+  }
+});

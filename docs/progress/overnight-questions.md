@@ -22,3 +22,16 @@
    `TRUSTED_PROXY_HOPS=2`. If you later turn the orange cloud on, set `TRUSTED_PROXY_HOPS=3` (Cloudflare +
    Traefik + nginx). With the wrong value, friends behind one
    address share limits (too low) or a forger can pick their address (too high).
+
+## Online play-test
+
+1. **Matchmaking errors: switch Colyseus to standard HTTP statuses?** Decided: yes
+   (`standardHttpStatus = true`). Colyseus 0.18 sends refusals as 520–526, which Cloudflare treats
+   as its own errors when the proxy (orange cloud) is on; the web client's SDK (0.18.10) already
+   reads the code from the body, and Colyseus 1.0 makes this the only behaviour. Players see the
+   same messages as before.
+2. **Laptop windows (1200–1399 px wide, ≤ 820 px tall): what gives way for the log and chat?**
+   Decided: the player cards drop their second line ("N properties, worth $X") and the bank line,
+   and the title shrinks. Cash, status, clock and connection stay on the cards; the net worth is
+   still in the results and the tile details. The alternative (tabs for players/log) is a bigger
+   change than the bug needed.
