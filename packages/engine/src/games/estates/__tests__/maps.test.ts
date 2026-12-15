@@ -35,6 +35,18 @@ describe("built-in maps", () => {
     expect(props.find((p) => p.price === maxPrice)?.name).toBe("Karachi");
   });
 
+  it("Japan's most expensive group is Osaka and Tokyo; Kyoto leads Kansai", () => {
+    const map = BUILT_IN_MAPS.japan!;
+    const props = map.tiles.filter((t) => t.kind === "property");
+    const inGroup = (g: string | undefined) =>
+      props.filter((p) => p.group === g).map((p) => p.name);
+    expect(inGroup(map.groups.at(-1)?.id)).toEqual(["Osaka", "Tokyo"]);
+    expect(inGroup(map.groups.at(-2)?.id)).toEqual(["Nara", "Kobe", "Kyoto"]);
+    const maxPrice = Math.max(...props.map((p) => p.price));
+    expect(props.find((p) => p.price === maxPrice)?.name).toBe("Tokyo");
+    expect(map.currency.symbol).toBe("¥");
+  });
+
   it("rent tables increase with each building level", () => {
     for (const map of Object.values(BUILT_IN_MAPS)) {
       for (const t of map.tiles) {

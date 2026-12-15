@@ -272,7 +272,7 @@ describe("get-out-of-jail cards", () => {
   });
 });
 
-describe.each(["classic", "pakistan"])("%s: cards on the traditional layout", (mapId) => {
+describe.each(["classic", "pakistan", "japan"])("%s: cards on the traditional layout", (mapId) => {
   /** The deck a card tile draws from. */
   function deckOn(s: EstatesState, tile: number): string {
     const t = s.config.map.tiles[tile];

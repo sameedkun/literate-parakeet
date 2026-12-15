@@ -187,15 +187,17 @@ describe("bot offers to humans", () => {
 });
 
 describe("bot-vs-bot games", { timeout: 60_000 }, () => {
-  it("finish without invariant or legal-action failures (2–8 players, both maps, both presets)", () => {
+  it("finish without invariant or legal-action failures (2–8 players, every map, both presets)", () => {
     const variants = [
       ["classic", "classic"],
       ["classic", "pakistan"],
       ["quick", "classic"],
       ["quick", "pakistan"],
+      ["classic", "japan"],
+      ["quick", "japan"],
     ] as const;
     for (let i = 0; i < 14; i++) {
-      const [preset, map] = variants[i % 4]!;
+      const [preset, map] = variants[i % variants.length]!;
       const r = runBotGame(
         {
           config: configFromPreset(preset, { mapId: map }),

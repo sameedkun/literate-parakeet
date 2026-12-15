@@ -5,4 +5,5 @@ pnpm-lock.yaml
 packages/engine/src/games/estates/maps/map.schema.json
 packages/engine/src/games/estates/maps/classic.json
 packages/engine/src/games/estates/maps/pakistan.json
+packages/engine/src/games/estates/maps/japan.json
 packages/engine/fixtures/saved-games

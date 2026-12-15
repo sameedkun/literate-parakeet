@@ -1,6 +1,7 @@
 import type { estates } from "@game/engine";
 import {
   ArrowBigLeft,
+  Bath,
   Coffee,
   Coins,
   Droplets,
@@ -17,7 +18,7 @@ import {
 
 /**
  * Icons for non-property tiles, from the bundled Lucide set (works offline). Maps can pick
- * variants by tile name (e.g. Pakistan's free-parking corner is a chai stall).
+ * variants by tile name (e.g. Pakistan's free-parking corner is a chai stall, Japan's an onsen).
  */
 export function TileIcon({
   map,
@@ -38,7 +39,13 @@ export function TileIcon({
     case "goToJail":
       return <Siren {...p} />;
     case "freeParking":
-      return /chai|dhaba/i.test(t.name) ? <Coffee {...p} /> : <Landmark {...p} />;
+      return /chai|dhaba/i.test(t.name) ? (
+        <Coffee {...p} />
+      ) : /onsen/i.test(t.name) ? (
+        <Bath {...p} />
+      ) : (
+        <Landmark {...p} />
+      );
     case "transit":
       return /airport/i.test(t.name) ? <Plane {...p} /> : <TrainFront {...p} />;
     case "utility":

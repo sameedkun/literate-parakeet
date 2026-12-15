@@ -1,4 +1,5 @@
 import classicJson from "./classic.json";
+import japanJson from "./japan.json";
 import pakistanJson from "./pakistan.json";
 import { parseMap, type MapDefinition } from "./schema";
 
@@ -15,6 +16,7 @@ function load(json: unknown, file: string): MapDefinition {
 export const BUILT_IN_MAPS: Readonly<Record<string, MapDefinition>> = Object.freeze({
   classic: load(classicJson, "classic.json"),
   pakistan: load(pakistanJson, "pakistan.json"),
+  japan: load(japanJson, "japan.json"),
 });
 
 export function getBuiltInMap(id: string): MapDefinition | undefined {

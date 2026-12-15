@@ -1,5 +1,5 @@
 /**
- * Generates the built-in map JSON files (classic.json, pakistan.json).
+ * Generates the built-in map JSON files (classic.json, pakistan.json, japan.json).
  *
  * The economy is our own (decision 0002): a geometric price ladder per group, uneven prices
  * within a group, a smooth rent curve, and our own card decks. Edit this script, then run
@@ -552,8 +552,240 @@ const pakistan = buildMap({
   ],
 });
 
+// ------------------------------------------------------------------------------------------
+// Japan
+// ------------------------------------------------------------------------------------------
+
+const japan = buildMap({
+  id: "japan",
+  name: "Japan",
+  currency: { symbol: "¥", position: "prefix" },
+  groups: [
+    {
+      id: "tohoku",
+      name: "Tohoku",
+      lots: [
+        { id: "aomori", name: "Aomori" },
+        { id: "sendai", name: "Sendai" },
+      ],
+    },
+    {
+      id: "chugoku-shikoku",
+      name: "Chugoku & Shikoku",
+      lots: [
+        { id: "matsuyama", name: "Matsuyama" },
+        { id: "okayama", name: "Okayama" },
+        { id: "hiroshima", name: "Hiroshima" },
+      ],
+    },
+    {
+      id: "kyushu-okinawa",
+      name: "Kyushu & Okinawa",
+      lots: [
+        { id: "naha", name: "Naha" },
+        { id: "nagasaki", name: "Nagasaki" },
+        { id: "fukuoka", name: "Fukuoka" },
+      ],
+    },
+    {
+      id: "hokkaido",
+      name: "Hokkaido",
+      lots: [
+        { id: "hakodate", name: "Hakodate" },
+        { id: "otaru", name: "Otaru" },
+        { id: "sapporo", name: "Sapporo" },
+      ],
+    },
+    {
+      id: "chubu",
+      name: "Chubu",
+      lots: [
+        { id: "nagano", name: "Nagano" },
+        { id: "kanazawa", name: "Kanazawa" },
+        { id: "nagoya", name: "Nagoya" },
+      ],
+    },
+    {
+      id: "kanto",
+      name: "Kanto",
+      lots: [
+        { id: "nikko", name: "Nikko" },
+        { id: "kamakura", name: "Kamakura" },
+        { id: "yokohama", name: "Yokohama" },
+      ],
+    },
+    {
+      id: "kansai",
+      name: "Kansai",
+      lots: [
+        { id: "nara", name: "Nara" },
+        { id: "kobe", name: "Kobe" },
+        { id: "kyoto", name: "Kyoto" },
+      ],
+    },
+    {
+      id: "great-cities",
+      name: "The Great Cities",
+      lots: [
+        { id: "osaka", name: "Osaka" },
+        { id: "tokyo", name: "Tokyo" },
+      ],
+    },
+  ].map((g, i) => ({ ...g, color: COLORS[i] ?? "#888888" })),
+  transit: [
+    { id: "shin-osaka-station", name: "Shin-Osaka Station", shortName: "Shin-Osaka" },
+    { id: "tokyo-station", name: "Tokyo Station" },
+    { id: "nagoya-station", name: "Nagoya Station" },
+    { id: "narita-airport", name: "Narita Airport" },
+  ],
+  utilities: [
+    { id: "kurobe-dam", name: "Kurobe Dam" },
+    { id: "lake-biwa-waterworks", name: "Lake Biwa Waterworks", shortName: "Biwa Water" },
+  ],
+  corners: { go: "Start", jail: "Jail", parking: "Onsen", goToJail: "Go To Jail" },
+  deckA: { id: "omikuji", name: "Omikuji" },
+  deckB: { id: "matsuri-fund", name: "Matsuri Fund", shortName: "Matsuri" },
+  tax1: { name: "Income Tax", amount: 160 },
+  tax2: { name: "Expressway Toll", shortName: "Toll", amount: 80 },
+  decks: (at) => [
+    {
+      id: "omikuji",
+      name: "Omikuji",
+      cards: [
+        card("to-nagoya", "Craving hitsumabushi. Advance to Nagoya.", {
+          kind: "moveTo",
+          tile: at("nagoya"),
+          collectGo: true,
+        }),
+        card("to-sapporo", "Snow Festival week! Advance to Sapporo.", {
+          kind: "moveTo",
+          tile: at("sapporo"),
+          collectGo: true,
+        }),
+        card("to-kyoto", "Cherry blossoms are out. Advance to Kyoto.", {
+          kind: "moveTo",
+          tile: at("kyoto"),
+          collectGo: true,
+        }),
+        card("to-tokyo-station", "Catch the bullet train at Tokyo Station.", {
+          kind: "moveTo",
+          tile: at("tokyo-station"),
+          collectGo: true,
+        }),
+        card(
+          "nearest-station",
+          "A typhoon grounds your flight! Go to the nearest station or airport. If it is owned, pay the owner twice the rent.",
+          { kind: "moveToNearest", tileKind: "transit", rentMultiplier: 2 },
+        ),
+        card(
+          "nearest-utility",
+          "Earthquake safety inspection. Go to the nearest utility. If it is owned, roll and pay eight times the dice.",
+          { kind: "moveToNearest", tileKind: "utility", fixedDiceMultiplier: 8 },
+        ),
+        card(
+          "bullet-train",
+          "The bullet train is on time to the second. Move forward four spaces.",
+          {
+            kind: "moveBy",
+            steps: 4,
+          },
+        ),
+        card("missed-stop", "You dozed off and missed your stop. Move back four spaces.", {
+          kind: "moveBy",
+          steps: -4,
+        }),
+        card("jaywalking", "Caught jaywalking at a busy crossing. Go directly to Jail.", {
+          kind: "goToJail",
+        }),
+        card("omamori", "A lucky omamori charm. Keep this card to leave Jail for free.", {
+          kind: "getOutOfJail",
+        }),
+        card("typhoon", "Typhoon season: pay 30 per house and 90 per hotel.", {
+          kind: "repairs",
+          perHouse: 30,
+          perHotel: 90,
+        }),
+        card("daikichi", "Daikichi, great blessing! Collect 75.", { kind: "bank", amount: 75 }),
+        card("fan-art", "Your anime fan art went viral. Collect 120.", {
+          kind: "bank",
+          amount: 120,
+        }),
+        card("last-train", "You missed the last train home. Taxi fare: pay 30.", {
+          kind: "bank",
+          amount: -30,
+        }),
+        card("umbrella", "Your new umbrella was left on the train. Pay 60.", {
+          kind: "bank",
+          amount: -60,
+        }),
+        card("karaoke", "Karaoke night is on you. Pay every player 25.", {
+          kind: "eachPlayer",
+          amount: -25,
+        }),
+      ],
+    },
+    {
+      id: "matsuri-fund",
+      name: "Matsuri Fund",
+      cards: [
+        card("to-start", "A fresh start. Advance to Start.", {
+          kind: "moveTo",
+          tile: 0,
+          collectGo: true,
+        }),
+        card("transit-card", "Forgot your transit card. Go back two spaces.", {
+          kind: "moveBy",
+          steps: -2,
+        }),
+        card("hanko", "You stamped the wrong form with your hanko. Go directly to Jail.", {
+          kind: "goToJail",
+        }),
+        card(
+          "neighbours",
+          "Your neighbours vouch for you. Keep this card to leave Jail for free.",
+          {
+            kind: "getOutOfJail",
+          },
+        ),
+        card("bonus", "Your year-end bonus arrived. Collect 150.", { kind: "bank", amount: 150 }),
+        card("otoshidama", "Otoshidama from your relatives. Collect 80.", {
+          kind: "bank",
+          amount: 80,
+        }),
+        card("tutoring", "Weekend tutoring classes. Collect 60.", { kind: "bank", amount: 60 }),
+        card("manga", "You sold your old manga collection. Collect 40.", {
+          kind: "bank",
+          amount: 40,
+        }),
+        card("goldfish", "You won the goldfish-scooping game at the matsuri. Collect 30.", {
+          kind: "bank",
+          amount: 30,
+        }),
+        card("dentist", "Dentist bill. Pay 120.", { kind: "bank", amount: -120 }),
+        card("wedding-gift", "Wedding gift envelope for a colleague. Pay 80.", {
+          kind: "bank",
+          amount: -80,
+        }),
+        card("recycling", "Fined for sorting the recycling wrong. Pay 40.", {
+          kind: "bank",
+          amount: -40,
+        }),
+        card("housewarming", "Housewarming party! Collect 20 from every player.", {
+          kind: "eachPlayer",
+          amount: 20,
+        }),
+        card("retrofit", "Earthquake retrofit: pay 35 per house and 120 per hotel.", {
+          kind: "repairs",
+          perHouse: 35,
+          perHotel: 120,
+        }),
+      ],
+    },
+  ],
+});
+
 const dir = fileURLToPath(new URL("../src/games/estates/maps/", import.meta.url));
-for (const map of [classic, pakistan]) {
+for (const map of [classic, pakistan, japan]) {
   writeFileSync(`${dir}${map.id}.json`, JSON.stringify(map, null, 2) + "\n");
   console.log(`Wrote ${map.id}.json`);
   for (const t of map.tiles) {
