@@ -57,17 +57,19 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 
 ## Commands (PowerShell-friendly)
 
-| Command             | What                                                           |
-| ------------------- | -------------------------------------------------------------- |
-| `pnpm install`      | Install workspace deps                                         |
-| `pnpm dev`          | Start all apps in dev mode; prints Local + Network (LAN) URLs  |
-| `pnpm preview`      | Build web and serve the production build (PWA/offline testing) |
-| `pnpm typecheck`    | `tsc` in every package                                         |
-| `pnpm lint`         | ESLint (includes engine purity rules)                          |
-| `pnpm format:check` | Prettier check (`pnpm format` to fix)                          |
-| `pnpm test`         | All unit tests (Vitest)                                        |
-| `pnpm test:changed` | Only tests related to uncommitted changes                      |
-| `pnpm build`        | Build all apps                                                 |
+| Command                                     | What                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm install`                              | Install workspace deps                                              |
+| `pnpm dev`                                  | Start all apps in dev mode; prints Local + Network (LAN) URLs       |
+| `pnpm preview`                              | Build web and serve the production build (PWA/offline testing)      |
+| `pnpm typecheck`                            | `tsc` in every package                                              |
+| `pnpm lint`                                 | ESLint (includes engine purity rules)                               |
+| `pnpm format:check`                         | Prettier check (`pnpm format` to fix)                               |
+| `pnpm test`                                 | All unit tests (Vitest)                                             |
+| `pnpm test:changed`                         | Only tests related to uncommitted changes                           |
+| `pnpm build`                                | Build all apps                                                      |
+| `pnpm --filter @game/engine gen:maps`       | Regenerate the built-in map JSON from `scripts/gen-builtin-maps.ts` |
+| `pnpm --filter @game/engine gen:map-schema` | Regenerate `map.schema.json` after changing the map schema          |
 
 **Locally:** run only tests related to what you changed (`pnpm test:changed`, or
 `pnpm vitest run <path>`), plus a small simulation sample once it exists.
@@ -75,7 +77,27 @@ docs/             roadmap, progress, issues, architecture, decisions/, game/
 to main; the 1,000-game simulation on PRs and the 10,000-game nightly run are added in Phase 1;
 Playwright e2e later. Heavy work belongs in CI, not on the user's machine.
 
-## Git workflow
+## Git workflow and merge rules
 
-Small, reviewable commits. Work on a branch per phase/milestone and open a PR with `gh`; never
-commit straight to `main`. Never hardcode the repo name anywhere except the git remote.
+Small, reviewable commits. Always branch from up-to-date `main` (one branch per milestone; no
+stacked PRs) and open a PR with `gh`. Never commit straight to `main`. Never hardcode the repo name
+anywhere except the git remote.
+
+`main` is protected: the CI check **"Typecheck, lint, test, build"** must pass (this is the
+CI job's name, so renaming the job breaks protection), branches must be up to date, admins are
+included, history is linear, and force pushes and deletion are blocked.
+
+Claude may merge its own PRs when CI is green:
+
+- **Squash-merge** with a clear title and a description listing what changed and what was tested.
+- Before merging: do your own review pass, and update `docs/progress.md`, `docs/roadmap.md` and
+  `docs/issues.md` as needed.
+- Never merge with failing, skipped or cancelled checks. Never disable, weaken or skip tests or
+  lint rules to get green. If a check is wrong, fix it in its own commit and explain why in the PR.
+
+**Stop and ask the user before merging when:**
+
+- a change departs from an approved proposal or decision record;
+- a new decision record is needed;
+- something needs installing on the user's machine;
+- you reach the end of a **phase** (not a milestone): give a summary and how to preview it.

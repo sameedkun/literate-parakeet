@@ -3,3 +3,6 @@ pnpm-lock.yaml
 **/dev-dist
 **/coverage
 docs/proposals
+packages/engine/src/games/estates/maps/map.schema.json
+packages/engine/src/games/estates/maps/classic.json
+packages/engine/src/games/estates/maps/pakistan.json

@@ -30,3 +30,17 @@ trademarked deck names, art and look) is not something we will do, even under a 
 
 - No gameplay is lost; the engine and map schema are unaffected.
 - Users can author their own maps in JSON (see `docs/game/maps.md`).
+
+## Revision (2026-12-14, milestone 1)
+
+The first generated Classic board reused the standard board's price ladder from the second group
+upward, and its decks mirrored the standard decks' composition and amounts. A review caught this
+before merge. The economy was re-derived (`packages/engine/scripts/gen-builtin-maps.ts`):
+
+- **Prices:** a geometric ladder by group (base ×1.31 per group, from 55) with uneven prices within
+  each group.
+- **Costs:** house costs are 62% of the group's base price. Taxes are 160 and 80; transit costs
+  180, utilities 130.
+- **Decks:** our own mix (Fortune has 16 cards, Community Fund 14), amounts, targets and text.
+
+The Pakistan map uses the same generator.

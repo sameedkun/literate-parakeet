@@ -1,0 +1,775 @@
+{
+  "$schema": "./map.schema.json",
+  "schemaVersion": 1,
+  "id": "classic",
+  "name": "Classic",
+  "currency": {
+    "symbol": "$",
+    "position": "prefix"
+  },
+  "groups": [
+    {
+      "id": "old-town",
+      "name": "Old Town",
+      "color": "#8a5a3c",
+      "houseCost": 35
+    },
+    {
+      "id": "riverside",
+      "name": "Riverside",
+      "color": "#6cc0c9",
+      "houseCost": 45
+    },
+    {
+      "id": "market",
+      "name": "Market District",
+      "color": "#b04fa0",
+      "houseCost": 60
+    },
+    {
+      "id": "university",
+      "name": "University Quarter",
+      "color": "#f08a3c",
+      "houseCost": 80
+    },
+    {
+      "id": "theatre",
+      "name": "Theatre Row",
+      "color": "#cf3b3b",
+      "houseCost": 100
+    },
+    {
+      "id": "harbour",
+      "name": "Harbourfront",
+      "color": "#e0b520",
+      "houseCost": 135
+    },
+    {
+      "id": "gardens",
+      "name": "Garden Hills",
+      "color": "#3a9a5b",
+      "houseCost": 180
+    },
+    {
+      "id": "skyline",
+      "name": "Skyline",
+      "color": "#3557b7",
+      "houseCost": 225
+    }
+  ],
+  "tiles": [
+    {
+      "kind": "go",
+      "name": "Start"
+    },
+    {
+      "kind": "property",
+      "id": "mill-lane",
+      "name": "Mill Lane",
+      "group": "old-town",
+      "price": 55,
+      "rent": [
+        4,
+        20,
+        55,
+        150,
+        255,
+        360
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Fortune",
+      "deck": "fortune"
+    },
+    {
+      "kind": "property",
+      "id": "tanners-yard",
+      "name": "Tanners Yard",
+      "group": "old-town",
+      "price": 65,
+      "rent": [
+        5,
+        25,
+        65,
+        175,
+        300,
+        420
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "north-station",
+      "name": "North Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "willow-walk",
+      "name": "Willow Walk",
+      "group": "riverside",
+      "price": 75,
+      "rent": [
+        5,
+        25,
+        75,
+        205,
+        345,
+        480
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "ferry-road",
+      "name": "Ferry Road",
+      "group": "riverside",
+      "price": 80,
+      "rent": [
+        6,
+        30,
+        80,
+        220,
+        365,
+        510
+      ]
+    },
+    {
+      "kind": "tax",
+      "name": "City Levy",
+      "amount": 160
+    },
+    {
+      "kind": "property",
+      "id": "boathouse-row",
+      "name": "Boathouse Row",
+      "group": "riverside",
+      "price": 85,
+      "rent": [
+        6,
+        30,
+        85,
+        235,
+        385,
+        540
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Community Fund",
+      "deck": "fund"
+    },
+    {
+      "kind": "jail",
+      "name": "Jail"
+    },
+    {
+      "kind": "property",
+      "id": "spice-street",
+      "name": "Spice Street",
+      "group": "market",
+      "price": 95,
+      "rent": [
+        7,
+        35,
+        100,
+        265,
+        430,
+        600
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "cloth-hall",
+      "name": "Cloth Hall",
+      "group": "market",
+      "price": 100,
+      "rent": [
+        7,
+        35,
+        105,
+        275,
+        455,
+        630
+      ]
+    },
+    {
+      "kind": "utility",
+      "id": "power-works",
+      "name": "Power Works",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "corn-exchange",
+      "name": "Corn Exchange",
+      "group": "market",
+      "price": 110,
+      "rent": [
+        8,
+        40,
+        115,
+        305,
+        495,
+        685
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Fortune",
+      "deck": "fortune"
+    },
+    {
+      "kind": "property",
+      "id": "scholars-lane",
+      "name": "Scholars Lane",
+      "group": "university",
+      "price": 125,
+      "rent": [
+        9,
+        45,
+        135,
+        350,
+        560,
+        770
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "library-square",
+      "name": "Library Square",
+      "group": "university",
+      "price": 135,
+      "rent": [
+        9,
+        50,
+        145,
+        380,
+        605,
+        825
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "east-station",
+      "name": "East Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "observatory-hill",
+      "name": "Observatory Hill",
+      "group": "university",
+      "price": 145,
+      "rent": [
+        10,
+        55,
+        160,
+        415,
+        645,
+        880
+      ]
+    },
+    {
+      "kind": "freeParking",
+      "name": "Town Square"
+    },
+    {
+      "kind": "property",
+      "id": "lantern-street",
+      "name": "Lantern Street",
+      "group": "theatre",
+      "price": 165,
+      "rent": [
+        12,
+        65,
+        180,
+        475,
+        730,
+        990
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Community Fund",
+      "deck": "fund"
+    },
+    {
+      "kind": "property",
+      "id": "curtain-lane",
+      "name": "Curtain Lane",
+      "group": "theatre",
+      "price": 175,
+      "rent": [
+        12,
+        65,
+        195,
+        505,
+        770,
+        1040
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "opera-place",
+      "name": "Opera Place",
+      "group": "theatre",
+      "price": 190,
+      "rent": [
+        13,
+        75,
+        215,
+        555,
+        830,
+        1115
+      ]
+    },
+    {
+      "kind": "transit",
+      "id": "south-station",
+      "name": "South Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "anchor-quay",
+      "name": "Anchor Quay",
+      "group": "harbour",
+      "price": 220,
+      "rent": [
+        15,
+        85,
+        255,
+        655,
+        950,
+        1260
+      ]
+    },
+    {
+      "kind": "utility",
+      "id": "water-works",
+      "name": "Water Works",
+      "price": 130,
+      "diceMultiplier": [
+        5,
+        12
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "lighthouse-point",
+      "name": "Lighthouse Point",
+      "group": "harbour",
+      "price": 235,
+      "rent": [
+        16,
+        95,
+        275,
+        705,
+        1010,
+        1330
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "marina-parade",
+      "name": "Marina Parade",
+      "group": "harbour",
+      "price": 255,
+      "rent": [
+        18,
+        105,
+        305,
+        770,
+        1090,
+        1420
+      ]
+    },
+    {
+      "kind": "goToJail",
+      "name": "Go To Jail"
+    },
+    {
+      "kind": "property",
+      "id": "orchard-avenue",
+      "name": "Orchard Avenue",
+      "group": "gardens",
+      "price": 290,
+      "rent": [
+        20,
+        120,
+        355,
+        895,
+        1220,
+        1570
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "rose-terrace",
+      "name": "Rose Terrace",
+      "group": "gardens",
+      "price": 305,
+      "rent": [
+        21,
+        130,
+        380,
+        950,
+        1280,
+        1625
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Community Fund",
+      "deck": "fund"
+    },
+    {
+      "kind": "property",
+      "id": "conservatory-drive",
+      "name": "Conservatory Drive",
+      "group": "gardens",
+      "price": 335,
+      "rent": [
+        23,
+        145,
+        425,
+        1060,
+        1385,
+        1740
+      ]
+    },
+    {
+      "kind": "tax",
+      "name": "Luxury Levy",
+      "amount": 80
+    },
+    {
+      "kind": "transit",
+      "id": "west-station",
+      "name": "West Station",
+      "price": 180,
+      "rent": [
+        20,
+        45,
+        90,
+        180
+      ]
+    },
+    {
+      "kind": "property",
+      "id": "summit-boulevard",
+      "name": "Summit Boulevard",
+      "group": "skyline",
+      "price": 360,
+      "rent": [
+        25,
+        155,
+        465,
+        1150,
+        1475,
+        1830
+      ]
+    },
+    {
+      "kind": "card",
+      "name": "Fortune",
+      "deck": "fortune"
+    },
+    {
+      "kind": "property",
+      "id": "crown-heights",
+      "name": "Crown Heights",
+      "group": "skyline",
+      "price": 415,
+      "rent": [
+        29,
+        185,
+        560,
+        1365,
+        1665,
+        2000
+      ]
+    }
+  ],
+  "decks": [
+    {
+      "id": "fortune",
+      "name": "Fortune",
+      "cards": [
+        {
+          "id": "to-lighthouse",
+          "text": "A sea breeze calls. Advance to Lighthouse Point.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 28,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-library",
+          "text": "Overdue books! Hurry to Library Square.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 17,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-summit",
+          "text": "Rooftop party invitation. Advance to Summit Boulevard.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 37,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "to-east-station",
+          "text": "Your train leaves soon. Go to East Station.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 18,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "nearest-station",
+          "text": "Rail strike detour: go to the nearest station. If it is owned, pay the owner twice the rent.",
+          "effect": {
+            "kind": "moveToNearest",
+            "tileKind": "transit",
+            "rentMultiplier": 2
+          }
+        },
+        {
+          "id": "nearest-utility",
+          "text": "The lights flicker. Go to the nearest utility. If it is owned, roll and pay eight times the dice.",
+          "effect": {
+            "kind": "moveToNearest",
+            "tileKind": "utility",
+            "fixedDiceMultiplier": 8
+          }
+        },
+        {
+          "id": "tailwind",
+          "text": "Tailwind! Move forward four spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": 4
+          }
+        },
+        {
+          "id": "detour",
+          "text": "Road closed. Move back four spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -4
+          }
+        },
+        {
+          "id": "arrested",
+          "text": "Mistaken identity. Go directly to Jail.",
+          "effect": {
+            "kind": "goToJail"
+          }
+        },
+        {
+          "id": "pardon",
+          "text": "Pardon. Keep this card to leave Jail for free.",
+          "effect": {
+            "kind": "getOutOfJail"
+          }
+        },
+        {
+          "id": "renovation",
+          "text": "Renovation season: pay 30 per house and 90 per hotel.",
+          "effect": {
+            "kind": "repairs",
+            "perHouse": 30,
+            "perHotel": 90
+          }
+        },
+        {
+          "id": "lottery",
+          "text": "Scratch card winner! Collect 75.",
+          "effect": {
+            "kind": "bank",
+            "amount": 75
+          }
+        },
+        {
+          "id": "patent",
+          "text": "Your patent was licensed. Collect 120.",
+          "effect": {
+            "kind": "bank",
+            "amount": 120
+          }
+        },
+        {
+          "id": "speed-camera",
+          "text": "Speed camera flash. Pay 30.",
+          "effect": {
+            "kind": "bank",
+            "amount": -30
+          }
+        },
+        {
+          "id": "phone-repair",
+          "text": "Cracked phone screen. Pay 60.",
+          "effect": {
+            "kind": "bank",
+            "amount": -60
+          }
+        },
+        {
+          "id": "round-of-drinks",
+          "text": "You lost a bet. Pay every player 25.",
+          "effect": {
+            "kind": "eachPlayer",
+            "amount": -25
+          }
+        }
+      ]
+    },
+    {
+      "id": "fund",
+      "name": "Community Fund",
+      "cards": [
+        {
+          "id": "to-start",
+          "text": "Fresh start. Advance to Start.",
+          "effect": {
+            "kind": "moveTo",
+            "tile": 0,
+            "collectGo": true
+          }
+        },
+        {
+          "id": "misplaced-wallet",
+          "text": "You misplaced your wallet. Go back two spaces.",
+          "effect": {
+            "kind": "moveBy",
+            "steps": -2
+          }
+        },
+        {
+          "id": "summons",
+          "text": "You ignored a court summons. Go directly to Jail.",
+          "effect": {
+            "kind": "goToJail"
+          }
+        },
+        {
+          "id": "good-conduct",
+          "text": "Good conduct certificate. Keep this card to leave Jail for free.",
+          "effect": {
+            "kind": "getOutOfJail"
+          }
+        },
+        {
+          "id": "pension",
+          "text": "A forgotten pension pot turns up. Collect 150.",
+          "effect": {
+            "kind": "bank",
+            "amount": 150
+          }
+        },
+        {
+          "id": "garage-sale",
+          "text": "Garage sale success. Collect 80.",
+          "effect": {
+            "kind": "bank",
+            "amount": 80
+          }
+        },
+        {
+          "id": "freelance",
+          "text": "Weekend freelance gig. Collect 60.",
+          "effect": {
+            "kind": "bank",
+            "amount": 60
+          }
+        },
+        {
+          "id": "cashback",
+          "text": "Credit card cashback. Collect 40.",
+          "effect": {
+            "kind": "bank",
+            "amount": 40
+          }
+        },
+        {
+          "id": "quiz-night",
+          "text": "You won the pub quiz. Collect 30.",
+          "effect": {
+            "kind": "bank",
+            "amount": 30
+          }
+        },
+        {
+          "id": "boiler",
+          "text": "The boiler broke down. Pay 120.",
+          "effect": {
+            "kind": "bank",
+            "amount": -120
+          }
+        },
+        {
+          "id": "gym",
+          "text": "Annual gym membership. Pay 80.",
+          "effect": {
+            "kind": "bank",
+            "amount": -80
+          }
+        },
+        {
+          "id": "library-fine",
+          "text": "Library fine. Pay 40.",
+          "effect": {
+            "kind": "bank",
+            "amount": -40
+          }
+        },
+        {
+          "id": "potluck",
+          "text": "Potluck dinner at your place. Collect 20 from every player.",
+          "effect": {
+            "kind": "eachPlayer",
+            "amount": 20
+          }
+        },
+        {
+          "id": "roof-levy",
+          "text": "Neighbourhood roof levy: pay 35 per house and 120 per hotel.",
+          "effect": {
+            "kind": "repairs",
+            "perHouse": 35,
+            "perHotel": 120
+          }
+        }
+      ]
+    }
+  ]
+}

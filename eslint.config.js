@@ -11,6 +11,15 @@ export default tseslint.config(
     files: ["**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
   // Architecture rule: the engine is pure and runtime-agnostic.
@@ -45,6 +54,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  // Tests may assert on known fixtures.
+  {
+    files: ["**/*.test.ts", "**/__tests__/**/*.ts"],
+    rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
   {
     files: ["apps/web/**/*.{ts,tsx}"],
