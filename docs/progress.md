@@ -8,7 +8,7 @@ Newest entry first.
 
 - **Decision 0007:** direction C (Playful), toned down, with the user's six adjustments. A was rejected.
 - **Decision 0002 revision:** traditional tile-type positions on both maps.
-  - Pakistan is now 2-3-3-3-3-3-3-2: Lahore joins Murree and Rawalpindi ("Lahore & Potohar"), and the top group is Islamabad and Karachi ("The Big Two").
+  - Pakistan is now 2-3-3-3-3-3-3-2: Lahore joins Murree and Rawalpindi ("Lahore & Potohar"), and the top group is Islamabad and Karachi ("The Capitals").
   - Card destinations are resolved by tile id.
   - Optional `shortName` on tiles.
 - **Engine tests:** tests that reached tiles by old positions now use tile ids, with the same intent. New tests cover nearest station and utility from every deck-A tile on both maps, exact landings on Start, and that every moveTo card names its destination. 162 engine tests pass.
@@ -31,7 +31,13 @@ Newest entry first.
 - **Layout check** (`pnpm --filter @game/web check:layout`) at 1920, 1366, 1024, 900, 768 and 375 px on both maps. It runs in CI.
 - Removed the `/design` mockups and the unused fonts. `?at=N` (dev) jumps to a position.
 
-**Waiting on the user:** review of the game screen. PR #11 stays unmerged: it adds decision 0007, revises 0002, and changes Pakistan's approved grouping.
+**Review fixes (same day):**
+
+- A name is never left out on a named board: there is one name size per side, and the short name is used at the minimum size if needed.
+- Bold colour bands.
+- Group 8 is renamed "The Capitals".
+- The layout check now also covers shorter browser windows (1920×900, 1907×905, 1366×650, 1280×720), and fails on any missing name or price, or mixed name sizes along a side.
+- Decisions 0007 and the 0002 revision were approved, and PR #11 was merged.
 
 ## 2026-12-15 — Session 2 (cont.): visual directions (proposal 0003)
 

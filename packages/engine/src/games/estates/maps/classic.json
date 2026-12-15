@@ -487,6 +487,7 @@
       "kind": "property",
       "id": "summit-boulevard",
       "name": "Summit Boulevard",
+      "shortName": "Summit Blvd",
       "group": "skyline",
       "price": 360,
       "rent": [

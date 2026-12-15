@@ -63,7 +63,7 @@ the traditional sequence of tile types. Names, prices, rents and card text stay 
 - **Taxes:** tax 1 is the larger tax (160) and tax 2 the smaller (80).
 
 **Pakistan:** this changes the approved grouping from 2-3-3-3-3-3-2-3 to 2-3-3-3-3-3-3-2. The top
-two-tile group is now Karachi and Islamabad, and Lahore joins group 7.
+two-tile group is now Islamabad and Karachi ("The Capitals"). Lahore joins group 7 ("Lahore & Potohar") as its most expensive lot. Approved by the user on 2026-12-15.
 
 **Card destinations** ("Advance to …") are resolved by tile id in the generator, so they follow
 the layout. The before-and-after balance is in the PR that made this change.

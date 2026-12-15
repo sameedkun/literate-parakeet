@@ -51,8 +51,8 @@
       "houseCost": 180
     },
     {
-      "id": "big-two",
-      "name": "The Big Two",
+      "id": "capitals",
+      "name": "The Capitals",
       "color": "#3557b7",
       "houseCost": 225
     }
@@ -488,7 +488,7 @@
       "kind": "property",
       "id": "islamabad",
       "name": "Islamabad",
-      "group": "big-two",
+      "group": "capitals",
       "price": 360,
       "rent": [
         25,
@@ -509,7 +509,7 @@
       "kind": "property",
       "id": "karachi",
       "name": "Karachi",
-      "group": "big-two",
+      "group": "capitals",
       "price": 415,
       "rent": [
         29,

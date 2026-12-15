@@ -2,7 +2,7 @@ import type { estates } from "@game/engine";
 import { Hotel, House, Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { tileCell, tileSide } from "../debug/geometry";
-import { fitName, type NameFit } from "../game/fit";
+import { fitGroup } from "../game/fit";
 import { money } from "../game/format";
 import { stackTokens } from "../game/stacking";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
@@ -24,49 +24,77 @@ interface Props {
 const NAME_MIN = 10.5;
 const NAME_MAX = 15;
 
+/** Boards narrower than this show no names (phones: the route cards show them). */
+const COMPACT_BELOW = 600;
+
+export interface TileText {
+  short: boolean;
+  size: number;
+  /** Doesn't fit even at the minimum: shown anyway, and the layout check fails. */
+  overflow: boolean;
+}
+
 /**
- * Measures every tile's name box and picks the full name or the short name at the largest size
- * that fits in two lines without breaking a word. Runs again when the board is resized or the
- * fonts finish loading.
+ * Picks one name size per side of the board (top, bottom, left, right): the largest at which
+ * every tile on that side fits in two lines without breaking a word, using short names where
+ * needed. Corners each get their own size, so neighbouring tiles never differ. Returns null on
+ * compact (phone) boards, which show no names. Runs again on resize and when fonts load.
  */
-function useNameFits(
+function useTileText(
   board: React.RefObject<HTMLDivElement | null>,
   mapId: string,
-): (NameFit | null)[] {
-  const [fits, setFits] = useState<(NameFit | null)[]>([]);
+): (TileText | null)[] | null {
+  const [texts, setTexts] = useState<(TileText | null)[] | null>(null);
   useLayoutEffect(() => {
     const el = board.current;
     if (!el) return;
     const canvas = document.createElement("canvas").getContext("2d");
     const measureAll = () => {
       if (!canvas) return;
-      const next = [...el.querySelectorAll<HTMLElement>("[data-name-box]")].map((box) => {
-        // Each tile in its own font: corners use the display face.
+      if (el.clientWidth < COMPACT_BELOW) {
+        setTexts(null);
+        return;
+      }
+      const items = [...el.querySelectorAll<HTMLElement>("[data-name-box]")].map((box) => {
         const name = box.querySelector<HTMLElement>(".tile-name");
-        if (!name) return null;
-        const cs = getComputedStyle(name);
+        const cs = getComputedStyle(name ?? box);
         const measure = (text: string, size: number) => {
           canvas.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
           return canvas.measureText(text).width;
         };
-        // Half a pixel of margin against rounding between canvas and layout.
-        const width = box.clientWidth - 0.5;
-        const height = box.clientHeight;
-        if (width < 20 || height < NAME_MIN * 1.1) return null;
-        return fitName(
-          box.dataset.name ?? "",
-          box.dataset.short || undefined,
-          { width, height },
-          measure,
-          {
-            min: NAME_MIN,
-            max: NAME_MAX,
-            lineHeight: 1.1,
-            maxLines: 2,
+        return {
+          index: Number(box.dataset.index),
+          side: box.dataset.side ?? "",
+          item: {
+            name: box.dataset.name ?? "",
+            shortName: box.dataset.short || undefined,
+            // Half a pixel of margin against rounding between canvas and layout.
+            box: { width: box.clientWidth - 0.5, height: box.clientHeight },
+            measure,
           },
-        );
+        };
       });
-      setFits((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      const groups = new Map<string, typeof items>();
+      for (const it of items) {
+        const key = it.side === "corner" ? `corner-${it.index}` : it.side;
+        groups.set(key, [...(groups.get(key) ?? []), it]);
+      }
+      const next: (TileText | null)[] = items.map(() => null);
+      const opts = { min: NAME_MIN, max: NAME_MAX, lineHeight: 1.1, maxLines: 2 };
+      for (const group of groups.values()) {
+        const fit = fitGroup(
+          group.map((g) => g.item),
+          opts,
+        );
+        group.forEach((g, k) => {
+          next[g.index] = {
+            short: fit.short[k] ?? false,
+            size: fit.size,
+            overflow: fit.overflow[k] ?? false,
+          };
+        });
+      }
+      setTexts((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
     // The observer reports the board once straight away, then on every resize.
     const ro = new ResizeObserver(measureAll);
@@ -81,7 +109,7 @@ function useNameFits(
       document.fonts?.removeEventListener("loadingdone", measureAll);
     };
   }, [board, mapId]);
-  return fits;
+  return texts;
 }
 
 export function Board({
@@ -102,7 +130,7 @@ export function Board({
   const rows = `1.35fr repeat(${side - 1}, 1fr) 1.35fr`;
   const theme = mapTheme(map.id);
   const boardRef = useRef<HTMLDivElement>(null);
-  const fits = useNameFits(boardRef, map.id);
+  const texts = useTileText(boardRef, map.id);
   return (
     <div
       className={`board-frame${theme.frame ? " framed" : ""}`}
@@ -120,7 +148,8 @@ export function Board({
             key={i}
             state={state}
             index={i}
-            fit={fits[i] ?? null}
+            text={texts ? (texts[i] ?? null) : null}
+            compact={texts === null}
             currentPlayer={currentPlayer}
             trail={trail}
             highlight={highlightTile === i}
@@ -142,7 +171,8 @@ export function Board({
 function Tile({
   state,
   index,
-  fit,
+  text,
+  compact,
   currentPlayer,
   trail,
   highlight,
@@ -151,7 +181,8 @@ function Tile({
 }: {
   state: estates.EstatesState;
   index: number;
-  fit: NameFit | null;
+  text: TileText | null;
+  compact: boolean;
   currentPlayer: string | null;
   trail: { id: number; tile: number; player: string }[];
   highlight: boolean;
@@ -183,7 +214,8 @@ function Tile({
         : null;
   const trailHere = trail.filter((t) => t.tile === index).at(-1);
   const named = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
-  const classes = ["tile", `side-${side}`, `kind-${tile.kind}`, fit ? "named" : "unnamed"];
+  const classes = ["tile", `side-${side}`, `kind-${tile.kind}`, compact ? "unnamed" : "named"];
+  if (text?.overflow) classes.push("name-overflow");
   if (ps?.mortgaged) classes.push("mortgaged");
   if (highlight) classes.push("highlight");
   if (selected) classes.push("selected");
@@ -249,24 +281,28 @@ function Tile({
               data-name-box=""
               data-name={tile.name}
               data-short={tile.shortName ?? ""}
+              data-index={index}
+              data-side={side}
             >
-              {fit && (
+              {/* Never empty on a named board: at worst the short name at the minimum size. */}
+              {text ? (
                 <span
                   className="tile-name"
-                  style={{ fontSize: `${fit.size}px` }}
+                  style={{ fontSize: `${text.size}px` }}
                   aria-hidden="true"
                 >
-                  {fit.short && tile.shortName ? tile.shortName : tile.name}
+                  {text.short && tile.shortName ? tile.shortName : tile.name}
                 </span>
+              ) : (
+                <span className="tile-name probe" aria-hidden="true" />
               )}
-              {!fit && <span className="tile-name probe" aria-hidden="true" />}
             </span>
             {(price || owner) && (
               <span className="price-row">
                 {ps?.mortgaged ? (
                   <span className="stamp">Mortgaged</span>
                 ) : (
-                  price && fit && <span className="tile-price num">{price}</span>
+                  price && <span className="tile-price num">{price}</span>
                 )}
                 {ownerFlag}
               </span>

@@ -4,7 +4,7 @@ import { stepsFor } from "../animation";
 import { describeAction, describeEvent } from "../describe";
 import { applyEvent, cloneForDisplay } from "../display";
 import { stackTokens } from "../stacking";
-import { fitName, fitSize, wrap } from "../fit";
+import { fitGroup, wrap } from "../fit";
 import { playerStatus } from "../status";
 import { GameStore, setupFor, stageCaption, type GameParams } from "../store";
 
@@ -240,15 +240,36 @@ describe("tile name fitting", () => {
     expect(wrap("Observatory", 60, 12, measure)).toBeNull();
   });
 
-  it("shrinks to fit, then falls back to the short name, then to no name", () => {
-    expect(fitSize("Observatory Hill", { width: 100, height: 40 }, measure, opts)).toBe(15);
-    expect(fitSize("Observatory Hill", { width: 85, height: 40 }, measure, opts)).toBe(12.5);
-    const box = { width: 75, height: 40 };
-    expect(fitName("Karachi Cantonment Station", "Karachi Cantt", box, measure, opts)).toEqual({
-      short: true,
-      size: expect.any(Number),
-    });
-    expect(fitName("Karachi Cantonment Station", undefined, box, measure, opts)).toBeNull();
-    expect(fitName("Mill Lane", undefined, { width: 25, height: 40 }, measure, opts)).toBeNull();
+  const item = (name: string, shortName: string | undefined, width: number) => ({
+    name,
+    shortName,
+    box: { width, height: 40 },
+    measure,
+  });
+
+  it("gives a whole row one size: the largest at which every tile fits", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 100), item("Observatory Hill", undefined, 85)],
+      opts,
+    );
+    // "Observatory" needs 12.5 px to fit 85 px, so the whole row uses 12.5.
+    expect(row).toEqual({ size: 12.5, short: [false, false], overflow: [false, false] });
+  });
+
+  it("uses short names where needed, at the row's size", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 75), item("Karachi Cantonment Station", "Karachi Cantt", 75)],
+      opts,
+    );
+    expect(row.short).toEqual([false, true]);
+    expect(row.overflow).toEqual([false, false]);
+  });
+
+  it("never leaves a name out: if nothing fits, the short name at the minimum, marked", () => {
+    const row = fitGroup(
+      [item("Mill Lane", undefined, 75), item("Cantonment Station", "Cantt", 20)],
+      opts,
+    );
+    expect(row).toEqual({ size: 11, short: [false, true], overflow: [false, true] });
   });
 });

@@ -31,46 +31,53 @@ export function wrap(text: string, width: number, size: number, measure: Measure
   return lines;
 }
 
-/** The largest size at which `text` fits the box, or null if it doesn't fit even at `min`. */
-export function fitSize(
-  text: string,
-  box: { width: number; height: number },
-  measure: Measure,
-  o: FitOptions,
-): number | null {
-  const step = o.step ?? 0.5;
-  for (let size = o.max; size >= o.min - 1e-9; size -= step) {
-    const lines = wrap(text, box.width, size, measure);
-    // Browsers round each line box up to whole pixels.
-    if (
-      lines &&
-      lines.length <= o.maxLines &&
-      lines.length * Math.ceil(size * o.lineHeight) <= box.height
-    )
-      return size;
-  }
-  return null;
-}
-
-export interface NameFit {
-  /** Show the short name instead of the full one. */
-  short: boolean;
+export interface GroupFit {
   size: number;
+  /** For each tile: show its short name. */
+  short: boolean[];
+  /** For each tile: it doesn't fit even at the minimum (the layout check fails on this). */
+  overflow: boolean[];
 }
 
-/** The full name if it fits, else the short name, else null (the tile shows no name). */
-export function fitName(
-  name: string,
-  shortName: string | undefined,
-  box: { width: number; height: number },
-  measure: Measure,
-  o: FitOptions,
-): NameFit | null {
-  const full = fitSize(name, box, measure, o);
-  if (full !== null) return { short: false, size: full };
-  if (shortName) {
-    const short = fitSize(shortName, box, measure, o);
-    if (short !== null) return { short: true, size: short };
+export interface FitItem {
+  name: string;
+  shortName: string | undefined;
+  box: { width: number; height: number };
+  measure: Measure;
+}
+
+/**
+ * One size for a whole row of tiles: the largest at which every tile fits, each with its full
+ * name or, where needed, its short name. If even the minimum is too big for some tile, the row
+ * uses the minimum and that tile shows its short name anyway (marked as overflowing): a name is
+ * never left out.
+ */
+export function fitGroup(items: FitItem[], o: FitOptions): GroupFit {
+  const step = o.step ?? 0.5;
+  const fits = (text: string, it: FitItem, size: number) => {
+    const lines = wrap(text, it.box.width, size, it.measure);
+    return (
+      !!lines &&
+      lines.length <= o.maxLines &&
+      lines.length * Math.ceil(size * o.lineHeight) <= it.box.height
+    );
+  };
+  for (let size = o.max; size >= o.min - 1e-9; size -= step) {
+    const short: boolean[] = [];
+    let ok = true;
+    for (const it of items) {
+      if (fits(it.name, it, size)) short.push(false);
+      else if (it.shortName && fits(it.shortName, it, size)) short.push(true);
+      else {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return { size, short, overflow: items.map(() => false) };
   }
-  return null;
+  const short = items.map((it) => !fits(it.name, it, o.min) && !!it.shortName);
+  const overflow = items.map(
+    (it, i) => !fits(short[i] && it.shortName ? it.shortName : it.name, it, o.min),
+  );
+  return { size: o.min, short, overflow };
 }

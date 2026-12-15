@@ -18,16 +18,21 @@ import { findPositions } from "./positions";
 
 const out = process.argv[2] ?? "layout-shots";
 mkdirSync(out, { recursive: true });
-const WIDTHS: [number, number][] = [
+/** Viewports: full screens, and browser windows shorter than the screen. */
+const VIEWPORTS: [number, number][] = [
   [1920, 1080],
+  [1920, 900],
+  [1907, 905],
   [1366, 768],
+  [1366, 650],
+  [1280, 720],
   [1024, 768],
   [900, 1100],
   [768, 1024],
   [375, 812],
 ];
-/** At these widths and up, every tile shows its name. */
-const NAMES_FROM = 768;
+/** Boards at least this wide must show every name and price (narrower ones are phone boards). */
+const NAMES_FROM = 600;
 
 const positions = findPositions(["classic", "pakistan"]);
 if (positions.length !== 6) throw new Error(`expected 6 positions, found ${positions.length}`);
@@ -42,7 +47,7 @@ const base = server.resolvedUrls?.local[0] ?? "http://localhost:5199/";
 const browser = await chromium.launch({ channel: process.env.CI ? "chrome" : "msedge" });
 const problems: string[] = [];
 
-for (const [width, height] of WIDTHS) {
+for (const [width, height] of VIEWPORTS) {
   const mobile = width < 600;
   const context = await browser.newContext({
     viewport: { width, height },
@@ -64,20 +69,29 @@ for (const [width, height] of WIDTHS) {
       const issues = [];
       const fits = (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
       const tiles = [...document.querySelectorAll(".board .tile")];
-      const unnamed = [];
+      const boardWidth = document.querySelector(".board").clientWidth;
+      const visible = (el) => !!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== "hidden";
+      const missing = [];
+      const sizesBySide = {};
       for (const tile of tiles) {
-        const name = tile.querySelector(".tile-name:not(.probe)");
         const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
-        if (!name) {
-          const box = tile.querySelector("[data-name-box]");
-          unnamed.push(label + " " + box.clientWidth + "×" + box.clientHeight);
-          continue;
-        }
+        const name = tile.querySelector(".tile-name:not(.probe)");
+        const hasPrice = /, (\\$|₨)[0-9]/.test(tile.getAttribute("aria-label") ?? "");
+        const price = tile.querySelector(".tile-price, .stamp");
+        if (!visible(name) || !name.textContent.trim()) missing.push(label + " (name)");
+        if (hasPrice && !visible(price)) missing.push(label + " (price)");
+        if (tile.classList.contains("name-overflow")) issues.push(\`\${label}: even the short name does not fit\`);
+        if (!name) continue;
         const size = parseFloat(getComputedStyle(name).fontSize);
         if (size < 10.5) issues.push(\`\${label}: name at \${size}px\`);
         if (!fits(name)) issues.push(\`\${label}: name overflows its box\`);
+        const side = [...tile.classList].find((c) => c.startsWith("side-"));
+        if (side && side !== "side-corner") (sizesBySide[side] ??= new Set()).add(size);
         const priceRow = tile.querySelector(".price-row");
         if (priceRow && priceRow.scrollWidth > priceRow.clientWidth + 1) issues.push(\`\${label}: price row overflows\`);
+      }
+      for (const [side, sizes] of Object.entries(sizesBySide)) {
+        if (sizes.size > 1) issues.push(\`\${side}: names in \${sizes.size} sizes (\${[...sizes].join(", ")} px)\`);
       }
       // Pieces never cover a name or a price (each piece stays clear of both).
       const overlap = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
@@ -95,15 +109,15 @@ for (const [width, height] of WIDTHS) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);
       }
       if (document.documentElement.scrollWidth > window.innerWidth + 1) issues.push("the page scrolls sideways");
-      return { issues, unnamed, tiles: tiles.length };
-    })()`)) as { issues: string[]; unnamed: string[]; tiles: number };
-    const where = `${width}px ${pos.map} ${pos.kind}`;
+      return { issues, missing, boardWidth };
+    })()`)) as { issues: string[]; missing: string[]; boardWidth: number };
+    const where = `${width}×${height} ${pos.map} ${pos.kind}`;
     for (const issue of report.issues) problems.push(`${where}: ${issue}`);
-    if (width >= NAMES_FROM && report.unnamed.length > 0)
+    if (report.boardWidth >= NAMES_FROM && report.missing.length > 0)
       problems.push(
-        `${where}: ${report.unnamed.length} of ${report.tiles} tiles show no name (${report.unnamed.join(", ")})`,
+        `${where}: missing on a ${report.boardWidth}px board: ${report.missing.join(", ")}`,
       );
-    await page.screenshot({ path: join(out, `${width}-${pos.map}-${pos.kind}.png`) });
+    await page.screenshot({ path: join(out, `${width}x${height}-${pos.map}-${pos.kind}.png`) });
     await page.close();
   }
   await context.close();
@@ -112,10 +126,12 @@ for (const [width, height] of WIDTHS) {
 await browser.close();
 await server.close();
 console.log(
-  `Checked ${WIDTHS.length} widths × ${positions.length} positions; screenshots in ${out}.`,
+  `Checked ${VIEWPORTS.length} widths × ${positions.length} positions; screenshots in ${out}.`,
 );
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("No overflowing or hidden tile names, and no piece covers a name or price.");
+console.log(
+  "Every name and price shown and fitting, one name size per side, no piece covering text.",
+);

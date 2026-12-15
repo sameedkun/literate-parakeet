@@ -229,7 +229,7 @@ const classic = buildMap({
       id: "skyline",
       name: "Skyline",
       lots: [
-        { id: "summit-boulevard", name: "Summit Boulevard" },
+        { id: "summit-boulevard", name: "Summit Boulevard", shortName: "Summit Blvd" },
         { id: "crown-heights", name: "Crown Heights" },
       ],
     },
@@ -417,8 +417,8 @@ const pakistan = buildMap({
       ],
     },
     {
-      id: "big-two",
-      name: "The Big Two",
+      id: "capitals",
+      name: "The Capitals",
       lots: [
         { id: "islamabad", name: "Islamabad" },
         { id: "karachi", name: "Karachi" },
