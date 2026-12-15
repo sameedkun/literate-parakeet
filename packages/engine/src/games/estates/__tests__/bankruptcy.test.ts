@@ -4,13 +4,15 @@ import type { EstatesState } from "../types/state";
 import {
   act,
   actError,
+  cardTiles,
   newGame,
   own,
-  placeAt,
   player,
   rigDice,
+  rollOnto,
   setCash,
   stackDeck,
+  tileIndex,
   transfers,
 } from "./helpers";
 
@@ -55,9 +57,8 @@ describe("proportional split", () => {
 /** p1 (cash `cash`) draws "pay every player 25" with 3 opponents. */
 function payEachBankrupt(cash: number): EstatesState {
   let s = own(newGame({ players: 4 }), "p1", "mill-lane", "tanners-yard");
-  s = setCash(stackDeck(placeAt(s, "p1", 10), "fortune", "round-of-drinks"), "p1", cash);
-  rigDice(2, 3); // -> 15 Fortune
-  s = act(s, "p1", { type: "roll" }).state;
+  s = setCash(stackDeck(s, "fortune", "round-of-drinks"), "p1", cash);
+  s = rollOnto(s, "p1", cardTiles(s, "fortune")[0]!, 2, 3).state;
   expect(s.turn.phase.kind).toBe("debt");
   return act(s, "p1", { type: "declareBankruptcy" }).state;
 }
@@ -117,14 +118,9 @@ describe("bankruptcy to several creditors", () => {
   });
 
   it("an opponent who can't pay the turn player goes bankrupt to them; the turn continues", () => {
-    let s = setCash(
-      stackDeck(placeAt(newGame({ players: 3 }), "p1", 19), "fund", "potluck"),
-      "p3",
-      5,
-    );
+    let s = setCash(stackDeck(newGame({ players: 3 }), "fund", "potluck"), "p3", 5);
     s = own(s, "p3", "mill-lane");
-    rigDice(1, 2); // -> 22 Community Fund
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", cardTiles(s, "fund")[1]!, 1, 2).state; // Community Fund
     s = act(s, "p3", { type: "declareBankruptcy" }).state;
     expect(player(s, "p3").status).toBe("bankrupt");
     expect(s.properties[1]!.owner).toBe("p1");
@@ -141,7 +137,7 @@ describe("resigning", () => {
     expect(s.properties[1]!.owner).toBeNull();
     expect(s.deferredLots).toEqual([1]);
     expect(s.turn).toMatchObject({ player: "p1", phase: { kind: "preRoll" } }); // p1's turn goes on
-    rigDice(3, 4);
+    rigDice(4, 6); // just visiting Jail
     s = act(s, "p1", { type: "roll" }).state;
     s = act(s, "p1", { type: "endTurn" }).state;
     expect(s.turn.phase).toMatchObject({
@@ -183,8 +179,7 @@ describe("resigning", () => {
   it("a debtor resigning drops their debt and the game moves on", () => {
     let s = own(newGame({ players: 3 }), "p2", "willow-walk");
     s = setCash(s, "p1", 0);
-    rigDice(2, 3);
-    s = act(s, "p1", { type: "roll" }).state;
+    s = rollOnto(s, "p1", tileIndex(s, "willow-walk"), 2, 4).state;
     expect(s.turn.phase.kind).toBe("debt");
     s = act(s, "p1", { type: "resign" }).state;
     expect(s.turn).toMatchObject({ player: "p2", phase: { kind: "preRoll" } });
@@ -195,14 +190,14 @@ describe("resigning", () => {
 describe("resignation edge cases (found by fuzzing)", () => {
   it("a resigned player's lot bought before the end of the turn isn't auctioned", () => {
     let s = own(newGame({ players: 3 }), "p2", "willow-walk");
+    const willow = tileIndex(s, "willow-walk");
     s = act(s, "p2", { type: "resign" }).state;
-    expect(s.deferredLots).toEqual([5]);
-    rigDice(2, 3); // p1 lands on Willow Walk, now unowned
-    s = act(s, "p1", { type: "roll" }).state;
+    expect(s.deferredLots).toEqual([willow]);
+    s = rollOnto(s, "p1", willow, 2, 4).state; // p1 lands on Willow Walk, now unowned
     s = act(s, "p1", { type: "buy" }).state;
     expect(s.deferredLots).toEqual([]);
     s = act(s, "p1", { type: "endTurn" }).state;
-    expect(s.properties[5]!.owner).toBe("p1");
+    expect(s.properties[willow]!.owner).toBe("p1");
     expect(s.turn).toMatchObject({ player: "p3", phase: { kind: "preRoll" } });
   });
 

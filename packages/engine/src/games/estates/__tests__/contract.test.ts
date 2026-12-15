@@ -48,7 +48,7 @@ describe("engine contract", () => {
 
   it("timeout applies the default move for each phase", () => {
     let s = newGame({ players: 2 });
-    rigDice(1, 4); // preRoll -> roll -> Willow Walk buy decision
+    rigDice(2, 4); // preRoll -> roll -> Willow Walk buy decision
     s = act(s, "system", { type: "timeout" }).state;
     expect(s.turn.phase.kind).toBe("buyDecision");
     s = act(s, "system", { type: "timeout" }).state; // decline -> auction

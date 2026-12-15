@@ -20,6 +20,8 @@ export interface PropertyTile {
   kind: "property";
   id: string;
   name: string;
+  /** Shorter name the board shows when the full name does not fit on the tile. */
+  shortName?: string;
   group: string;
   price: number;
   /** Defaults to floor(price / 2). */
@@ -31,6 +33,8 @@ export interface TransitTile {
   kind: "transit";
   id: string;
   name: string;
+  /** Shorter name the board shows when the full name does not fit on the tile. */
+  shortName?: string;
   price: number;
   mortgage?: number;
   /** Rent by number of transit tiles owned (index 0 = owns one). */
@@ -41,6 +45,8 @@ export interface UtilityTile {
   kind: "utility";
   id: string;
   name: string;
+  /** Shorter name the board shows when the full name does not fit on the tile. */
+  shortName?: string;
   price: number;
   mortgage?: number;
   /** Dice multiplier by number of utilities owned (index 0 = owns one). */
@@ -50,15 +56,15 @@ export interface UtilityTile {
 export type BuyableTile = PropertyTile | TransitTile | UtilityTile;
 
 export type TileDef =
-  | { kind: "go"; name: string }
+  | { kind: "go"; name: string; shortName?: string }
   | PropertyTile
   | TransitTile
   | UtilityTile
-  | { kind: "tax"; name: string; amount: number }
-  | { kind: "card"; name: string; deck: string }
-  | { kind: "jail"; name: string }
-  | { kind: "goToJail"; name: string }
-  | { kind: "freeParking"; name: string };
+  | { kind: "tax"; name: string; shortName?: string; amount: number }
+  | { kind: "card"; name: string; shortName?: string; deck: string }
+  | { kind: "jail"; name: string; shortName?: string }
+  | { kind: "goToJail"; name: string; shortName?: string }
+  | { kind: "freeParking"; name: string; shortName?: string };
 
 export type CardEffect =
   | { kind: "moveTo"; tile: number; collectGo: boolean }
@@ -108,6 +114,7 @@ export const BOARD_SIZES = [32, 40, 48] as const;
 const money = z.number().int().nonnegative();
 const id = z.string().min(1);
 const name = z.string().min(1);
+const shortName = z.string().min(1).optional();
 
 const colorGroupSchema = z.strictObject({
   id,
@@ -121,6 +128,7 @@ const propertySchema = z.strictObject({
   kind: z.literal("property"),
   id,
   name,
+  shortName,
   group: id,
   price: money,
   mortgage: money.optional(),
@@ -131,6 +139,7 @@ const transitSchema = z.strictObject({
   kind: z.literal("transit"),
   id,
   name,
+  shortName,
   price: money,
   mortgage: money.optional(),
   rent: z.array(money).min(1),
@@ -140,21 +149,22 @@ const utilitySchema = z.strictObject({
   kind: z.literal("utility"),
   id,
   name,
+  shortName,
   price: money,
   mortgage: money.optional(),
   diceMultiplier: z.array(z.number().int().positive()).min(1),
 });
 
 const tileSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("go"), name }),
+  z.strictObject({ kind: z.literal("go"), name, shortName }),
   propertySchema,
   transitSchema,
   utilitySchema,
-  z.strictObject({ kind: z.literal("tax"), name, amount: money }),
-  z.strictObject({ kind: z.literal("card"), name, deck: id }),
-  z.strictObject({ kind: z.literal("jail"), name }),
-  z.strictObject({ kind: z.literal("goToJail"), name }),
-  z.strictObject({ kind: z.literal("freeParking"), name }),
+  z.strictObject({ kind: z.literal("tax"), name, shortName, amount: money }),
+  z.strictObject({ kind: z.literal("card"), name, shortName, deck: id }),
+  z.strictObject({ kind: z.literal("jail"), name, shortName }),
+  z.strictObject({ kind: z.literal("goToJail"), name, shortName }),
+  z.strictObject({ kind: z.literal("freeParking"), name, shortName }),
 ]);
 
 const cardEffectSchema = z.discriminatedUnion("kind", [
