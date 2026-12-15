@@ -22,6 +22,19 @@
 .online-start .button.big {
   margin-top: 4px;
 }
+/* Optional: only servers started with an invite key ask for it, and only to create rooms. */
+.invite-key {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 22rem);
+  margin: 6px 0 4px;
+}
+.invite-key label {
+  font-weight: 800;
+}
+.invite-key-input[aria-invalid="true"] {
+  border-color: var(--money-out);
+}
 .online-join {
   display: flex;
   flex-wrap: wrap;

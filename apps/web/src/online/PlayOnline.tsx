@@ -2,9 +2,17 @@ import { CODE_LENGTH, type RoomListing } from "@game/server/protocol";
 import { estates } from "@game/engine";
 import { useState, useSyncExternalStore } from "react";
 import { navigate } from "../app/router";
-import { cleanName, lastRoom, parseRoomCode, saveName, savedName } from "./identity";
+import {
+  cleanName,
+  lastRoom,
+  parseRoomCode,
+  saveInviteKey,
+  saveName,
+  savedInviteKey,
+  savedName,
+} from "./identity";
 import { useRoomList } from "./room-list";
-import { adoptSession, joinFailure, OnlineSession } from "./session";
+import { adoptSession, createFailure, isInviteKeyFailure, OnlineSession } from "./session";
 import "../screens/screens.css";
 import "./online.css";
 
@@ -35,6 +43,8 @@ export function PlayOnline() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [inviteKey, setInviteKey] = useState(savedInviteKey);
+  const [keyProblem, setKeyProblem] = useState<string | null>(null);
   const [last] = useState(() => {
     const room = lastRoom();
     return room && Date.now() - room.at < LAST_ROOM_MS ? room : null;
@@ -55,13 +65,25 @@ export function PlayOnline() {
     if (needName() || busy) return;
     setBusy(true);
     setProblem(null);
+    setKeyProblem(null);
+    const key = inviteKey.trim();
     try {
-      const session = await OnlineSession.create(clean, { visibility: "private" });
+      const session = await OnlineSession.create(
+        clean,
+        { visibility: "private" },
+        { inviteKey: key },
+      );
+      saveInviteKey(key);
       adoptSession(session);
       navigate(`/r/${session.getSnapshot().code}`);
     } catch (e) {
-      setProblem(joinFailure(e, ""));
       setBusy(false);
+      if (isInviteKeyFailure(e)) {
+        setKeyProblem(createFailure(e, key !== ""));
+        document.getElementById("invite-key")?.focus();
+      } else {
+        setProblem(createFailure(e, key !== ""));
+      }
     }
   };
 
@@ -126,6 +148,31 @@ export function PlayOnline() {
         <p className="setup-note">
           You pick the board and rules, then send friends the link or the code.
         </p>
+        <div className="invite-key">
+          <label htmlFor="invite-key">Invite key</label>
+          <input
+            id="invite-key"
+            className="name-input invite-key-input"
+            value={inviteKey}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Only if this server asks for one"
+            aria-invalid={keyProblem ? true : undefined}
+            aria-describedby={keyProblem ? "invite-key-problem" : undefined}
+            onChange={(e) => {
+              setInviteKey(e.target.value);
+              setKeyProblem(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && online) void create();
+            }}
+          />
+          {keyProblem && (
+            <p id="invite-key-problem" className="setup-problems" role="alert">
+              {keyProblem}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           className="button primary big"

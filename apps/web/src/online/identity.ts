@@ -8,6 +8,7 @@ import { CODE_ALPHABET, CODE_LENGTH, NAME_MAX } from "@game/server/protocol";
 const SECRET_KEY = "estates.guestSecret";
 const NAME_KEY = "estates.onlineName";
 const LAST_ROOM_KEY = "estates.lastRoom";
+const INVITE_KEY = "estates.inviteKey";
 
 /** A room this browser was in, for "Back to your room" on Play online. */
 export interface LastRoom {
@@ -66,6 +67,19 @@ export function savedName(): string {
 
 export function saveName(name: string): void {
   write(NAME_KEY, cleanName(name) || null);
+}
+
+/**
+ * The invite key a server can require for creating rooms (proposal 0005). Optional: joining by
+ * link or code never needs it. Remembered so the host types it once.
+ */
+export function savedInviteKey(): string {
+  return read(INVITE_KEY) ?? "";
+}
+
+export function saveInviteKey(key: string): void {
+  const clean = key.trim();
+  write(INVITE_KEY, clean ? clean : null);
 }
 
 export function lastRoom(): LastRoom | null {

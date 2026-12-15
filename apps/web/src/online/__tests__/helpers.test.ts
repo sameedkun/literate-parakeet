@@ -1,7 +1,7 @@
 import type { ClockInfo, RoomStateInfo, SeatInfo } from "@game/server/protocol";
 import { describe, expect, it } from "vitest";
 import { clockText, formatLeft, msLeft, soonest } from "../clock";
-import { cleanName, newSecret, parseRoomCode } from "../identity";
+import { cleanName, newSecret, parseRoomCode, saveInviteKey, savedInviteKey } from "../identity";
 import { seatColors, seatConnection, startProblem } from "../seats";
 
 const seat = (over: Partial<SeatInfo>): SeatInfo => ({
@@ -32,6 +32,13 @@ const room = (seats: SeatInfo[]): RoomStateInfo => ({
 });
 
 describe("identity", () => {
+  it("remembers the invite key, trimmed, and forgets an empty one", () => {
+    saveInviteKey("  sesame ");
+    expect(savedInviteKey()).toBe("sesame");
+    saveInviteKey("   ");
+    expect(savedInviteKey()).toBe("");
+  });
+
   it("makes guest secrets the server accepts", () => {
     const secret = newSecret();
     expect(secret).toMatch(/^[A-Za-z0-9_-]{22}$/);

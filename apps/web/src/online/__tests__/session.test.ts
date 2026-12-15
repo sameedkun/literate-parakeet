@@ -2,7 +2,7 @@ import type { Client } from "@colyseus/sdk";
 import { estates } from "@game/engine";
 import { CLOSE_KICKED, CLOSE_REPLACED, type RoomStateInfo } from "@game/server/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OnlineSession } from "../session";
+import { createFailure, isInviteKeyFailure, OnlineSession } from "../session";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -82,7 +82,13 @@ class FakeClient {
     return room;
   }
 
-  async create(): Promise<FakeRoom> {
+  /** The options of the last create, as sent to the server. */
+  createOptions: Record<string, unknown> | null = null;
+
+  async create(_name: string, options: Record<string, unknown>): Promise<FakeRoom> {
+    this.createOptions = options;
+    const failure = this.failures.shift();
+    if (failure) throw failure;
     const room = new FakeRoom("NEWRM2");
     this.rooms.push(room);
     return room;
@@ -259,5 +265,26 @@ describe("online session", () => {
     expect(room.left).toBe(true);
     room.close(4000);
     expect(session.getSnapshot().status).toBe("joined"); // disposed: nothing changes any more
+  });
+
+  it("sends the invite key only when there is one, and says when it is missing or wrong", async () => {
+    const client = new FakeClient();
+    const as = client as unknown as Client;
+    await OnlineSession.create("Ann", {}, { client: as });
+    expect(client.createOptions).not.toHaveProperty("createKey");
+    await OnlineSession.create("Ann", {}, { client: as, inviteKey: "  sesame " });
+    expect(client.createOptions).toMatchObject({ createKey: "sesame", name: "Ann" });
+
+    const refusal = new Error("An invite key is needed to create a room");
+    client.failures.push(refusal);
+    await expect(OnlineSession.create("Ann", {}, { client: as, inviteKey: "nope" })).rejects.toBe(
+      refusal,
+    );
+    expect(isInviteKeyFailure(refusal)).toBe(true);
+    expect(createFailure(refusal, true)).toMatch(/invite key isn't right/);
+    expect(createFailure(refusal, false)).toMatch(/needs an invite key/);
+    const full = new Error("The server is full, try again later");
+    expect(isInviteKeyFailure(full)).toBe(false);
+    expect(createFailure(full, true)).toBe("The server is full, try again later");
   });
 });

@@ -76,6 +76,24 @@ export function joinFailure(error: unknown, code: string): string {
   return message || "Couldn't join the room.";
 }
 
+/** The server's refusal when creating a room needs an invite key (proposal 0005). */
+const INVITE_KEY_REFUSAL = /invite key/i;
+
+/** Whether creating a room failed on the invite key, so the key field should take the focus. */
+export function isInviteKeyFailure(error: unknown): boolean {
+  return INVITE_KEY_REFUSAL.test(error instanceof Error ? error.message : String(error));
+}
+
+/** A sentence for a failed "Create a room": a missing or wrong invite key, or as for a join. */
+export function createFailure(error: unknown, sentKey: boolean): string {
+  if (isInviteKeyFailure(error)) {
+    return sentKey
+      ? "That invite key isn't right. Check it with whoever runs this server and try again."
+      : "This server needs an invite key to create rooms. Ask whoever runs it for the key.";
+  }
+  return joinFailure(error, "");
+}
+
 /** Whether a join error means trying again won't help. */
 function refused(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -158,9 +176,15 @@ export class OnlineSession {
   static async create(
     name: string,
     settings: Partial<RoomSettings>,
-    client: Client = new Client(serverUrl()),
+    {
+      inviteKey = "",
+      client = new Client(serverUrl()),
+    }: { inviteKey?: string; client?: Client } = {},
   ): Promise<OnlineSession> {
-    const options: JoinOptions = { secret: guestSecret(), name, settings };
+    // `createKey` is only sent when there is one; a server without a key ignores it.
+    const options: JoinOptions & { createKey?: string } = { secret: guestSecret(), name, settings };
+    const key = inviteKey.trim();
+    if (key) options.createKey = key;
     const room = (await client.create(ESTATES_ROOM, options)) as AnyRoom;
     const session = new OnlineSession(room.roomId, name, client);
     session.attach(room);
