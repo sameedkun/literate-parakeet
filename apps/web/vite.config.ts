@@ -32,6 +32,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Screens are client-side routes: any navigation gets the app shell.
         navigateFallback: "index.html",
+        // The game server lives under /ws on the same host (online play): never the app shell.
+        navigateFallbackDenylist: [/^\/ws(\/|$)/],
         cleanupOutdatedCaches: true,
       },
     }),

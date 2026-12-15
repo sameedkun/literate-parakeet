@@ -304,7 +304,7 @@ function TokenPicker({ value, onChange }: { value: number; onChange: (token: num
   );
 }
 
-function RuleControl({
+export function RuleControl({
   meta,
   value,
   onChange,

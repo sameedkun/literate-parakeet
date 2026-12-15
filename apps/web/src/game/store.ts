@@ -126,7 +126,13 @@ export function setupFor(p: GameParams): Setup {
  */
 export type GameSource =
   | { params: GameParams }
-  | { setup: Setup; tokens?: Record<string, number>; log?: readonly ActionEnvelope<Action>[] };
+  | {
+      setup: Setup;
+      tokens?: Record<string, number>;
+      log?: readonly ActionEnvelope<Action>[];
+      /** The game's current state when it's known but not replayable here (online games). */
+      state?: State;
+    };
 
 /** Who acts next: trade responders first (as in the simulator), then whoever the game waits on. */
 function nextActor(s: State): string | null {
@@ -141,10 +147,10 @@ function nextActor(s: State): string | null {
  * useSyncExternalStore.
  */
 export class GameStore {
-  private snap: Snapshot;
+  protected snap: Snapshot;
   private listeners = new Set<() => void>();
-  private queue: Step[] = [];
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  protected queue: Step[] = [];
+  protected timer: ReturnType<typeof setTimeout> | null = null;
   /** Each player's bot memory: a fold over the action log (I-014), never stored on its own. */
   private memories = new Map<string, estates.BotMemory>();
   private readonly log: ActionEnvelope<Action>[] = [];
@@ -175,7 +181,7 @@ export class GameStore {
 
   getSnapshot = (): Snapshot => this.snap;
 
-  private emit(patch: Partial<Snapshot> = {}): void {
+  protected emit(patch: Partial<Snapshot> = {}): void {
     this.snap = { ...this.snap, ...patch, display: this.snap.display };
     for (const l of this.listeners) l();
   }
@@ -340,6 +346,11 @@ export class GameStore {
 
   // --- Internals ------------------------------------------------------------------------------
 
+  /** Whether this store plays the bots (local games) or another host does (online games). */
+  protected runsBots(): boolean {
+    return true;
+  }
+
   private fresh(
     source: GameSource,
     speed: Speed,
@@ -348,9 +359,13 @@ export class GameStore {
   ): Snapshot {
     const params = "params" in source ? source.params : null;
     const setup = "params" in source ? setupFor(source.params) : source.setup;
-    const created = estates.setup(setup);
-    if (!created.ok) throw new Error(created.error.message);
-    const state = created.value;
+    let state: State;
+    if ("state" in source && source.state) state = source.state;
+    else {
+      const created = estates.setup(setup);
+      if (!created.ok) throw new Error(created.error.message);
+      state = created.value;
+    }
     const tokens =
       "tokens" in source && source.tokens
         ? source.tokens
@@ -436,7 +451,7 @@ export class GameStore {
     };
   }
 
-  private stepOptions(s: State) {
+  protected stepOptions(s: State) {
     return {
       boardSize: s.config.map.tiles.length,
       speed: this.snap.speed,
@@ -450,7 +465,7 @@ export class GameStore {
    * auction bids in "turn changes only" mode, which get an inline banner instead. With fewer than
    * two humans there is nobody to hand over to.
    */
-  private refreshHuman(): void {
+  protected refreshHuman(): void {
     const s = this.snap.committed;
     const actor = nextActor(s);
     if (!actor || !this.isHuman(actor) || this.snap.error) {
@@ -479,12 +494,12 @@ export class GameStore {
     };
   }
 
-  private clearTimer(): void {
+  protected clearTimer(): void {
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
   }
 
-  private schedule(ms: number): void {
+  protected schedule(ms: number): void {
     this.clearTimer();
     this.timer = setTimeout(() => this.pump(), ms);
   }
@@ -518,10 +533,10 @@ export class GameStore {
         return;
       }
       const actor = nextActor(this.snap.committed);
-      if (actor && this.isHuman(actor)) {
+      if ((actor && this.isHuman(actor)) || !this.runsBots()) {
         this.refreshHuman();
         this.emit({ animating: false });
-        return; // the human acts through act()
+        return; // the human acts through act(); online, the server plays the bots
       }
       const think = Math.round(THINK_MS * SPEED_THINK[this.snap.speed]);
       if (think > 0) {

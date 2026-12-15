@@ -1,5 +1,12 @@
 import { estates } from "@game/engine";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { navigate, setLeaveGuard } from "../app/router";
 import { Autosaver, describeSave, saveRecord, saves, storageWorks } from "../app/saves";
 import { currentGame, setCurrentGame } from "../app/session";
@@ -96,6 +103,28 @@ function createStore(source: GameSource, reducedMotion: boolean): GameStore {
 }
 
 /**
+ * What an online game adds to the game screen (built by the room screen): the server's store,
+ * connection and clock indicators, chat, and its own menu and results.
+ */
+export interface OnlineGame {
+  store: GameStore;
+  /** Top bar: what this game is (room code, board, rules). */
+  info: string;
+  /** Next to each player's name: connection and clock. */
+  badge: (playerId: string) => ReactNode;
+  /** Above this player's buttons while it's their move: the time they have left. */
+  clock: ReactNode;
+  chat: ReactNode;
+  /** Chat messages not seen yet (shown on the Chat tab). */
+  unread: number;
+  onChatSeen: () => void;
+  menu: (close: () => void) => ReactNode;
+  results: ReactNode;
+  /** Connection problems and refusals, over the screen. */
+  banner: ReactNode;
+}
+
+/**
  * The game screen. Without a game in hand (after a reload, or Back then Forward) it continues the
  * saved game; with none to continue, it goes back to the start.
  */
@@ -173,21 +202,38 @@ function useAutosave(store: GameStore, enabled: boolean) {
   return { works, saver };
 }
 
-function Game({ source }: { source: GameSource }) {
+export function Game({ source, online }: { source?: GameSource; online?: OnlineGame }) {
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const sheetLayout = useMedia(SHEET_QUERY);
-  const [store] = useState(() => createStore(source, reducedMotion));
+  const [store] = useState(() => {
+    if (online) return online.store;
+    if (!source) throw new Error("A local game needs a source");
+    return createStore(source, reducedMotion);
+  });
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const autosave = useAutosave(store, !("params" in source) && startAt() === null);
+  const autosave = useAutosave(
+    store,
+    !online && !!source && !("params" in source) && startAt() === null,
+  );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"log" | "tile" | null>(null);
+  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | null>(null);
+  const [sideTab, setSideTab] = useState<"log" | "chat">("log");
+  const chatOpen = (sheet === "chat" && sheetLayout) || (sideTab === "chat" && !sheetLayout);
+  const onChatSeen = online?.onChatSeen;
+  useEffect(() => {
+    if (chatOpen && online?.unread) onChatSeen?.();
+  }, [chatOpen, online?.unread, onChatSeen]);
   const [overlay, setOverlay] = useState<"manage" | "menu" | "results" | null>(null);
   setTokens(snap.tokens);
 
+  const isOnline = !!online;
   useEffect(() => {
     store.start();
-    return () => store.dispose();
-  }, [store]);
+    // An online game's store belongs to its room session, which disposes of it.
+    return () => {
+      if (!isOnline) store.dispose();
+    };
+  }, [store, isOnline]);
   useEffect(() => store.setReducedMotion(reducedMotion), [store, reducedMotion]);
   useEffect(() => {
     if (snap.params) writeUrl(snap.params);
@@ -294,7 +340,7 @@ function Game({ source }: { source: GameSource }) {
     <div className="controls">
       {/* Watching bots, pausing is the screen's primary action; with humans, theirs is.
           Once the game is over there is nothing to pause, skip or speed up. */}
-      {!finished && (
+      {!finished && !online && (
         <button
           type="button"
           className={`button${watching ? " primary" : ""}`}
@@ -314,7 +360,11 @@ function Game({ source }: { source: GameSource }) {
         </button>
       )}
       {!watching && (
-        <button type="button" className="button" onClick={openMenu}>
+        <button
+          type="button"
+          className="button"
+          onClick={online ? () => setOverlay("menu") : openMenu}
+        >
           Menu
         </button>
       )}
@@ -380,15 +430,25 @@ function Game({ source }: { source: GameSource }) {
     <ActionPanel snap={snap} store={store} onManage={() => setOverlay("manage")} />
   );
 
+  const eventLine = (
+    <button type="button" className="event-line" onClick={() => setSheet("log")}>
+      <span className="event-text">{stageCaption(snap)}</span>
+      <span className="event-more">Log</span>
+    </button>
+  );
+
   return (
     <div className="game" data-map={map.id}>
       <header className="topbar">
         <h1 className="wordmark">Estates</h1>
         <p className="topbar-info">
-          {watching
-            ? `${s.players.length} bots`
-            : `${humans} ${humans === 1 ? "human" : "humans"}, ${s.players.length - humans} ${s.players.length - humans === 1 ? "bot" : "bots"}`}
-          , {map.name} board, {preset} rules
+          {online
+            ? online.info
+            : `${
+                watching
+                  ? `${s.players.length} bots`
+                  : `${humans} ${humans === 1 ? "human" : "humans"}, ${s.players.length - humans} ${s.players.length - humans === 1 ? "bot" : "bots"}`
+              }, ${map.name} board, ${preset} rules`}
         </p>
         {autosave.works === false && !watching && (
           <p className="topbar-warning" role="status">
@@ -399,7 +459,7 @@ function Game({ source }: { source: GameSource }) {
       </header>
 
       <aside className="rail-players">
-        <PlayerList snap={snap} />
+        <PlayerList snap={snap} badge={online?.badge} />
         <p className="bank">
           {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
           {s.bank.houses ?? "unlimited"} houses, {s.bank.hotels ?? "unlimited"} hotels
@@ -408,7 +468,7 @@ function Game({ source }: { source: GameSource }) {
       </aside>
 
       <div className="strip">
-        <PlayerStrip snap={snap} reducedMotion={reducedMotion} />
+        <PlayerStrip snap={snap} reducedMotion={reducedMotion} badge={online?.badge} />
       </div>
 
       <main className="board-col">
@@ -427,6 +487,7 @@ function Game({ source }: { source: GameSource }) {
               over || snap.awaitingContinue || (!!snap.human && !snap.animating && !snap.handover)
             }
           >
+            {online && snap.human && !snap.animating && online.clock}
             {actions}
           </Stage>
         </Board>
@@ -437,18 +498,74 @@ function Game({ source }: { source: GameSource }) {
         <div className="side-inspector">
           <Inspector state={s} tile={focusTile} />
         </div>
-        <h2 className="rail-heading">What happened</h2>
-        <div className="log-scroll">
-          <Log turns={snap.turns} players={s.players} />
-        </div>
+        {online ? (
+          <div className="side-tabs" role="tablist" aria-label="Log and chat">
+            <button
+              type="button"
+              role="tab"
+              id="tab-log"
+              aria-selected={sideTab === "log"}
+              aria-controls="panel-side"
+              className={sideTab === "log" ? "on" : ""}
+              onClick={() => setSideTab("log")}
+            >
+              What happened
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-chat"
+              aria-selected={sideTab === "chat"}
+              aria-controls="panel-side"
+              className={sideTab === "chat" ? "on" : ""}
+              onClick={() => setSideTab("chat")}
+            >
+              Chat
+              {online.unread > 0 && sideTab !== "chat" && (
+                <span className="unread">
+                  {online.unread}
+                  <span className="visually-hidden"> new</span>
+                </span>
+              )}
+            </button>
+          </div>
+        ) : (
+          <h2 className="rail-heading">What happened</h2>
+        )}
+        {online && sideTab === "chat" ? (
+          <div className="side-chat" id="panel-side" role="tabpanel" aria-labelledby="tab-chat">
+            {!sheetLayout && online.chat}
+          </div>
+        ) : (
+          <div
+            className="log-scroll"
+            {...(online
+              ? { id: "panel-side", role: "tabpanel", "aria-labelledby": "tab-log" }
+              : {})}
+          >
+            <Log turns={snap.turns} players={s.players} />
+          </div>
+        )}
       </aside>
 
       <RouteCards snap={snap} onSelect={selectTile} />
 
-      <button type="button" className="event-line" onClick={() => setSheet("log")}>
-        <span className="event-text">{stageCaption(snap)}</span>
-        <span className="event-more">Log</span>
-      </button>
+      {online ? (
+        <div className="event-row">
+          {eventLine}
+          <button type="button" className="button event-chat" onClick={() => setSheet("chat")}>
+            Chat
+            {online.unread > 0 && (
+              <span className="unread">
+                {online.unread}
+                <span className="visually-hidden"> new</span>
+              </span>
+            )}
+          </button>
+        </div>
+      ) : (
+        eventLine
+      )}
 
       <section className="phone-more" aria-label="Game controls">
         {controls("phone", false)}
@@ -471,7 +588,7 @@ function Game({ source }: { source: GameSource }) {
             className="sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={sheet === "log" ? "Log" : "Tile"}
+            aria-label={sheet === "log" ? "Log" : sheet === "chat" ? "Chat" : "Tile"}
             onClick={(e) => e.stopPropagation()}
           >
             <button type="button" className="button sheet-close" onClick={() => setSheet(null)}>
@@ -479,6 +596,8 @@ function Game({ source }: { source: GameSource }) {
             </button>
             {sheet === "log" ? (
               <Log turns={snap.turns} players={s.players} />
+            ) : sheet === "chat" ? (
+              <div className="sheet-chat">{online?.chat}</div>
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
@@ -489,7 +608,8 @@ function Game({ source }: { source: GameSource }) {
       {overlay === "manage" && snap.human && (
         <ManageSheet snap={snap} store={store} onClose={() => setOverlay(null)} />
       )}
-      {overlay === "menu" && (
+      {overlay === "menu" && online && online.menu(() => setOverlay(null))}
+      {overlay === "menu" && !online && (
         <GameMenu
           snap={snap}
           store={store}
@@ -498,7 +618,8 @@ function Game({ source }: { source: GameSource }) {
           onSaveAndExit={autosave.works === false ? null : saveAndExit}
         />
       )}
-      {overlay === "results" && finished && (
+      {overlay === "results" && finished && online && online.results}
+      {overlay === "results" && finished && !online && (
         <GameOver snap={snap} store={store} endedEarly={endedEarly && !over} />
       )}
       {leavingTo !== null && (
@@ -513,6 +634,7 @@ function Game({ source }: { source: GameSource }) {
         />
       )}
       {snap.handover && !snap.animating && <Handover snap={snap} store={store} />}
+      {online?.banner}
 
       <p className="visually-hidden" aria-live="polite">
         {snap.turns[0]?.lines.at(-1)?.text}
