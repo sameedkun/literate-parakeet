@@ -29,6 +29,9 @@ merge rules said not to do. See also I-007 (trade timer) and I-008 (report).
   - Bot games on synthesized **32- and 48-tile boards** (2–8 players, all checks) finish cleanly.
   - `architecture.md` now documents the as-built state, phases, continuations, actions, events
     and invariants; `decisions/0006` lists the refinements to the approved design.
+- **Nightly workflow verified** (manual run on `main` at milestone 5): 10,000 games, 0 failures,
+  24 min. Mean rounds: Classic 44, Pakistan 43, Quick 26–27 (turn limit 30). First-seat advantage
+  1.08–1.26 (1.00 = fair). Longest game 766 rounds (I-009).
 - **Phase 1 is complete and awaiting review.** Per the merge rules, the milestone 6 PR is not merged
   until the user has reviewed the phase.
 - **Milestone 5 — bot and simulation:** heuristic bot (view + legal actions + small memory),
