@@ -28,3 +28,10 @@ sim-report.json
 
 # Layout check screenshots (pnpm --filter @game/web check:layout)
 apps/web/layout-shots/
+
+# Play-test screenshots (local only)
+apps/web/playtest/
+
+# Playwright e2e output (pnpm --filter @game/web e2e)
+apps/web/playwright-report/
+apps/web/test-results/

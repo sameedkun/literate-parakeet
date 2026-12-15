@@ -102,7 +102,8 @@ for (const [width, height] of VIEWPORTS) {
           const r = slot.getBoundingClientRect();
           if (texts.some((t) => t.width > 0 && overlap(r, t))) issues.push(\`\${label}: a piece covers the name or price\`);
           const t = tile.getBoundingClientRect();
-          if (r.left < t.left - 0.5 || r.right > t.right + 0.5) issues.push(\`\${label}: a piece sticks out of the tile\`);
+          if (r.left < t.left - 0.5 || r.right > t.right + 0.5 || r.top < t.top - 0.5 || r.bottom > t.bottom + 0.5)
+            issues.push(\`\${label}: a piece sticks out of the tile\`);
         }
       }
       for (const card of document.querySelectorAll(".route-name")) {

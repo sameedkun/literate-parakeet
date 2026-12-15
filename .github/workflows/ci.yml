@@ -55,6 +55,21 @@ jobs:
           path: layout-shots/
           if-no-files-found: ignore
 
+      # Real games through the UI with fixed seeds (jail exits, a speed-die choice, debts, game end,
+      # leaving, phone layout). Uses the Chrome on the runner.
+      - name: End-to-end tests
+        run: pnpm --filter @game/web e2e
+
+      - name: Upload e2e report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          if-no-files-found: ignore
+
   simulation:
     name: Simulation (1,000 games)
     runs-on: ubuntu-latest
