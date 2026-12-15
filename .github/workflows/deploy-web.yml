@@ -1,0 +1,115 @@
+name: Deploy web
+
+# Deploys apps/web to Cloudflare Pages: every PR gets a preview at
+# https://pr-<number>.<project>.pages.dev (commented on the PR), and main deploys to the stable
+# production URL https://<project>.pages.dev. Setup and secrets: docs/deploy-web.md.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-web-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare Pages
+    # Fork PRs never get repository secrets, so they are skipped.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Optional repository variable; defaults to the repository name.
+      PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || github.event.repository.name }}
+      BRANCH: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=Deploy skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (see docs/deploy-web.md)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          # The PR head, not the merge commit, so the deployed commit matches the PR.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+        if: steps.secrets.outputs.configured == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Build web
+        if: steps.secrets.outputs.configured == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @game/web build
+
+      # Creates the Pages project on the first run; "already exists" is fine.
+      - name: Ensure Pages project
+        if: steps.secrets.outputs.configured == 'true'
+        run: |
+          if ! out=$(npx --yes wrangler@4.173.1 pages project create "$PROJECT" --production-branch=main 2>&1); then
+            echo "$out"
+            echo "$out" | grep -qi "already exists" || exit 1
+          fi
+
+      - name: Deploy
+        if: steps.secrets.outputs.configured == 'true'
+        run: |
+          npx --yes wrangler@4.173.1 pages deploy apps/web/dist \
+            --project-name="$PROJECT" \
+            --branch="$BRANCH" \
+            --commit-hash="${{ github.event.pull_request.head.sha || github.sha }}" \
+            --commit-dirty=true
+
+      # The *.pages.dev subdomain gets a suffix when the project name is taken, so ask the API.
+      - name: Resolve URL
+        if: steps.secrets.outputs.configured == 'true'
+        id: url
+        run: |
+          sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | jq -er '.result.subdomain')
+          if [ "$BRANCH" = main ]; then url="https://$sub"; else url="https://$BRANCH.$sub"; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment preview URL on the PR
+        if: steps.secrets.outputs.configured == 'true' && github.event_name == 'pull_request'
+        env:
+          URL: ${{ steps.url.outputs.url }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          marker='<!-- web-preview-deploy -->'
+          body="$marker"$'\n'"**Web preview:** $URL"$'\n\n'"Commit \`${SHA:0:7}\`. Updated on every push; public, no login."
+          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq "map(select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))) | first | .id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
