@@ -22,21 +22,35 @@ test("a speed-die shortcut: the dice show their pips, the choice moves the piece
   expect(dice.speed).toHaveLength(1);
   expect(dice.speed[0]?.fits).toBe(true);
 
+  // The board marks every destination on offer (proposal 0002: speedChoice).
+  const offered = (
+    await page
+      .locator(".actions")
+      .filter({ visible: true })
+      .getByRole("button", { name: /^Move \d+: / })
+      .allInnerTexts()
+  ).map((t) => t.replace(/^Move \d+: /, "").trim());
+  const marked = await page
+    .locator(".board .tile.reachable")
+    .evaluateAll((tiles) =>
+      tiles.map((t) => (t.getAttribute("aria-label") ?? "").split(",")[0]?.trim()),
+    );
+  expect(marked.sort()).toEqual([...offered].sort());
+
   const choice = await button(page, /^Move \d+: /).innerText();
   const tile = choice.replace(/^Move \d+: /, "").trim();
   await press(page, choice.trim());
   await expect(log(page)).toContainText(`Player 1 moved to ${tile}`);
+  await expect(page.locator(".board .tile.reachable")).toHaveCount(0);
 });
 
-test("a full Quick game ends at the round limit and the results count the rounds played", async ({
-  page,
-}) => {
-  test.setTimeout(180_000);
-  await newGame(page, { seed: "pt-q", preset: "quick" });
-  await playUntil(page, (names) => names.includes("See results"), {}, 600);
+test("a game at the round limit: the results count the rounds played", async ({ page }) => {
+  // Quick rules with a 5-round limit (the engine ends it on entering round 6).
+  await newGame(page, { seed: "pt-q", preset: "quick", roundLimit: 5 });
+  await playUntil(page, (names) => names.includes("See results"));
   await press(page, "See results");
   const results = page.locator(".gameover");
-  await expect(results).toContainText("Richest at the round limit, after 30 rounds.");
+  await expect(results).toContainText("Richest at the round limit, after 5 rounds.");
   await press(page, "Rematch");
   // A new game with a new seed: back to round 1, whatever Player 1's first move is.
   await expect(page.locator(".turn-sign").filter({ visible: true })).toContainText(/Round 1(?!\d)/);

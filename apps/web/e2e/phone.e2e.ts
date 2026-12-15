@@ -26,6 +26,10 @@ test("two humans and a bot: a turn by touch, handovers, and the bid banner", asy
   await expect(page.getByRole("dialog", { name: "Pass to Player 1" })).toBeVisible();
   await press(page, "I'm Player 1, continue");
   await press(page, "Roll");
+  // No deed on a phone's stage: the decision's facts sit with the buttons.
+  const facts = page.locator(".phone-actions .buy-facts");
+  await expect(facts).toContainText("You own 0 of 3");
+  await expect(facts).toContainText("Cash after$1,425");
   await press(page, "Buy Willow Walk for $75");
   await press(page, "End turn");
   // Bilal (a bot) plays, then the phone goes to Sara.
@@ -34,9 +38,24 @@ test("two humans and a bot: a turn by touch, handovers, and the bid banner", asy
   await press(page, "Roll");
   await press(page, /^Auction it$|^Decline$/);
   // Player 1 bids on Sara's turn: no handover, a banner names the bidder instead.
-  await expect(page.locator(".phone-actions .actions-who")).toHaveText("Player 1's bid");
+  await expect(page.locator(".phone-actions .bid-bar")).toHaveText(/^Player 1.s bid$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await actionsOnScreen(page);
+});
+
+test("the action buttons don't move when the status line wraps", async ({ page }) => {
+  await newGame(page, { seed: "pt-a" });
+  await press(page, "Roll");
+  const buy = button(page, /^Buy /);
+  await expect(buy).toBeVisible();
+  const before = await buy.boundingBox();
+  // A long event (several lines) in the status line above the actions.
+  await page.locator(".event-text").evaluate((el) => {
+    el.textContent =
+      "Player 1 drew Community Fund: a very long card text that wraps onto three lines on a phone.";
+  });
+  await page.waitForTimeout(100);
+  expect(await buy.boundingBox()).toEqual(before);
 });
 
 test("an auction's Pass is on screen", async ({ page }) => {
