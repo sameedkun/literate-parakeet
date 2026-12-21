@@ -98,3 +98,12 @@
   New game section.
 - **Phone player row:** the edge fades where more players are past it; with 5 or more players
   the chips are smaller and drop net worth.
+
+## 2026-12-21 — PR 5: play-test follow-ups (I-027)
+
+- House chips on right-column phone tiles were stretched and lost their count: a side-column
+  rule for buildings in the band also matched the chip. Scoped it to `.band .buildings`; the
+  layout check now fails a chip wider than 1.5× its height or one whose count doesn't show.
+- Game over on phones: the stuck move bar ("See results") covered the top edge of the control
+  row, which showed as an empty bar. Phones now place the move bar before the control row, so
+  the controls follow it at the end of the page.
