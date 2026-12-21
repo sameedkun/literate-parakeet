@@ -5,9 +5,11 @@
 import type { estates, PlayerId } from "@game/engine";
 import type { PatchOp } from "./patch";
 import type { GameStats } from "./stats";
+import type { TradeRecord } from "./trades";
 
 export * from "./patch";
 export * from "./stats";
+export * from "./trades";
 
 /** Colyseus room names. */
 export const ESTATES_ROOM = "estates";
@@ -20,6 +22,9 @@ export const MAX_SEATS = 8;
 export const MIN_SEATS = 2;
 export const NAME_MAX = 20;
 export const CHAT_MAX = 200;
+/** Quick reactions: the only emojis "chat:react" accepts. */
+export const REACTIONS = ["👍", "😂", "😮", "😭", "😡", "🎉", "🤝", "🔥"] as const;
+export type ReactionEmoji = (typeof REACTIONS)[number];
 /** Pieces and colours a seat can pick from (the web app's PIECES and PLAYER_COLORS). */
 export const TOKEN_COUNT = 8;
 
@@ -123,6 +128,8 @@ export interface ClientMessages {
   "game:resync": Record<string, never>;
   "chat:send": { text: string };
   "chat:mute": { guestId: string; muted: boolean };
+  /** A quick reaction, shown floating over the board; not kept. Over the rate limit, dropped. */
+  "chat:react": { emoji: ReactionEmoji };
   "room:kick": { guestId: string };
   /** Host, during a game: end it now for everyone; the standings are shown (endedBy "host"). */
   "room:end": Record<string, never>;
@@ -153,6 +160,8 @@ export interface GameSnapshot {
   recent?: estates.EstatesEvent[];
   /** Once the game is over: the end-of-game stats (rent, jail, top earner), from the server's log. */
   stats?: GameStats;
+  /** The game's trades so far (offers, counters and how they ended), oldest first. Optional. */
+  trades?: TradeRecord[];
   /** Each player's piece and colour (token index), by player id. Optional for older servers. */
   tokens?: Record<PlayerId, number>;
   /** The room's game number (RoomStateInfo.gameNo): a new number is a new game, not a resync. */
@@ -182,6 +191,12 @@ export interface ChatMessage {
   at: number;
 }
 
+export interface Reaction {
+  guestId: string;
+  emoji: ReactionEmoji;
+  at: number;
+}
+
 export type RoomErrorCode =
   | "NOT_HOST"
   | "NOT_SEATED"
@@ -206,6 +221,7 @@ export interface ServerMessages {
   "game:result": ActionResult;
   "chat:message": ChatMessage;
   "chat:history": ChatMessage[];
+  "chat:reaction": Reaction;
 }
 
 /**

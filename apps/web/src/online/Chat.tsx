@@ -1,6 +1,9 @@
 import { CHAT_MAX, type ChatMessage } from "@game/server/protocol";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { OnlineSession } from "./session";
+
+/** One-tap chat lines (sent as ordinary messages, so the chat rate limit applies). */
+export const CHAT_PRESETS = ["Nice!", "Noooo", "Trade?", "Good luck!", "Well played", "Hurry up!"];
 
 /** Chat for everyone in the room (proposal 0004 §7). Mute and kick live with the player list. */
 export function Chat({
@@ -9,6 +12,7 @@ export function Chat({
   me,
   colorOf,
   disabled,
+  reactions,
 }: {
   session: OnlineSession;
   messages: readonly ChatMessage[];
@@ -17,6 +21,8 @@ export function Chat({
   colorOf: (guestId: string) => string | undefined;
   /** While reconnecting, nothing can be sent. */
   disabled: boolean;
+  /** Reaction buttons, shown in the chat only where the player column has no room for them. */
+  reactions?: ReactNode;
 }) {
   const [text, setText] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -56,6 +62,20 @@ export function Chat({
           ))}
         </ol>
       )}
+      {reactions && <div className="chat-reactions">{reactions}</div>}
+      <div className="chat-presets" role="group" aria-label="Quick messages">
+        {CHAT_PRESETS.map((line) => (
+          <button
+            key={line}
+            type="button"
+            className="chat-preset"
+            disabled={disabled}
+            onClick={() => session.chat(line)}
+          >
+            {line}
+          </button>
+        ))}
+      </div>
       <form
         className="chat-form"
         onSubmit={(e) => {

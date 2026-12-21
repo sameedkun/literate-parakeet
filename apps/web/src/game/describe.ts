@@ -1,5 +1,6 @@
 import type { estates } from "@game/engine";
 import { deckName, money, partyName, playerName, tileName } from "./format";
+import { bundleText, isEmptyBundle } from "./trade";
 
 type State = estates.EstatesState;
 type Event = estates.EstatesEvent;
@@ -11,6 +12,13 @@ export interface LogLine {
   player: string | null;
   /** Turn headers are shown as separators. */
   kind: "turn" | "event" | "result";
+}
+
+/** An offer's terms from the offering side: "Mill Lane for $120", "$50, asking nothing back". */
+export function termsText(s: State, o: Pick<estates.TradeOffer, "give" | "receive">): string {
+  if (isEmptyBundle(o.receive)) return `${bundleText(s, o.give)}, asking nothing back`;
+  if (isEmptyBundle(o.give)) return `nothing for ${bundleText(s, o.receive)}`;
+  return `${bundleText(s, o.give)} for ${bundleText(s, o.receive)}`;
 }
 
 /**
@@ -119,17 +127,22 @@ export function describeEvent(s: State, e: Event): Omit<LogLine, "id"> | null {
         owner,
       );
     }
-    case "tradeProposed":
-      return line(`${name(e.offer.from)} offered ${name(e.offer.to)} a trade.`, e.offer.from);
+    case "tradeProposed": {
+      const o = e.offer;
+      return o.counterOf === null
+        ? line(`${name(o.from)} offered ${name(o.to)} ${termsText(s, o)}.`, o.from)
+        : line(`${name(o.from)} countered, offering ${termsText(s, o)}.`, o.from);
+    }
     case "tradeResolved": {
       const offer = s.trades.find((t) => t.id === e.id);
       if (!offer) return line("The trade offer was withdrawn.");
       const [from, to] = [name(offer.from), name(offer.to)];
       return {
-        accepted: line(`${to} accepted ${from}'s trade.`, offer.to),
+        accepted: line(`${to} accepted ${from}'s trade: ${termsText(s, offer)}.`, offer.to),
         rejected: line(`${to} turned down ${from}'s trade.`, offer.to),
         cancelled: line(`${from}'s trade offer was withdrawn.`, offer.from),
-        countered: line(`${to} made a counter-offer to ${from}.`, offer.to),
+        // The counter-offer's own line says it.
+        countered: null,
       }[e.outcome];
     }
     case "debtOpened": {

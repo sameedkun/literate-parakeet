@@ -15,6 +15,8 @@ import {
   type GameSnapshot,
   type GameUpdate,
   type JoinOptions,
+  type Reaction,
+  type ReactionEmoji,
   type RoomError,
   type RoomSettings,
   type RoomStateInfo,
@@ -58,9 +60,16 @@ export interface SessionView {
   /** Server clock minus this device's clock, for countdowns. */
   clockOffset: number;
   game: OnlineGameStore | null;
+  /** Quick reactions received lately (the newest last), with a local id for animating them. */
+  reactions: ReactionShown[];
+}
+
+export interface ReactionShown extends Reaction {
+  id: number;
 }
 
 const CHAT_KEEP = 100;
+const REACTIONS_KEEP = 12;
 /** How long quitting waits for the server to confirm the resignation before leaving anyway. */
 const QUIT_WAIT_MS = 3000;
 const NOTICE_MS = 5000;
@@ -133,6 +142,7 @@ export class OnlineSession {
   private readonly listeners = new Set<() => void>();
   private room: AnyRoom | null = null;
   private kickedFlag = false;
+  private reactionId = 0;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private rejoinTimer: ReturnType<typeof setTimeout> | null = null;
   private rejoinAttempt = 0;
@@ -157,6 +167,7 @@ export class OnlineSession {
       notice: null,
       clockOffset: 0,
       game: null,
+      reactions: [],
     };
   }
 
@@ -271,6 +282,10 @@ export class OnlineSession {
     on("chat:message", (m: ChatMessage) => {
       this.set({ chat: [...this.view.chat, m].slice(-CHAT_KEEP) });
     });
+    on("chat:reaction", (r: Reaction) => {
+      const shown = { ...r, id: (this.reactionId += 1) };
+      this.set({ reactions: [...this.view.reactions, shown].slice(-REACTIONS_KEEP) });
+    });
     on("room:error", (e: RoomError) => this.notify(e.message));
     on("room:kicked", () => {
       this.kickedFlag = true;
@@ -338,6 +353,10 @@ export class OnlineSession {
 
   chat(text: string): void {
     this.send("chat:send", { text });
+  }
+
+  react(emoji: ReactionEmoji): void {
+    this.send("chat:react", { emoji });
   }
 
   setMuted(guestId: string, muted: boolean): void {

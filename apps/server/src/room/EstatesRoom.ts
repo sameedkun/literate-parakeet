@@ -27,6 +27,7 @@ import {
   CODE_ALPHABET,
   CODE_LENGTH,
   MIN_SEATS,
+  REACTIONS,
   TOKEN_COUNT,
   type Connection,
   type GameSnapshot,
@@ -75,6 +76,7 @@ const messages = {
   chat: z.strictObject({ text: z.string().max(2000) }),
   mute: z.strictObject({ guestId: z.string().max(32), muted: z.boolean() }),
   kick: z.strictObject({ guestId: z.string().max(32) }),
+  react: z.strictObject({ emoji: z.enum(REACTIONS) }),
 };
 
 /** The guest a connection belongs to (set by onAuth before any other callback). */
@@ -113,6 +115,7 @@ export function createEstatesRoom(deps: RoomDeps) {
     private readonly bans = new Set<string>();
     private readonly chat = new ChatRoom();
     private readonly chatLimit = new RateLimiter(config.chatBurst, config.chatWindowMs);
+    private readonly reactionLimit = new RateLimiter(config.reactionBurst, config.reactionWindowMs);
     private pausedCloseTimer: ReturnType<typeof setTimeout> | null = null;
     private finishedTimer: ReturnType<typeof setTimeout> | null = null;
     /** Set when the room closes for good (finished, abandoned): nothing is saved any more. */
@@ -383,6 +386,17 @@ export function createEstatesRoom(deps: RoomDeps) {
         }
       });
 
+      // Quick reactions: from seated players only, never kept, dropped over the rate limit.
+      this.onMessage("chat:react", messages.react, (client, { emoji }) => {
+        const { guestId } = auth(client);
+        if (!this.seatOfGuest(guestId)) return;
+        if (!this.reactionLimit.take(guestId, Date.now())) return;
+        const reaction = { guestId, emoji, at: Date.now() };
+        for (const c of this.clients) {
+          if (!this.chat.hides(auth(c).guestId, guestId)) this.sendTo(c, "chat:reaction", reaction);
+        }
+      });
+
       this.onMessage("chat:mute", messages.mute, (client, { guestId, muted }) => {
         if (guestId === auth(client).guestId) return;
         this.chat.setMuted(auth(client).guestId, guestId, muted);
@@ -547,6 +561,7 @@ export function createEstatesRoom(deps: RoomDeps) {
         you: this.seatOfGuest(auth(client).guestId)?.seatId ?? null,
         serverNow: Date.now(),
         recent: game.recentEvents,
+        trades: game.tradeHistory,
         tokens: Object.fromEntries(this.state.seats.map((s) => [s.seatId, s.token])),
         gameNo: this.state.gameNo,
         ...(game.stats ? { stats: game.stats } : {}),

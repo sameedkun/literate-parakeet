@@ -75,6 +75,7 @@ export function PlayerList({
         return (
           <li
             key={p.id}
+            data-player={p.id}
             className={cls.filter(Boolean).join(" ")}
             style={{ "--who": playerColor(s.players, p.id) } as CSSProperties}
           >
@@ -133,6 +134,7 @@ export function PlayerStrip({
         return (
           <li
             key={p.id}
+            data-player={p.id}
             ref={(el) => {
               if (el) refs.current.set(p.id, el);
               else refs.current.delete(p.id);

@@ -131,3 +131,54 @@ export function tradeProblem(code: string | null): string | null {
       return "That trade isn't possible.";
   }
 }
+
+/** One thing in a trade bundle, for lists: a lot (with its colour), a jail card, or cash. */
+export interface BundleItem {
+  key: string;
+  label: string;
+  /** Colour group name, "Station", "Utility", "Jail card" or "Cash". */
+  meta: string;
+  color: string;
+  kind: "tile" | "card" | "cash";
+  mortgaged: boolean;
+}
+
+export function bundleItems(s: State, b: Bundle): BundleItem[] {
+  const map = s.config.map;
+  const tiles = [...b.tiles]
+    .sort((x, y) => x - y)
+    .map((tile): BundleItem => {
+      const t = map.tiles[tile];
+      const group = t?.kind === "property" ? map.groups.find((g) => g.id === t.group) : undefined;
+      return {
+        key: `t${tile}`,
+        label: tileName(s, tile),
+        meta: group?.name ?? (t?.kind === "transit" ? "Station" : "Utility"),
+        color: group?.color ?? "var(--corner)",
+        kind: "tile",
+        mortgaged: s.properties[tile]?.mortgaged ?? false,
+      };
+    });
+  const cards = b.jailCards.map((c): BundleItem => ({
+    key: `c${c.deck}:${c.card}`,
+    label: "Jail card",
+    meta: "Get out of jail",
+    color: "var(--accent)",
+    kind: "card",
+    mortgaged: false,
+  }));
+  const cash: BundleItem[] =
+    b.cash > 0
+      ? [
+          {
+            key: "cash",
+            label: money(s, b.cash),
+            meta: "Cash",
+            color: "var(--money-in)",
+            kind: "cash",
+            mortgaged: false,
+          },
+        ]
+      : [];
+  return [...tiles, ...cards, ...cash];
+}

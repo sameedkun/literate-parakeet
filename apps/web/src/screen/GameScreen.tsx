@@ -28,11 +28,19 @@ import { Inspector } from "./Inspector";
 import { Owners } from "./Owners";
 import { Log } from "./Log";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
+import { OfferDialog } from "./OfferDialog";
+import { TradeFeed } from "./TradeFeed";
 import { TradeSheet } from "./TradeSheet";
 import { PlayerList, PlayerStrip } from "./Players";
 import { Stage } from "./Stage";
 import { inkOn, playerColor, playerPiece, setTokens } from "./theme";
 import "./screen.css";
+
+const SIDE_TABS = [
+  ["log", "What happened"],
+  ["trades", "Trades"],
+  ["chat", "Chat"],
+] as const;
 
 /** Below this width the inspector opens as a sheet instead of a side panel. */
 const SHEET_QUERY = "(max-width: 1399px)";
@@ -89,7 +97,7 @@ function writeUrl(p: GameParams) {
   window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`);
 }
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
   const [match, setMatch] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
@@ -133,6 +141,8 @@ export interface OnlineGame {
   results: ReactNode;
   /** Connection problems and refusals, over the screen. */
   banner: ReactNode;
+  /** Quick reactions: a row of buttons (desktop) and a button with a tray (phones); null if off. */
+  reactions: { bar: ReactNode; tray: ReactNode } | null;
 }
 
 /**
@@ -230,14 +240,14 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     !online && !!source && !("params" in source) && startAt() === null,
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | null>(null);
+  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | "trades" | null>(null);
   /** "Who owns what" opened from a player's card starts at that player. */
   const [ownersFor, setOwnersFor] = useState<string | null>(null);
   const openOwners = (playerId: string | null = null) => {
     setOwnersFor(playerId);
     setSheet("owners");
   };
-  const [sideTab, setSideTab] = useState<"log" | "chat">("log");
+  const [sideTab, setSideTab] = useState<"log" | "trades" | "chat">("log");
   const chatOpen = (sheet === "chat" && chatInSheet) || (sideTab === "chat" && !chatInSheet);
   const onChatSeen = online?.onChatSeen;
   useEffect(() => {
@@ -250,6 +260,18 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     setCounter(offer);
     setOverlay("trade");
   };
+  // A trade offer for the player at this device opens over the board until answered or put off.
+  const [offerLater, setOfferLater] = useState<number | null>(null);
+  const incoming =
+    snap.human && !snap.animating && !snap.handover && !snap.awaitingContinue
+      ? snap.committed.trades.find(
+          (t) =>
+            t.to === snap.human?.actor &&
+            snap.human.legal.some((l) => l.type === "acceptTrade" || l.type === "rejectTrade"),
+        )
+      : undefined;
+  const openOffers = snap.trades.filter((t) => t.outcome === "open").length;
+  const offerOpen = !!incoming && !overlay && !sheet && offerLater !== incoming.id;
 
   const isOnline = !!online;
   useEffect(() => {
@@ -550,6 +572,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       store={store}
       onManage={() => setOverlay("manage")}
       onTrade={openTrade}
+      offerOpen={offerOpen}
     />
   );
 
@@ -586,6 +609,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
 
       <aside className="rail-players">
         <PlayerList snap={snap} badge={online?.badge} onOpen={openOwners} />
+        {online?.reactions && <div className="rail-reactions">{online.reactions.bar}</div>}
         <p className="bank">
           {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
           {s.bank.houses ?? "unlimited"} houses, {s.bank.hotels ?? "unlimited"} hotels
@@ -629,40 +653,34 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         <div className="side-inspector">
           <Inspector state={s} tile={focusTile} />
         </div>
-        {online ? (
-          <div className="side-tabs" role="tablist" aria-label="Log and chat">
+        <div className="side-tabs" role="tablist" aria-label="Log, trades and chat">
+          {SIDE_TABS.filter(([id]) => id !== "chat" || online).map(([id, label]) => (
             <button
+              key={id}
               type="button"
               role="tab"
-              id="tab-log"
-              aria-selected={sideTab === "log"}
+              id={`tab-${id}`}
+              aria-selected={sideTab === id}
               aria-controls="panel-side"
-              className={sideTab === "log" ? "on" : ""}
-              onClick={() => setSideTab("log")}
+              className={sideTab === id ? "on" : ""}
+              onClick={() => setSideTab(id)}
             >
-              What happened
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-chat"
-              aria-selected={sideTab === "chat"}
-              aria-controls="panel-side"
-              className={sideTab === "chat" ? "on" : ""}
-              onClick={() => setSideTab("chat")}
-            >
-              Chat
-              {online.unread > 0 && sideTab !== "chat" && (
+              {label}
+              {id === "trades" && openOffers > 0 && sideTab !== "trades" && (
+                <span className="unread">
+                  {openOffers}
+                  <span className="visually-hidden"> open</span>
+                </span>
+              )}
+              {id === "chat" && online && online.unread > 0 && sideTab !== "chat" && (
                 <span className="unread">
                   {online.unread}
                   <span className="visually-hidden"> new</span>
                 </span>
               )}
             </button>
-          </div>
-        ) : (
-          <h2 className="rail-heading">What happened</h2>
-        )}
+          ))}
+        </div>
         {online && sideTab === "chat" ? (
           <div className="side-chat" id="panel-side" role="tabpanel" aria-labelledby="tab-chat">
             {!chatInSheet && online.chat}
@@ -670,20 +688,34 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         ) : (
           <div
             className="log-scroll"
-            {...(online
-              ? { id: "panel-side", role: "tabpanel", "aria-labelledby": "tab-log" }
-              : {})}
+            id="panel-side"
+            role="tabpanel"
+            aria-labelledby={`tab-${sideTab}`}
           >
-            <Log turns={snap.turns} players={s.players} />
+            {sideTab === "trades" ? (
+              <TradeFeed state={s} trades={snap.trades} />
+            ) : (
+              <Log turns={snap.turns} players={s.players} />
+            )}
           </div>
         )}
       </aside>
 
       <RouteCards snap={snap} onSelect={selectTile} />
 
-      {online ? (
-        <div className="event-row">
-          {eventLine}
+      <div className="event-row">
+        {eventLine}
+        {online?.reactions?.tray}
+        <button type="button" className="button event-trades" onClick={() => setSheet("trades")}>
+          Trades
+          {openOffers > 0 && (
+            <span className="unread">
+              {openOffers}
+              <span className="visually-hidden"> open</span>
+            </span>
+          )}
+        </button>
+        {online && (
           <button type="button" className="button event-chat" onClick={() => setSheet("chat")}>
             Chat
             {online.unread > 0 && (
@@ -693,10 +725,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               </span>
             )}
           </button>
-        </div>
-      ) : (
-        eventLine
-      )}
+        )}
+      </div>
 
       <section className="phone-more" aria-label="Game controls">
         {controls("phone", false)}
@@ -720,13 +750,9 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
             role="dialog"
             aria-modal="true"
             aria-label={
-              sheet === "log"
-                ? "Log"
-                : sheet === "chat"
-                  ? "Chat"
-                  : sheet === "owners"
-                    ? "Who owns what"
-                    : "Tile"
+              { log: "Log", chat: "Chat", trades: "Trades", owners: "Who owns what", tile: "Tile" }[
+                sheet
+              ]
             }
             onClick={(e) => e.stopPropagation()}
           >
@@ -737,6 +763,10 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               <Log turns={snap.turns} players={s.players} />
             ) : sheet === "chat" ? (
               <div className="sheet-chat">{online?.chat}</div>
+            ) : sheet === "trades" ? (
+              <div className="sheet-trades">
+                <TradeFeed state={s} trades={snap.trades} />
+              </div>
             ) : sheet === "owners" ? (
               <Owners state={s} focusPlayer={ownersFor} onSelectTile={showTile} />
             ) : (
@@ -756,6 +786,17 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           store={store}
           counter={counter}
           onClose={() => setOverlay(null)}
+        />
+      )}
+      {offerOpen && incoming && (
+        <OfferDialog
+          key={incoming.id}
+          snap={snap}
+          store={store}
+          offer={incoming}
+          clock={online?.clock}
+          onCounter={openTrade}
+          onLater={() => setOfferLater(incoming.id)}
         />
       )}
       {overlay === "menu" && online && online.menu(() => setOverlay(null))}
