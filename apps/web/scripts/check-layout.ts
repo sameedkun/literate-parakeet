@@ -7,7 +7,8 @@
  * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
  * jail cell, a piece or the lane's badges cover it. On every board, each lot's colour band must
  * be at least BAND_MIN px thick and stand out from its tile at 3 : 1, and on phones a piece,
- * the owner's badge and the buildings or mortgage badge never overlap. A phone and a laptop
+ * the owner's badge and the buildings or mortgage badge never overlap, and a building chip keeps
+ * its shape and shows its count. A phone and a laptop
  * size also run in dark mode, and every map also gets a late game (buildings, mortgages).
  * Saves a screenshot of every case.
  *
@@ -187,6 +188,18 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
           for (let j = i + 1; j < parts.length; j++)
             if (parts[i].kind !== parts[j].kind && overlap(parts[i].r, parts[j].r))
               issues.push(\`\${label}: \${parts[i].kind} and \${parts[j].kind} overlap\`);
+      }
+      // Phones: a building chip keeps its shape and shows its count.
+      for (const chip of document.querySelectorAll(".board .status .build-chip")) {
+        if (!visible(chip)) continue;
+        const label = chip.closest(".tile")?.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const r = chip.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(chip);
+        const t = range.getBoundingClientRect();
+        if (r.width > r.height * 1.5) issues.push(\`\${label}: building chip stretched to \${Math.round(r.width)}px\`);
+        if (!chip.textContent.trim() || t.left < r.left - 0.5 || t.right > r.right + 0.5)
+          issues.push(\`\${label}: building chip doesn't show its count\`);
       }
       for (const card of document.querySelectorAll(".route-name")) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);

@@ -623,6 +623,22 @@
   .board-col {
     height: clamp(calc((100vw - 8px) * 1.15), calc(100dvh - 370px), calc((100vw - 8px) * 1.2));
   }
+  /* The move comes before the control row, so a stuck move bar never sits over the top edge of
+     the controls (they follow it at the end of the page). */
+  .game {
+    grid-template-areas:
+      "top"
+      "strip"
+      "board"
+      "route"
+      "event"
+      "panel"
+      "more";
+    grid-template-rows: auto auto auto auto 1fr auto auto;
+  }
+  .event-row {
+    align-self: start;
+  }
   .phone-panel {
     position: sticky;
     bottom: 0;

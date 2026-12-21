@@ -112,8 +112,8 @@
   gap: 1px;
   align-items: center;
 }
-.side-left .buildings,
-.side-right .buildings {
+.side-left .band .buildings,
+.side-right .band .buildings {
   flex-direction: column;
   width: 100%;
   padding: 0 1px;
