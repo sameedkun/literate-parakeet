@@ -74,7 +74,9 @@ export function describeLastGame(g: LastGame): string {
   ]
     .filter(Boolean)
     .join(" and ");
-  return `${map} board, ${Object.keys(g.tweaks).length > 0 ? "custom rules" : g.presetId}, ${who}`;
+  const preset = estates.PRESETS.find((p) => p.id === g.presetId)?.name ?? g.presetId;
+  const rules = Object.keys(g.tweaks).length > 0 ? "custom rules" : `${preset} rules`;
+  return `${map} board, ${rules}, ${who}`;
 }
 
 /** Turns the form into the game to open on /game. */

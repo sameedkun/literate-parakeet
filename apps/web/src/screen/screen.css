@@ -675,21 +675,16 @@
   opacity: 0.75;
 }
 
-/* Phones: the latest event gets the whole row; reactions sit below it. */
+/* Phones: the reactions button sits at the end of the event line's row, not on a row of its own,
+   so the control dock stays on a 375×812 screen (the play-test found it pushed below it). Its
+   tray opens above, from the right edge. */
 @media (max-width: 599px) {
-  .event-row {
-    flex-wrap: wrap;
-  }
-  .event-row .event-line {
-    flex: 1 1 100%;
-  }
-  .event-row > .reaction-tray {
-    flex: 1 1 0;
-    min-height: 40px;
-    padding-block: 0;
-  }
   .event-row > .reaction-tray > .button {
-    width: 100%;
-    min-height: 40px;
+    height: 100%;
+    min-height: 44px;
+  }
+  .event-row > .reaction-tray .reaction-pop {
+    left: auto;
+    right: 0;
   }
 }

@@ -64,6 +64,10 @@ const SHEET_QUERY = "(max-width: 1399px)";
  */
 const CHAT_SHEET_QUERY = "(max-width: 1199px)";
 
+/** Elements that take typed text: single-key shortcuts leave keys pressed in them alone. */
+const TYPING_FIELDS =
+  'textarea, select, [contenteditable], input:not([type="radio"], [type="checkbox"], [type="range"], [type="button"])';
+
 const SPEEDS: { id: Speed; label: string }[] = [
   { id: "relaxed", label: "Relaxed" },
   { id: "normal", label: "Normal" },
@@ -420,7 +424,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       }
       if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
-      if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      // Typing fields keep their keys; a focused radio or checkbox (the speed buttons) doesn't.
+      if (el?.closest(TYPING_FIELDS)) return;
       if (e.key === "?" && !overlay && !sheet) {
         e.preventDefault();
         setHelpOpen((open) => !open);
