@@ -1,7 +1,7 @@
 import { estates, type BotLevel } from "@game/engine";
 import { useMemo, useState, type CSSProperties } from "react";
 import { navigate } from "../app/router";
-import { setCurrentGame } from "../app/session";
+import { loadLastGame, saveLastGame, startGame } from "../app/last-game";
 import { RULE_GROUPS, type RuleMeta } from "../game/rules-meta";
 import { BOT_NAMES } from "../game/store";
 import { PIECE_NAMES, PieceIcon } from "../screen/art/Pieces";
@@ -39,10 +39,13 @@ function defaultPlayers(): PlayerRow[] {
 /** Game setup (proposal 0002 §2): board, rules, players, and a pinned Start button. */
 export function Setup() {
   const maps = Object.values(estates.BUILT_IN_MAPS);
-  const [mapId, setMapId] = useState(maps[0]?.id ?? "classic");
-  const [presetId, setPresetId] = useState("classic");
-  const [tweaks, setTweaks] = useState<Partial<Rules>>({});
-  const [players, setPlayers] = useState<PlayerRow[]>(defaultPlayers);
+  const last = useMemo(() => loadLastGame(), []);
+  const [mapId, setMapId] = useState(last?.mapId ?? maps[0]?.id ?? "classic");
+  const [presetId, setPresetId] = useState(last?.presetId ?? "classic");
+  const [tweaks, setTweaks] = useState<Partial<Rules>>(last?.tweaks ?? {});
+  const [players, setPlayers] = useState<PlayerRow[]>(() =>
+    last ? last.players.map((p) => ({ ...p, key: rowKey++ })) : defaultPlayers(),
+  );
   const [seed, setSeed] = useState("");
 
   const base = useMemo(
@@ -101,22 +104,14 @@ export function Setup() {
 
   const start = () => {
     if (problems.length) return;
-    const config = estates.configFromPreset(presetId, { mapId, tweaks });
-    const seats = players.map((p, i) => ({
-      id: `p${i + 1}`,
-      name: p.name.trim(),
-      isBot: !p.human,
-      ...(p.human ? {} : { botLevel: p.level }),
-    }));
-    const tokens = Object.fromEntries(players.map((p, i) => [`p${i + 1}`, p.token]));
-    setCurrentGame({
-      setup: {
-        config: custom ? { ...config, presetId: null } : config,
-        seed: seed.trim() || Math.random().toString(36).slice(2, 10),
-        seats,
-      },
-      tokens,
-    });
+    const form = {
+      mapId,
+      presetId,
+      tweaks,
+      players: players.map(({ name, human, token, level }) => ({ name, human, token, level })),
+    };
+    saveLastGame(form);
+    startGame(form, seed);
     navigate("/game");
   };
 

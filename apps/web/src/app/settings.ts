@@ -15,6 +15,10 @@ export interface Settings {
   theme: "system" | "light" | "dark";
   /** "system" follows prefers-reduced-motion. */
   motion: "system" | "reduced";
+  /** First-game hints: short tips the first time each kind of move comes up. */
+  hints: boolean;
+  /** Ids of the hints already shown (see game/hints.ts). */
+  hintsSeen: string[];
   /** The install note on Home was dismissed. */
   installNudgeDismissed: boolean;
   /** Visits to Home, for the install note (shown from the second visit). */
@@ -29,6 +33,8 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: true,
   theme: "system",
   motion: "system",
+  hints: true,
+  hintsSeen: [],
   installNudgeDismissed: false,
   visits: 0,
   playedOnce: false,
@@ -61,6 +67,11 @@ export function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Setting
     shortcuts: pick("shortcuts", bool),
     theme: pick("theme", oneOf(["system", "light", "dark"])),
     motion: pick("motion", oneOf(["system", "reduced"])),
+    hints: pick("hints", bool),
+    hintsSeen: pick(
+      "hintsSeen",
+      (v) => Array.isArray(v) && v.every((x) => typeof x === "string") && v.length < 50,
+    ),
     installNudgeDismissed: pick("installNudgeDismissed", bool),
     visits: pick("visits", (v) => typeof v === "number" && Number.isInteger(v) && v >= 0),
     playedOnce: pick("playedOnce", bool),

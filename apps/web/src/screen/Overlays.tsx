@@ -7,7 +7,9 @@ import { Undo2 } from "lucide-react";
 import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
+import { gameInsights } from "../game/insights";
 import { resignNote, resultLine } from "../game/results";
+import { Awards, WorthChart } from "./ResultsExtras";
 import { gameStats } from "@game/server/protocol";
 import type { GameStore, Snapshot } from "../game/store";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
@@ -329,6 +331,7 @@ export function GameOver({
 }) {
   const s = snap.committed;
   const stats = useMemo(() => gameStats(snap.setup, store.actionLog), [snap.setup, store]);
+  const insights = useMemo(() => gameInsights(snap.setup, store.actionLog), [snap.setup, store]);
   const winner = stats.ranking[0];
   const pwa = usePwa();
   const rematch = () => {
@@ -392,6 +395,8 @@ export function GameOver({
             Most rent: {tileName(s, stats.topEarner.tile)}, {money(s, stats.topEarner.rent)}.
           </p>
         )}
+        <WorthChart state={s} rounds={insights.rounds} series={insights.series} />
+        <Awards state={s} awards={insights.awards} />
         {pwa.updateReady && (
           <p role="status">
             A new version is ready.{" "}

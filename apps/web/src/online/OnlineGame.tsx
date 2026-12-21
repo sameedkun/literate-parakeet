@@ -3,7 +3,9 @@ import type { RoomStateInfo } from "@game/server/protocol";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
 import { money, tileName } from "../game/format";
+import { awardsFrom, ownedCounts } from "../game/insights";
 import { resignNote, resultLine } from "../game/results";
+import { Awards, WorthChart } from "../screen/ResultsExtras";
 import { PieceIcon } from "../screen/art/Pieces";
 import { Game, type OnlineGame as OnlineGameProps } from "../screen/GameScreen";
 import { playerColor, playerPiece } from "../screen/theme";
@@ -375,6 +377,27 @@ function OnlineMenu({
   );
 }
 
+/** The chart's data from what this screen saw, plus the final state. */
+function onlineChart(game: OnlineGameStore, s: estates.EstatesState) {
+  const rows = [
+    ...game.worthHistory,
+    {
+      round: s.round,
+      worth: Object.fromEntries(s.players.map((p) => [p.id, estates.netWorth(s, p.id)])),
+    },
+  ];
+  return {
+    rounds: rows.map((r) => r.round),
+    series: s.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      points: rows.map((r) => r.worth[p.id] ?? 0),
+    })),
+    // The game started before this screen did, unless the first sample is round 1.
+    partial: (rows[0]?.round ?? 1) > 1,
+  };
+}
+
 /**
  * Game over online: the winner, the standings and, once the server has sent them, the same stats
  * as a local game (rent, jail, top earner; I-021). Before that, net worth only.
@@ -412,6 +435,20 @@ function OnlineResults({
         out: p.status !== "active",
       }));
   const winner = rows[0];
+  const chart = onlineChart(game, s);
+  const awards = awardsFrom(
+    s.players.map((p) => p.id),
+    {
+      owned: ownedCounts(s),
+      ...(stats
+        ? {
+            rentIn: Object.fromEntries(stats.ranking.map((r) => [r.id, r.rentCollected])),
+            rentPaid: Object.fromEntries(stats.ranking.map((r) => [r.id, r.rentPaid])),
+            jailTurns: Object.fromEntries(stats.ranking.map((r) => [r.id, r.jailTurns])),
+          }
+        : {}),
+    },
+  );
   return (
     <div className="handover gameover" role="dialog" aria-modal="true" aria-labelledby="over-title">
       <div
@@ -476,6 +513,13 @@ function OnlineResults({
             Most rent: {tileName(s, stats.topEarner.tile)}, {money(s, stats.topEarner.rent)}.
           </p>
         )}
+        <WorthChart
+          state={s}
+          rounds={chart.rounds}
+          series={chart.series}
+          {...(chart.partial ? { note: "Covers the rounds you watched on this screen." } : {})}
+        />
+        <Awards state={s} awards={awards} />
         {isHost ? (
           <div className="menu-row">
             <button

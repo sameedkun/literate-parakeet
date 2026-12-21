@@ -40,3 +40,23 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
   zoom covers that.
 - **Thread 2, double-tap delay:** a tap on a tile opens its card after 300 ms (to tell it from a
   double tap). Only on touch, only for tiles.
+- **Thread 5, QR code:** added `qrcode-generator` (MIT, ~20 kB, no dependencies) to `apps/web`
+  and drew the code as one SVG path. Writing a QR encoder ourselves is not worth the risk; this is
+  a library, not a framework or service. Always black on white so phone cameras read it in dark mode.
+- **Thread 5, end-of-game chart and awards:** derived in the browser (`game/insights.ts`) by
+  replaying the action log, so no server or engine change. Online, the client has no full log
+  (only recent events), so the chart is sampled live per round on that screen and says so when the
+  screen joined late. Awards online use the server's stats plus the final state, so "Luckiest
+  roller" (doubles) and "Deal maker" only appear in local games.
+- **Thread 5, "Remember last settings":** local games only (board, rules, players, bot levels,
+  colours), in `localStorage` under `estates.lastGame`; Setup starts from it and Home gets a "Play
+  again" button that starts straight away with a new seed. Online room settings live on the server
+  per room and the lobby already keeps them across rematches, so nothing to add there.
+- **Thread 5, hints:** one tip per kind of move (roll, jail, buy, auction, build, trade, offer,
+  end turn), shown once per device, with "Got it" and "Turn off hints"; Settings can switch them
+  back on and reset them. Only human turns, never while watching bots.
+- **Thread 5, player card:** the desktop card already showed net worth, lot count and jail cards,
+  and a click already opened "Who owns what" at that player (Thread 2). Added net worth to the
+  phone chips only.
+- **Thread 5, help:** a Help button next to Menu and the `?` key open a sheet with the shortcuts
+  and a link to How to play (new tab, so the running game is not left).

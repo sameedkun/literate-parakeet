@@ -206,3 +206,8 @@
 .chip:has(.player-open:hover) {
   background: var(--surface-current);
 }
+.chip-worth {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
