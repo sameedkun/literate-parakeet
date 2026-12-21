@@ -5,9 +5,11 @@
 import type { estates, PlayerId } from "@game/engine";
 import type { PatchOp } from "./patch";
 import type { GameStats } from "./stats";
+import type { TradeRecord } from "./trades";
 
 export * from "./patch";
 export * from "./stats";
+export * from "./trades";
 
 /** Colyseus room names. */
 export const ESTATES_ROOM = "estates";
@@ -20,6 +22,9 @@ export const MAX_SEATS = 8;
 export const MIN_SEATS = 2;
 export const NAME_MAX = 20;
 export const CHAT_MAX = 200;
+/** Quick reactions: the only emojis "chat:react" accepts. */
+export const REACTIONS = ["👍", "😂", "😮", "😭", "😡", "🎉", "🤝", "🔥"] as const;
+export type ReactionEmoji = (typeof REACTIONS)[number];
 
 export type Visibility = "public" | "private";
 export type RoomPhase = "lobby" | "playing" | "finished";
@@ -104,6 +109,8 @@ export interface ClientMessages {
   "game:resync": Record<string, never>;
   "chat:send": { text: string };
   "chat:mute": { guestId: string; muted: boolean };
+  /** A quick reaction, shown floating over the board; not kept. Over the rate limit, dropped. */
+  "chat:react": { emoji: ReactionEmoji };
   "room:kick": { guestId: string };
 }
 
@@ -128,6 +135,8 @@ export interface GameSnapshot {
   recent?: estates.EstatesEvent[];
   /** Once the game is over: the end-of-game stats (rent, jail, top earner), from the server's log. */
   stats?: GameStats;
+  /** The game's trades so far (offers, counters and how they ended), oldest first. Optional. */
+  trades?: TradeRecord[];
 }
 
 export interface GameUpdate {
@@ -150,6 +159,12 @@ export interface ChatMessage {
   guestId: string;
   name: string;
   text: string;
+  at: number;
+}
+
+export interface Reaction {
+  guestId: string;
+  emoji: ReactionEmoji;
   at: number;
 }
 
@@ -177,6 +192,7 @@ export interface ServerMessages {
   "game:result": ActionResult;
   "chat:message": ChatMessage;
   "chat:history": ChatMessage[];
+  "chat:reaction": Reaction;
 }
 
 /**
