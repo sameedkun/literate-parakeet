@@ -573,6 +573,8 @@ a.button {
   display: flex;
   justify-content: center;
   padding: 8px 0 24px;
+}
+
 .settings-volume {
   display: flex;
   align-items: center;
