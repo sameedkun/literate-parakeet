@@ -266,6 +266,67 @@ describe("chat and moderation", () => {
     await expect(clients.join(code, "Bob", bob.secret)).rejects.toThrow(/removed/);
   });
 
+  it("relays quick reactions to the room: rate-limited, muted senders hidden, only known emojis", async () => {
+    srv = await boot({ reactionBurst: 2, reactionWindowMs: 10_000 });
+    clients = new TestClients(srv.port);
+    const host = await clients.create("Ann");
+    const code = host.room.roomId;
+    const bob = await clients.join(code, "Bob");
+    const cat = await clients.join(code, "Cat");
+    const bobId = bob.last("room:welcome")!.guestId;
+
+    for (let i = 0; i < 3; i++) bob.room.send("chat:react", { emoji: "🎉" });
+    await waitUntil(() => host.all("chat:reaction").length === 2);
+    await sleep(100);
+    // The third was over the limit: dropped, not an error.
+    expect(host.all("chat:reaction").length).toBe(2);
+    expect(bob.all("room:error")).toEqual([]);
+    expect(host.last("chat:reaction")).toMatchObject({ guestId: bobId, emoji: "🎉" });
+    // The sender sees their own reaction too, so every screen floats the same thing.
+    expect(bob.all("chat:reaction").length).toBe(2);
+
+    cat.room.send("chat:mute", { guestId: bobId, muted: true });
+    await sleep(50);
+    host.room.send("chat:react", { emoji: "👍" });
+    host.room.send("chat:react", { emoji: "<script>" });
+    await waitUntil(() => cat.all("chat:reaction").length === 3);
+    await sleep(100);
+    expect(cat.all("chat:reaction").map((r) => r.emoji)).toEqual(["🎉", "🎉", "👍"]);
+    expect(host.all("chat:reaction").length).toBe(3);
+  });
+
+  it("snapshots carry the game's public trade history", async () => {
+    srv = await boot();
+    clients = new TestClients(srv.port);
+    const [ann, bob] = (await startGame({ humans: ["Ann", "Bob"] })) as [Player, Player];
+    const proposer = ann.view!.turn.player === ann.you ? ann : bob;
+    const other = proposer === ann ? bob : ann;
+    const offer = {
+      type: "proposeTrade",
+      to: other.you,
+      give: { cash: 10, tiles: [], jailCards: [] },
+      receive: { cash: 0, tiles: [], jailCards: [] },
+    };
+    expect((await proposer.act(offer)).ok).toBe(true);
+    const id = proposer.view!.trades[0]!.id;
+    expect((await other.act({ type: "rejectTrade", tradeId: id })).ok).toBe(true);
+
+    // Everyone saw both events; a late joiner (here a second tab) gets the history in its snapshot.
+    const tab = await clients.join(ann.room.roomId, "Ann", ann.secret);
+    const snap = await tab.latest("game:snapshot");
+    expect(snap.trades).toEqual([
+      expect.objectContaining({
+        id,
+        from: proposer.you,
+        to: other.you,
+        give: offer.give,
+        outcome: "rejected",
+        counterOf: null,
+        round: 1,
+      }),
+    ]);
+  });
+
   it("a kicked player's seat is played by a bot for the rest of the game", async () => {
     srv = await boot();
     clients = new TestClients(srv.port);

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MAP_THEME_IDS, mapTheme } from "../screen/theme";
+import { MAP_THEME_IDS, mapTheme, PLAYER_COLORS } from "../screen/theme";
 import { resolveColorMode, THEME_COLORS } from "./theme-mode";
 
 const css = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
@@ -27,6 +27,19 @@ function luminance(hex: string): number {
 function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number];
   return (x + 0.05) / (y + 0.05);
+}
+
+/** `color-mix(in srgb, a share, b)` for #rrggbb colours. */
+function mix(a: string, b: string, share: number): string {
+  const parts = (hex: string) => (hex.match(/\w\w/g) ?? []).map((x) => parseInt(x, 16));
+  const [pa, pb] = [parts(a), parts(b)];
+  return `#${pa
+    .map((v, i) =>
+      Math.round(v * share + (pb[i] ?? 0) * (1 - share))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 /** Text tokens and the backgrounds they appear on: WCAG AA, 4.5 : 1. */
@@ -69,6 +82,16 @@ describe.each([
   it.each(TEXT)("%s text meets AA on its backgrounds", (fg, bgs) => {
     for (const bg of bgs) {
       expect(contrast(get(fg), get(bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("text on a tile tinted in any player's colour meets AA", () => {
+    const tint = parseFloat(get("--owner-tint")) / 100;
+    for (const color of PLAYER_COLORS) {
+      const bg = mix(color, get("--tile"), tint);
+      for (const fg of ["--ink", "--ink-soft"]) {
+        expect(contrast(get(fg), bg), `${fg} on ${color} tint`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 

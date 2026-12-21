@@ -60,7 +60,8 @@
   "tiles": [
     {
       "kind": "go",
-      "name": "Start"
+      "name": "Start",
+      "label": "START"
     },
     {
       "kind": "property",
@@ -75,13 +76,15 @@
         150,
         255,
         360
-      ]
+      ],
+      "label": "MILL"
     },
     {
       "kind": "card",
       "name": "Community Fund",
       "shortName": "Fund",
-      "deck": "fund"
+      "deck": "fund",
+      "label": "FUND"
     },
     {
       "kind": "property",
@@ -96,12 +99,14 @@
         175,
         300,
         420
-      ]
+      ],
+      "label": "TANR"
     },
     {
       "kind": "tax",
       "name": "City Levy",
-      "amount": 160
+      "amount": 160,
+      "label": "TAX"
     },
     {
       "kind": "transit",
@@ -113,7 +118,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "N.STN"
     },
     {
       "kind": "property",
@@ -128,12 +134,14 @@
         205,
         345,
         480
-      ]
+      ],
+      "label": "WILW"
     },
     {
       "kind": "card",
       "name": "Fortune",
-      "deck": "fortune"
+      "deck": "fortune",
+      "label": "FORT"
     },
     {
       "kind": "property",
@@ -148,7 +156,8 @@
         220,
         365,
         510
-      ]
+      ],
+      "label": "FERRY"
     },
     {
       "kind": "property",
@@ -163,11 +172,13 @@
         235,
         385,
         540
-      ]
+      ],
+      "label": "BOAT"
     },
     {
       "kind": "jail",
-      "name": "Jail"
+      "name": "Jail",
+      "label": "JAIL"
     },
     {
       "kind": "property",
@@ -182,7 +193,8 @@
         265,
         430,
         600
-      ]
+      ],
+      "label": "SPICE"
     },
     {
       "kind": "utility",
@@ -192,7 +204,8 @@
       "diceMultiplier": [
         5,
         12
-      ]
+      ],
+      "label": "POWER"
     },
     {
       "kind": "property",
@@ -207,7 +220,8 @@
         275,
         455,
         630
-      ]
+      ],
+      "label": "CLOTH"
     },
     {
       "kind": "property",
@@ -222,7 +236,8 @@
         305,
         495,
         685
-      ]
+      ],
+      "label": "CORN"
     },
     {
       "kind": "transit",
@@ -234,7 +249,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "E.STN"
     },
     {
       "kind": "property",
@@ -249,13 +265,15 @@
         350,
         560,
         770
-      ]
+      ],
+      "label": "SCHOL"
     },
     {
       "kind": "card",
       "name": "Community Fund",
       "shortName": "Fund",
-      "deck": "fund"
+      "deck": "fund",
+      "label": "FUND"
     },
     {
       "kind": "property",
@@ -270,7 +288,8 @@
         380,
         605,
         825
-      ]
+      ],
+      "label": "LIBR"
     },
     {
       "kind": "property",
@@ -286,11 +305,13 @@
         415,
         645,
         880
-      ]
+      ],
+      "label": "OBS"
     },
     {
       "kind": "freeParking",
-      "name": "Town Square"
+      "name": "Town Square",
+      "label": "TOWN"
     },
     {
       "kind": "property",
@@ -305,12 +326,14 @@
         475,
         730,
         990
-      ]
+      ],
+      "label": "LANT"
     },
     {
       "kind": "card",
       "name": "Fortune",
-      "deck": "fortune"
+      "deck": "fortune",
+      "label": "FORT"
     },
     {
       "kind": "property",
@@ -325,7 +348,8 @@
         505,
         770,
         1040
-      ]
+      ],
+      "label": "CURT"
     },
     {
       "kind": "property",
@@ -340,7 +364,8 @@
         555,
         830,
         1115
-      ]
+      ],
+      "label": "OPERA"
     },
     {
       "kind": "transit",
@@ -352,7 +377,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "S.STN"
     },
     {
       "kind": "property",
@@ -367,7 +393,8 @@
         655,
         950,
         1260
-      ]
+      ],
+      "label": "QUAY"
     },
     {
       "kind": "property",
@@ -383,7 +410,8 @@
         705,
         1010,
         1330
-      ]
+      ],
+      "label": "LIGHT"
     },
     {
       "kind": "utility",
@@ -393,7 +421,8 @@
       "diceMultiplier": [
         5,
         12
-      ]
+      ],
+      "label": "WATER"
     },
     {
       "kind": "property",
@@ -408,11 +437,13 @@
         770,
         1090,
         1420
-      ]
+      ],
+      "label": "MARIN"
     },
     {
       "kind": "goToJail",
-      "name": "Go To Jail"
+      "name": "Go To Jail",
+      "label": "JAIL!"
     },
     {
       "kind": "property",
@@ -427,7 +458,8 @@
         895,
         1220,
         1570
-      ]
+      ],
+      "label": "ORCH"
     },
     {
       "kind": "property",
@@ -442,13 +474,15 @@
         950,
         1280,
         1625
-      ]
+      ],
+      "label": "ROSE"
     },
     {
       "kind": "card",
       "name": "Community Fund",
       "shortName": "Fund",
-      "deck": "fund"
+      "deck": "fund",
+      "label": "FUND"
     },
     {
       "kind": "property",
@@ -464,7 +498,8 @@
         1060,
         1385,
         1740
-      ]
+      ],
+      "label": "CONS"
     },
     {
       "kind": "transit",
@@ -476,12 +511,14 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "W.STN"
     },
     {
       "kind": "card",
       "name": "Fortune",
-      "deck": "fortune"
+      "deck": "fortune",
+      "label": "FORT"
     },
     {
       "kind": "property",
@@ -497,12 +534,14 @@
         1150,
         1475,
         1830
-      ]
+      ],
+      "label": "SUMT"
     },
     {
       "kind": "tax",
       "name": "Luxury Levy",
-      "amount": 80
+      "amount": 80,
+      "label": "LUX"
     },
     {
       "kind": "property",
@@ -517,7 +556,8 @@
         1365,
         1665,
         2000
-      ]
+      ],
+      "label": "CROWN"
     }
   ],
   "decks": [

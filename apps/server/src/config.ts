@@ -14,6 +14,9 @@ export interface ServerConfig {
   /** Chat: messages allowed per window, per guest. */
   chatBurst: number;
   chatWindowMs: number;
+  /** Quick reactions: allowed per window, per guest (more are dropped). */
+  reactionBurst: number;
+  reactionWindowMs: number;
   /** Colyseus closes a client that sends more messages per second than this. */
   maxMessagesPerSecond: number;
   /** Creating a room needs this key (joining does not). null = anyone may create. */
@@ -42,6 +45,8 @@ export const DEFAULT_CONFIG: ServerConfig = {
   finishedCloseMs: 10 * 60_000,
   chatBurst: 5,
   chatWindowMs: 10_000,
+  reactionBurst: 4,
+  reactionWindowMs: 8_000,
   maxMessagesPerSecond: 20,
   createKey: null,
   maxRooms: 200,
@@ -73,6 +78,8 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     finishedCloseMs: num(env, "FINISHED_CLOSE_MINUTES", d.finishedCloseMs / 60_000) * 60_000,
     chatBurst: d.chatBurst,
     chatWindowMs: d.chatWindowMs,
+    reactionBurst: d.reactionBurst,
+    reactionWindowMs: d.reactionWindowMs,
     maxMessagesPerSecond: d.maxMessagesPerSecond,
     createKey: env.CREATE_KEY ? env.CREATE_KEY : d.createKey,
     maxRooms: num(env, "MAX_ROOMS", d.maxRooms),

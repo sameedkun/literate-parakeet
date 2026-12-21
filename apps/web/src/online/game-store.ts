@@ -8,6 +8,7 @@
 import type { estates, GameSetup } from "@game/engine";
 import {
   applyPatch,
+  foldTrades,
   type GameSnapshot,
   type GameStats,
   type GameUpdate,
@@ -81,6 +82,7 @@ export class OnlineGameStore extends GameStore {
     this.gameNo = snapshot.gameNo ?? 0;
     this.you = snapshot.you;
     this.stats = snapshot.stats ?? null;
+    this.snap = { ...this.snap, trades: snapshot.trades ?? [] };
     this.seedLog(asState(snapshot.view), snapshot.recent ?? []);
   }
 
@@ -181,6 +183,7 @@ export class OnlineGameStore extends GameStore {
       human: null,
       undo: null,
       actions: this.snap.actions + 1,
+      trades: foldTrades(this.snap.trades, update.events, prev.round),
     };
     this.sent = null;
     this.emit();
@@ -216,6 +219,7 @@ export class OnlineGameStore extends GameStore {
       awaitingContinue: false,
       human: null,
       undo: null,
+      trades: snapshot.trades ?? this.snap.trades,
     };
     this.seedLog(state, snapshot.recent ?? []);
     this.refreshHuman();

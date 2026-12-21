@@ -47,6 +47,14 @@ describe("built-in maps", () => {
     expect(map.currency.symbol).toBe("¥");
   });
 
+  it("every tile has a hand-picked label of 1–5 characters, unique among the lots", () => {
+    for (const map of Object.values(BUILT_IN_MAPS)) {
+      const lots = map.tiles.filter((t) => "id" in t).map((t) => t.label);
+      expect(new Set(lots).size, map.id).toBe(lots.length);
+      for (const t of map.tiles) expect(t.label, `${map.id} ${t.name}`).toMatch(/^.{1,5}$/u);
+    }
+  });
+
   it("rent tables increase with each building level", () => {
     for (const map of Object.values(BUILT_IN_MAPS)) {
       for (const t of map.tiles) {
@@ -114,6 +122,26 @@ describe("parseMap", () => {
     const messages = validateMapSemantics(map).map((e) => e.message);
     expect(messages.some((m) => m.includes("group must have 2–4"))).toBe(true);
     expect(messages.some((m) => m.includes("one rent per transit"))).toBe(true);
+  });
+});
+
+describe("tile labels", () => {
+  it("rejects labels longer than five characters or padded with spaces", () => {
+    for (const label of ["TOOLONG", " LHR", "LHR ", ""]) {
+      const map = clone();
+      map.tiles[1] = { ...(map.tiles[1] as MapDefinition["tiles"][number]), label };
+      expect(parseMap(map).ok, JSON.stringify(label)).toBe(false);
+    }
+  });
+
+  it("rejects two lots with the same label (case-insensitive), but repeats on cards are fine", () => {
+    const map = clone();
+    map.tiles[1] = { ...(map.tiles[1] as MapDefinition["tiles"][number]), label: "same" };
+    map.tiles[3] = { ...(map.tiles[3] as MapDefinition["tiles"][number]), label: "SAME" };
+    expect(validateMapSemantics(map).map((e) => e.message)).toEqual([
+      expect.stringContaining('label "SAME" is also tile 1'),
+    ]);
+    expect(validateMapSemantics(clone())).toEqual([]);
   });
 });
 

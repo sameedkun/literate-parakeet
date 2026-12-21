@@ -30,6 +30,10 @@ export interface Settings {
   soundOff: SoundCategory[];
   /** Short vibrations on phones that support them (your turn, rent paid, jail). */
   haptics: boolean;
+  /** Online: show quick reactions (others' floating emojis and the reaction buttons). */
+  reactions: boolean;
+  /** Online: a browser notification for your turn while the tab is in the background. */
+  turnNotify: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
   soundMuted: false,
   soundOff: [],
   haptics: true,
+  reactions: true,
+  turnNotify: false,
 };
 
 const CATEGORIES: readonly SoundCategory[] = ["moves", "money", "events", "alerts", "chat", "ui"];
@@ -86,6 +92,8 @@ export function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Setting
       (v) => Array.isArray(v) && v.every((c) => CATEGORIES.includes(c as SoundCategory)),
     ),
     haptics: pick("haptics", bool),
+    reactions: pick("reactions", bool),
+    turnNotify: pick("turnNotify", bool),
   };
 }
 

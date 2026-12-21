@@ -1,0 +1,126 @@
+/* "Who owns what" sheet (Owners.tsx). */
+.owners-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+}
+.owners-player {
+  margin: 0 0 14px;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--edge);
+  border-left: 8px solid var(--who);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.owners-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.owners-head .piece {
+  width: 26px;
+  height: 26px;
+}
+.owners-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+}
+.owners-summary {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.owners-empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.owners-set {
+  margin-top: 8px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.owners-set-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 3px 10px;
+  background: var(--group, var(--corner));
+  color: var(--on-group, var(--ink));
+  font-weight: 800;
+  font-size: var(--step--1);
+}
+.owners-set.plain .owners-set-name {
+  background: var(--corner);
+  color: var(--ink);
+}
+.owners-count.full::before {
+  content: "✓ ";
+}
+.owners-tiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.owners-tiles li + li {
+  border-top: 1px solid var(--line);
+}
+.owners-tile {
+  width: 100%;
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 0;
+  background: var(--surface-quiet);
+  text-align: left;
+  cursor: pointer;
+}
+.owners-tile:hover {
+  background: var(--surface-current);
+}
+.owners-label {
+  font-weight: 800;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+  letter-spacing: -0.02em;
+}
+.owners-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.owners-state {
+  display: flex;
+  align-items: center;
+}
+.owners-houses {
+  display: flex;
+  gap: 1px;
+}
+.owners-state .house,
+.owners-state .hotel {
+  width: 18px;
+  height: 18px;
+}
+.owners-stamp {
+  padding: 0 0.35em;
+  border: 2px solid var(--stamp);
+  border-radius: 3px;
+  color: var(--stamp);
+  font-weight: 800;
+  font-size: var(--step--1);
+  transform: rotate(-5deg);
+}
+.owners-forsale {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}

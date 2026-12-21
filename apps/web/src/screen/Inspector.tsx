@@ -1,5 +1,6 @@
 import { estates } from "@game/engine";
 import { deckName, money } from "../game/format";
+import { tileLabel } from "../game/labels";
 import { playerColor } from "./theme";
 import "./inspector.css";
 
@@ -19,7 +20,12 @@ export function Inspector({ state, tile }: { state: estates.EstatesState; tile: 
         style={{ "--line": group?.color ?? "var(--ink)" } as React.CSSProperties}
       >
         <h2 className="inspector-name">{t.name}</h2>
-        <p className="inspector-kind">{kindLine(state, t)}</p>
+        <p className="inspector-kind">
+          {kindLine(state, t)}
+          <span className="inspector-label" title="Shown on small boards">
+            {tileLabel(t)}
+          </span>
+        </p>
       </header>
       {estates.isBuyableTile(t) && (
         <>

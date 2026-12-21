@@ -62,6 +62,8 @@
   --bars: rgb(29 27 76 / 0.75);
   --stamp: #c0304a;
   --stamp-bg: rgb(255 255 255 / 0.85);
+  /* How much of the owner's colour tints an owned tile (text on it stays AA). */
+  --owner-tint: 24%;
 
   /* Map overrides (see screen/theme.ts): accents, frame and centre art only. */
   --accent: #b9ecd2;

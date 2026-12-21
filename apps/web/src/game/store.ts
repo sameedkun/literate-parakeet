@@ -1,4 +1,5 @@
 import { estates, type ActionEnvelope, type GameSetup } from "@game/engine";
+import { foldTrades, type TradeRecord } from "@game/server/protocol";
 import { decisionStep, stepsFor, type Speed, type Step } from "./animation";
 import { describeAction, describeEvent, type LogLine } from "./describe";
 import { applyEvent, cloneForDisplay } from "./display";
@@ -80,6 +81,8 @@ export interface Snapshot {
    */
   undo: { actor: string; action: Action } | null;
   error: string | null;
+  /** Every trade offer this game, oldest first, and how each ended: trades are public. */
+  trades: TradeRecord[];
 }
 
 export interface TurnBlock {
@@ -292,7 +295,7 @@ export class GameStore {
     const s = this.snap.committed;
     const r = estates.applyAction(s, { actor, action });
     if (!r.ok) return r.error.code;
-    this.record(s, { actor, action });
+    this.record(s, { actor, action }, r.value.events);
     this.queue.push(...stepsFor(r.value.events, this.stepOptions(s)));
     // Whoever acts is at the device.
     this.snap = {
@@ -440,12 +443,18 @@ export class GameStore {
       actions: 0,
       undo: null,
       error: null,
+      trades: [],
     };
   }
 
-  /** Logs an applied action and folds it into the actor's bot memory. */
-  private record(before: State, envelope: ActionEnvelope<Action>): void {
+  /** Logs an applied action, folds it into the actor's bot memory and the trade history. */
+  private record(
+    before: State,
+    envelope: ActionEnvelope<Action>,
+    events: readonly estates.EstatesEvent[],
+  ): void {
     this.log.push(envelope);
+    this.snap = { ...this.snap, trades: foldTrades(this.snap.trades, events, before.round) };
     const memory = this.memories.get(envelope.actor);
     if (memory)
       this.memories.set(envelope.actor, estates.observeBotMemory(memory, before, envelope));
@@ -466,7 +475,7 @@ export class GameStore {
         };
         break;
       }
-      this.record(s, envelope);
+      this.record(s, envelope, r.value.events);
       if (!this.isHuman(envelope.actor)) {
         this.runStep(
           decisionStep(
@@ -626,7 +635,7 @@ export class GameStore {
       this.snap = { ...this.snap, error: `${actor} ${action.type}: ${r.error.message}` };
       return;
     }
-    this.record(s, { actor, action });
+    this.record(s, { actor, action }, r.value.events);
     this.queue.push(
       decisionStep(actor, describeAction(s, actor, action), this.snap.speed),
       ...stepsFor(r.value.events, this.stepOptions(s)),
