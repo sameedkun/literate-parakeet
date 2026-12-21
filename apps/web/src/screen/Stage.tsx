@@ -44,7 +44,7 @@ export function Stage({
       <div className="identity">
         {theme.rosettes && <Rosette className="rosette" />}
         <span className="identity-text">
-          <span className="logo">Estates</span>
+          <span className="logo">WayPlay</span>
           <span className="map-name">{map.name}</span>
         </span>
         {theme.rosettes && <Rosette className="rosette" />}

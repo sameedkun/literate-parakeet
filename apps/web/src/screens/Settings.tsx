@@ -107,7 +107,7 @@ export function Settings() {
         {pwa.install ? (
           <>
             <p className="setup-note first">
-              Install Estates on this device to play offline, against bots or with friends on one
+              Install WayPlay on this device to play offline, against bots or with friends on one
               screen.
             </p>
             <button
@@ -120,7 +120,7 @@ export function Settings() {
           </>
         ) : (
           <p className="setup-note first">
-            Installed, or this browser can't install apps. Once loaded, Estates keeps working
+            Installed, or this browser can't install apps. Once loaded, WayPlay keeps working
             offline in the browser too.
           </p>
         )}

@@ -115,7 +115,7 @@ export function DebugViewer() {
   return (
     <div className="debug">
       <header className="controls">
-        <strong>Estates · debug viewer</strong>
+        <strong>WayPlay · debug viewer</strong>
         <form
           onSubmit={(e) => {
             e.preventDefault();

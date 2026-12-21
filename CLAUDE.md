@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Web-first multiplayer board-game platform for playing with friends. Game #1 is an original
-property-trading game ("Estates", working name) with Monopoly-style _mechanics_ but original
+property-trading game (product name "WayPlay", formerly "Estates"; code still says `estates`) with
+Monopoly-style _mechanics_ but original
 content (see `docs/decisions/0002-original-game-content.md`). More games come later.
 
 ## Session workflow

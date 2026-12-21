@@ -1,6 +1,6 @@
 # Deploy checklist (Dokploy + Cloudflare DNS)
 
-Follow top to bottom. Replace `estates.example.com` with your real hostname. Background and file
+Follow top to bottom. Replace `wayplay.party` with your real hostname. Background and file
 descriptions: `docs/deploy-dokploy.md`. Protection design: `docs/proposals/0005-server-protection.md`.
 
 You need: a Dokploy server with the GitHub repo connected, a domain managed in Cloudflare, and
@@ -10,13 +10,13 @@ about 20 minutes. Nothing here needs a Cloudflare API token (that is only for we
 
 | Decision   | Recommended                                                               |
 | ---------- | ------------------------------------------------------------------------- |
-| Hostname   | one name for everything, e.g. `estates.<yourdomain>`                      |
-| Invite key | a random phrase (step 3). Share it only with the friends who create rooms |
+| Hostname   | one name for everything, e.g. `wayplay.<yourdomain>`                      |
+| Invite key | random letters and numbers (step 3). Share it only with friends who create rooms |
 
 ## 1. Cloudflare DNS
 
 1. Cloudflare dashboard, your domain, **DNS**, **Add record**.
-2. Type `A`, Name `estates` (the subdomain), IPv4 = your Dokploy server's public IP, TTL Auto.
+2. Type `A`, Name `wayplay` (the subdomain, or `@` for the bare domain), IPv4 = your Dokploy server's public IP, TTL Auto.
    (Use `AAAA` for IPv6, or `CNAME` to an existing hostname that already points at the server.)
 3. **Proxy status: DNS only (grey cloud)** for the first deploy, so Let's Encrypt can issue the
    certificate directly. After step 6 passes you may switch it to **Proxied (orange)**; then set
@@ -27,11 +27,11 @@ about 20 minutes. Nothing here needs a Cloudflare API token (that is only for we
 ## 2. Dokploy: create the service
 
 1. **Projects**, create or open a project, **Create Service**, **Compose**.
-2. Name `estates`. Compose type **Docker Compose**.
+2. Name `wayplay`. Compose type **Docker Compose**.
 3. **Source**: GitHub, repository `literate-parakeet`, branch `main`, compose path
    `./docker-compose.yml`. Save.
 4. **Domains** tab, **Add domain**:
-   - Host `estates.example.com`
+   - Host `wayplay.party`
    - Path `/`
    - Service name `web`
    - Container port `80`
@@ -48,30 +48,32 @@ CREATE_KEY=<generated, see below>
 TRUSTED_PROXY_HOPS=2
 ```
 
-Generate the key on any machine (24 random characters, URL-safe):
+Generate the key on any machine. Use **letters and numbers only**: `.env` and compose files
+mangle `#` (comment), spaces, quotes and `$` (variables), and the server warns at start if the key
+has any of them. 32 hex characters:
 
 ```
-openssl rand -base64 18 | tr '+/' '-_'
+openssl rand -hex 16
 ```
 
 Everything else is optional and has a working default. Leave a variable out to use the default
 (`docker-compose.yml` fills in the defaults).
 
-| Variable                 | Default | Meaning                                                                                                                                   |
-| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `CREATE_KEY`             | empty   | **Set it.** Needed to create a room; joining by link needs no key. Empty means anyone who finds the URL can create.                       |
-| `TRUSTED_PROXY_HOPS`     | `2`     | Proxies adding `X-Forwarded-For` before the server: Traefik + nginx = 2 (grey cloud). **3** if the Cloudflare proxy (orange cloud) is on. |
-| `MAX_ROOMS`              | `200`   | Rooms open at once                                                                                                                        |
-| `MAX_ROOMS_PER_GUEST`    | `2`     | Rooms one player may have open                                                                                                            |
-| `MAX_CONNECTIONS_PER_IP` | `20`    | Live connections per client address                                                                                                       |
-| `JOINS_PER_MINUTE`       | `30`    | Matchmaking requests (create, join, room list) per address per minute, failed ones included; over it: HTTP 429                            |
-| `PUBLIC_ROOMS`           | `true`  | `false` hides the public room list entirely                                                                                               |
-| `MAX_SAVED_GAME_KB`      | `1024`  | Largest saved game (a full 4-player game is ~40 KB); a bigger one plays on but stops being saved                                          |
-| `MAX_DATA_MB`            | `200`   | All saved games together in the `game-data` volume; past it, saves are skipped                                                            |
-| `SEAT_HOLD_SECONDS`      | `60`    | A dropped player's seat is held this long, then a bot plays it                                                                            |
-| `BOT_DELAY_MS`           | `800`   | Pause before a bot acts                                                                                                                   |
-| `PAUSED_CLOSE_MINUTES`   | `30`    | A game nobody is connected to is closed after this                                                                                        |
-| `FINISHED_CLOSE_MINUTES` | `10`    | A finished game stays open this long for the results                                                                                      |
+| Variable                 | Default | Meaning                                                                                                                                                 |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CREATE_KEY`             | empty   | **Set it.** Letters and numbers only. Needed to create a room; joining by link needs no key. Empty: anyone can create, and the app hides the key field. |
+| `TRUSTED_PROXY_HOPS`     | `2`     | Proxies adding `X-Forwarded-For` before the server: Traefik + nginx = 2 (grey cloud). **3** if the Cloudflare proxy (orange cloud) is on.               |
+| `MAX_ROOMS`              | `200`   | Rooms open at once                                                                                                                                      |
+| `MAX_ROOMS_PER_GUEST`    | `2`     | Rooms one player may have open                                                                                                                          |
+| `MAX_CONNECTIONS_PER_IP` | `20`    | Live connections per client address                                                                                                                     |
+| `JOINS_PER_MINUTE`       | `30`    | Matchmaking requests (create, join, room list) per address per minute, failed ones included; over it: HTTP 429                                          |
+| `PUBLIC_ROOMS`           | `true`  | `false` hides the public room list entirely                                                                                                             |
+| `MAX_SAVED_GAME_KB`      | `1024`  | Largest saved game (a full 4-player game is ~40 KB); a bigger one plays on but stops being saved                                                        |
+| `MAX_DATA_MB`            | `200`   | All saved games together in the `game-data` volume; past it, saves are skipped                                                                          |
+| `SEAT_HOLD_SECONDS`      | `60`    | A dropped player's seat is held this long, then a bot plays it                                                                                          |
+| `BOT_DELAY_MS`           | `800`   | Pause before a bot acts                                                                                                                                 |
+| `PAUSED_CLOSE_MINUTES`   | `30`    | A game with no person connected is paused at once (bots stop) and closed after this; anyone returning resumes it                                        |
+| `FINISHED_CLOSE_MINUTES` | `10`    | A finished game stays open this long for the results (or until everyone has left), unless the host starts a rematch or goes back to the lobby           |
 
 Set inside the compose file, do not add them in Dokploy: `DATA_DIR=/data` (the volume), `PORT=2567`.
 
@@ -91,14 +93,14 @@ a redeploy; it does not affect running games.
 Run these from any terminal (use your hostname):
 
 ```
-curl -fsS https://estates.example.com/ws/health          # {"ok":true}
-curl -fsSI https://estates.example.com/ | head -1        # HTTP/2 200
-curl -fsS https://estates.example.com/ | grep -c 'id="root"'   # 1
+curl -fsS https://wayplay.party/ws/health          # {"ok":true}
+curl -fsSI https://wayplay.party/ | head -1        # HTTP/2 200
+curl -fsS https://wayplay.party/ | grep -c 'id="root"'   # 1
 ```
 
 Then a real game, with two devices (for example your laptop and your phone on mobile data):
 
-1. Open `https://estates.example.com/`, **Play online**, **Create a room**. Paste the invite key
+1. Open `https://wayplay.party/`, **Play online**, **Create a room**. Paste the invite key
    into the **Invite key** field. Create. (The device remembers it.)
 2. Copy the room link, open it on the phone, choose a name, join. Mark both **Ready**, start.
 3. Play a few turns, send a chat message, then reload the phone mid-game: it should rejoin the seat.

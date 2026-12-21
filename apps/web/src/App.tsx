@@ -1,6 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { usePath } from "./app/router";
+import { pageTitle } from "./app/title";
 import "./screens/screens.css";
 
 const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
@@ -27,6 +28,9 @@ const DebugViewer = import.meta.env.DEV
  */
 export function App() {
   const path = usePath();
+  useEffect(() => {
+    document.title = pageTitle(path);
+  }, [path]);
   let page = <Home />;
   if (path === "/new") page = <Setup />;
   if (path === "/game") page = <GameScreen />;

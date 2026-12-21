@@ -4,13 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d3ecfb" />
+    <title>WayPlay</title>
     <meta
       name="description"
-      content="A property-trading board game. Play on one device with friends or bots."
+      content="Board games with friends. Send a link and play online, or pass one phone around. Works offline against bots."
     />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>Estates</title>
+
+    <!-- Link previews (WhatsApp, iMessage, Slack, X…). Crawlers don't run the app, so every page,
+         room links included, shares this card. The image URL must be absolute: __PUBLIC_ORIGIN__
+         is replaced at build time (vite.config.ts, PUBLIC_ORIGIN). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WayPlay" />
+    <meta property="og:title" content="WayPlay: board games with friends" />
+    <meta
+      property="og:description"
+      content="Send a link and play online, or pass one phone around. No sign-up."
+    />
+    <meta property="og:image" content="__PUBLIC_ORIGIN__/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The WayPlay logo: board games with friends." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="WayPlay: board games with friends" />
+    <meta
+      name="twitter:description"
+      content="Send a link and play online, or pass one phone around. No sign-up."
+    />
+    <meta name="twitter:image" content="__PUBLIC_ORIGIN__/og-image.png" />
   </head>
   <body>
     <div id="root"></div>
