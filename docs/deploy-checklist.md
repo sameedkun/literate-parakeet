@@ -84,9 +84,21 @@ a redeploy; it does not affect running games.
 
 1. Click **Deploy**. The first build takes several minutes (two Docker images). Watch the **Deployments**
    log until it says it finished.
-2. Optional, later: turn on **Auto Deploy** (the webhook) so pushes to `main` deploy themselves.
-   Leave it off for the first night if you prefer deploying by hand. Every deploy restarts the server;
-   games are saved and players reconnect automatically (about a minute).
+2. Optional, later: auto-deploy on pushes to `main`. Leave it off for the first night if you prefer
+   deploying by hand. Every deploy restarts the server; games are saved and players reconnect
+   automatically (about a minute).
+   - **Source type GitHub** (the Dokploy GitHub app is connected): in the service, turn on the
+     **Auto Deploy** toggle. Nothing else to do.
+   - **Source type Git** (a plain repository URL, as on wayplay.party): Dokploy cannot subscribe to
+     pushes itself, so add the webhook by hand:
+     1. In Dokploy, open the service, **Deployments** tab, and copy the **Webhook URL**
+        (it contains a secret token; treat it like a password).
+     2. On GitHub, the repository, **Settings**, **Webhooks**, **Add webhook**. Payload URL = the
+        Dokploy URL, Content type `application/json`, secret empty, event **Just the push event**,
+        Active. Save.
+     3. GitHub's **Recent Deliveries** tab should show a green `200` for the ping. Dokploy only
+        deploys the branch set in **Source** (`main`), so pushes to other branches do nothing.
+     4. Test: merge a small change to `main`; a new entry appears under **Deployments**.
 
 ## 5. Verify
 
