@@ -84,3 +84,11 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
 - **Thread 4, local your-turn chime:** local games chime when the "Pass to …" screen appears or when
   a person here must act after bots played; opening a game doesn't chime.
 - **Thread 4, haptics:** Android browsers only (iPhone Safari has no vibration API); on by default.
+- **Thread 2, three-letter lot labels:** the user suggested 4–5 letter labels (WATR, OKYM), but
+  at the 11 px minimum a phone edge tile fits three capitals, so lots use three-letter codes
+  (WTR, OKY). Corners keep words (START, JAIL, GO TO JAIL).
+- **Thread 2, Trades in the phone control row:** besides the four controls the user listed, the
+  row holds Trades (and Chat online), which used to take a full-width button under the status
+  line. Five buttons at most fit a 360 px phone.
+- **Thread 2, speed in the game menu:** on phones and tablets the game menu has bot speed (the
+  control row has no room); desktop keeps it under the player list.

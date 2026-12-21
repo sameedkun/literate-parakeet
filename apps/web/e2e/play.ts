@@ -201,10 +201,14 @@ export async function logged(page: Page, line: string): Promise<boolean> {
 
 /** Sets the bot speed (e.g. "normal" so a moment can be checked before the bots play on). */
 export async function setSpeed(page: Page, speed: "relaxed" | "normal" | "fast" | "instant") {
-  if (
-    phone(page) &&
-    !(await page.locator(".phone-watch").evaluate((d) => (d as HTMLDetailsElement).open))
-  )
-    await page.locator(".phone-watch summary").click();
+  if (phone(page)) {
+    // Phones: speed is in the control row's Menu (the game menu, or a sheet when watching).
+    await page.locator(".phone-more").getByRole("button", { name: "Menu", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator(`label:has(input[value=${speed}])`).click();
+    await dialog.getByRole("button", { name: /^(Resume|Close)$/ }).click();
+    await expect(dialog).toBeHidden();
+    return;
+  }
   await page.locator(`label:has(input[value=${speed}])`).filter({ visible: true }).first().click();
 }

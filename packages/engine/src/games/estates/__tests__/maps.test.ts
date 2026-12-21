@@ -47,11 +47,16 @@ describe("built-in maps", () => {
     expect(map.currency.symbol).toBe("¥");
   });
 
-  it("every tile has a hand-picked label of 1–5 characters, unique among the lots", () => {
+  it("lots have hand-picked three-letter labels, unique on each map", () => {
     for (const map of Object.values(BUILT_IN_MAPS)) {
       const lots = map.tiles.filter((t) => "id" in t).map((t) => t.label);
       expect(new Set(lots).size, map.id).toBe(lots.length);
-      for (const t of map.tiles) expect(t.label, `${map.id} ${t.name}`).toMatch(/^.{1,5}$/u);
+      for (const label of lots) expect(label, map.id).toMatch(/^[A-Z]{3}$/);
+      // Every other tile has one too, except Go To Jail (the app writes it out in full).
+      for (const t of map.tiles) {
+        if (t.kind === "goToJail") expect(t.label).toBeUndefined();
+        else expect(t.label, `${map.id} ${t.name}`).toMatch(/^.{1,5}$/u);
+      }
     }
   });
 

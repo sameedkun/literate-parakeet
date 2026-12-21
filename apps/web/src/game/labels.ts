@@ -1,12 +1,15 @@
 import type { estates } from "@game/engine";
 
-/** The longest label a tile shows (the map schema allows 1–5 characters). */
-export const LABEL_MAX = 5;
+/**
+ * Made-up labels are three letters: at the 11 px minimum a phone tile fits three, not four.
+ * (Maps may hand-pick up to five for corners, which are wider.)
+ */
+export const LABEL_MAX = 3;
 
 const CORNER_LABELS: Partial<Record<estates.TileDef["kind"], string>> = {
-  go: "GO",
+  go: "START",
   jail: "JAIL",
-  goToJail: "JAIL!",
+  goToJail: "GO TO JAIL",
 };
 
 /**
@@ -17,9 +20,8 @@ export function tileLabel(tile: estates.TileDef): string {
   return tile.label ?? CORNER_LABELS[tile.kind] ?? defaultLabel(tile.shortName ?? tile.name);
 }
 
-/** The first word in capitals, cut to four letters when it is longer than five. */
+/** The first word's first three letters, in capitals. */
 export function defaultLabel(name: string): string {
   const first = name.split(/[\s\-–./]+/u).find((w) => w.length > 0) ?? "?";
-  const word = first.toUpperCase();
-  return [...word].length <= LABEL_MAX ? word : [...word].slice(0, 4).join("");
+  return [...first.toUpperCase()].slice(0, LABEL_MAX).join("");
 }

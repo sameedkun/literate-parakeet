@@ -77,14 +77,14 @@
         255,
         360
       ],
-      "label": "AOMRI"
+      "label": "AOM"
     },
     {
       "kind": "card",
       "name": "Matsuri Fund",
       "shortName": "Matsuri",
       "deck": "matsuri-fund",
-      "label": "FUND"
+      "label": "FES"
     },
     {
       "kind": "property",
@@ -100,7 +100,7 @@
         300,
         420
       ],
-      "label": "SENDI"
+      "label": "SEN"
     },
     {
       "kind": "tax",
@@ -120,7 +120,7 @@
         90,
         180
       ],
-      "label": "SHIN"
+      "label": "SHN"
     },
     {
       "kind": "property",
@@ -136,13 +136,13 @@
         345,
         480
       ],
-      "label": "MATSU"
+      "label": "MAT"
     },
     {
       "kind": "card",
       "name": "Omikuji",
       "deck": "omikuji",
-      "label": "KUJI"
+      "label": "OMI"
     },
     {
       "kind": "property",
@@ -158,7 +158,7 @@
         365,
         510
       ],
-      "label": "OKAYM"
+      "label": "OKY"
     },
     {
       "kind": "property",
@@ -174,7 +174,7 @@
         385,
         540
       ],
-      "label": "HIRO"
+      "label": "HIR"
     },
     {
       "kind": "jail",
@@ -195,7 +195,7 @@
         430,
         600
       ],
-      "label": "NAHA"
+      "label": "NAH"
     },
     {
       "kind": "utility",
@@ -222,7 +222,7 @@
         455,
         630
       ],
-      "label": "NGSK"
+      "label": "NGS"
     },
     {
       "kind": "property",
@@ -238,7 +238,7 @@
         495,
         685
       ],
-      "label": "FUKU"
+      "label": "FUK"
     },
     {
       "kind": "transit",
@@ -251,7 +251,7 @@
         90,
         180
       ],
-      "label": "T.STN"
+      "label": "TST"
     },
     {
       "kind": "property",
@@ -267,14 +267,14 @@
         560,
         770
       ],
-      "label": "HAKO"
+      "label": "HAK"
     },
     {
       "kind": "card",
       "name": "Matsuri Fund",
       "shortName": "Matsuri",
       "deck": "matsuri-fund",
-      "label": "FUND"
+      "label": "FES"
     },
     {
       "kind": "property",
@@ -290,7 +290,7 @@
         605,
         825
       ],
-      "label": "OTARU"
+      "label": "OTA"
     },
     {
       "kind": "property",
@@ -306,7 +306,7 @@
         645,
         880
       ],
-      "label": "SAPP"
+      "label": "SAP"
     },
     {
       "kind": "freeParking",
@@ -327,13 +327,13 @@
         730,
         990
       ],
-      "label": "NGNO"
+      "label": "NGN"
     },
     {
       "kind": "card",
       "name": "Omikuji",
       "deck": "omikuji",
-      "label": "KUJI"
+      "label": "OMI"
     },
     {
       "kind": "property",
@@ -349,7 +349,7 @@
         770,
         1040
       ],
-      "label": "KNZW"
+      "label": "KNZ"
     },
     {
       "kind": "property",
@@ -365,7 +365,7 @@
         830,
         1115
       ],
-      "label": "NGYA"
+      "label": "NGY"
     },
     {
       "kind": "transit",
@@ -378,7 +378,7 @@
         90,
         180
       ],
-      "label": "N.STN"
+      "label": "NST"
     },
     {
       "kind": "property",
@@ -394,7 +394,7 @@
         950,
         1260
       ],
-      "label": "NIKKO"
+      "label": "NIK"
     },
     {
       "kind": "property",
@@ -410,7 +410,7 @@
         1010,
         1330
       ],
-      "label": "KAMA"
+      "label": "KAM"
     },
     {
       "kind": "utility",
@@ -422,7 +422,7 @@
         5,
         12
       ],
-      "label": "BIWA"
+      "label": "BIW"
     },
     {
       "kind": "property",
@@ -438,12 +438,11 @@
         1090,
         1420
       ],
-      "label": "YOKO"
+      "label": "YOK"
     },
     {
       "kind": "goToJail",
-      "name": "Go To Jail",
-      "label": "JAIL!"
+      "name": "Go To Jail"
     },
     {
       "kind": "property",
@@ -459,7 +458,7 @@
         1220,
         1570
       ],
-      "label": "NARA"
+      "label": "NAR"
     },
     {
       "kind": "property",
@@ -475,14 +474,14 @@
         1280,
         1625
       ],
-      "label": "KOBE"
+      "label": "KOB"
     },
     {
       "kind": "card",
       "name": "Matsuri Fund",
       "shortName": "Matsuri",
       "deck": "matsuri-fund",
-      "label": "FUND"
+      "label": "FES"
     },
     {
       "kind": "property",
@@ -498,7 +497,7 @@
         1385,
         1740
       ],
-      "label": "KYOTO"
+      "label": "KYO"
     },
     {
       "kind": "transit",
@@ -517,7 +516,7 @@
       "kind": "card",
       "name": "Omikuji",
       "deck": "omikuji",
-      "label": "KUJI"
+      "label": "OMI"
     },
     {
       "kind": "property",
@@ -533,14 +532,14 @@
         1475,
         1830
       ],
-      "label": "OSAKA"
+      "label": "OSA"
     },
     {
       "kind": "tax",
       "name": "Expressway Toll",
       "shortName": "Toll",
       "amount": 80,
-      "label": "TOLL"
+      "label": "TOL"
     },
     {
       "kind": "property",
@@ -556,7 +555,7 @@
         1665,
         2000
       ],
-      "label": "TOKYO"
+      "label": "TYO"
     }
   ],
   "decks": [

@@ -132,8 +132,9 @@ export function Board({
   const side = n / 4;
   // Corner columns are narrower than corner rows: the top and bottom rows get the width, and
   // their tiles keep enough depth for two lines.
-  const columns = `1.1fr repeat(${side - 1}, 1fr) 1.1fr`;
-  const rows = `1.35fr repeat(${side - 1}, 1fr) 1.35fr`;
+  // Phone boards resize the corners (board.css, --corner-col and --corner-row) so labels fit.
+  const columns = `var(--corner-col, 1.1fr) repeat(${side - 1}, 1fr) var(--corner-col, 1.1fr)`;
+  const rows = `var(--corner-row, 1.35fr) repeat(${side - 1}, 1fr) var(--corner-row, 1.35fr)`;
   const theme = mapTheme(map.id);
   const mode = useColorMode();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -294,7 +295,7 @@ function Tile({
     >
       {group && (
         <span className="band">
-          {ps && ps.buildings > 0 && (
+          {!compact && ps && ps.buildings > 0 && (
             <span className="buildings">
               {ps.buildings === 5 ? (
                 <Hotel className="hotel" aria-hidden="true" />
@@ -354,6 +355,26 @@ function Tile({
           </span>
         </span>
         <span className="lane" data-count={Math.min(shown.length + (extra ? 1 : 0), 4)}>
+          {/* Phone boards: the owner's piece at one end of the lane, buildings or a mortgage
+              mark at the other; pieces passing through stand over them. */}
+          {compact && ownerFlag}
+          {compact && ps && ps.buildings > 0 && (
+            <span className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}>
+              {ps.buildings === 5 ? (
+                <Hotel className="hotel" aria-hidden="true" />
+              ) : (
+                <>
+                  <House className="house" aria-hidden="true" />
+                  <span className="build-count num">{ps.buildings}</span>
+                </>
+              )}
+            </span>
+          )}
+          {compact && ps?.mortgaged && (
+            <span className="mortgage-badge" aria-hidden="true">
+              M
+            </span>
+          )}
           {shown.map(({ player, index: k }) => (
             <span key={player} className="token-slot" style={{ "--i": k } as CSSProperties}>
               <PieceIcon
@@ -371,8 +392,6 @@ function Tile({
           )}
         </span>
       </span>
-      {compact && ownerFlag}
-      {compact && ps?.mortgaged && <span className="mortgage-mark" aria-hidden="true" />}
       {tile.kind === "jail" && (
         <span className="cell">
           <Lock className="cell-icon" aria-hidden="true" />

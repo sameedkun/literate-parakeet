@@ -66,7 +66,7 @@ const TEXT: [string, string[]][] = [
   ["--money-out", ["--surface", "--tile"]],
   ["--primary-ink", ["--primary"]],
   ["--on-alert", ["--alert"]],
-  ["--stamp", ["--tile"]],
+  ["--stamp", ["--tile", "--surface"]],
 ];
 
 describe.each([

@@ -1,5 +1,14 @@
 import { estates } from "@game/engine";
 import {
+  ArrowLeftRight,
+  Menu as MenuIcon,
+  MessageCircle,
+  Pause,
+  Play,
+  SkipForward,
+  Users,
+} from "lucide-react";
+import {
   useEffect,
   useRef,
   useState,
@@ -247,7 +256,9 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     !online && !!source && !("params" in source) && startAt() === null,
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | "trades" | null>(null);
+  const [sheet, setSheet] = useState<
+    "log" | "tile" | "chat" | "owners" | "trades" | "watch" | null
+  >(null);
   /** "Who owns what" opened from a player's card starts at that player. */
   const [ownersFor, setOwnersFor] = useState<string | null>(null);
   const openOwners = (playerId: string | null = null) => {
@@ -471,6 +482,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   const newWatch = (patch: Partial<GameParams>) => {
     if (!snap.params) return;
     setSelected(null);
+    setSheet(null);
     store.newGame({ ...snap.params, seed: randomSeed(), ...patch });
   };
 
@@ -495,7 +507,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     </fieldset>
   );
 
-  const controls = (where: string, withSpeed: boolean) => (
+  // Desktop: the controls under the player list.
+  const controls = (
     <div className="controls">
       {/* Watching bots, pausing is the screen's primary action; with humans, theirs is.
           Once the game is over there is nothing to pause, skip or speed up. */}
@@ -527,14 +540,71 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           Menu
         </button>
       )}
-      {/* Larger screens open it from a player's card (or O), keeping the side column short. */}
-      {where === "phone" && (
-        <button type="button" className="button" onClick={() => openOwners()}>
-          Who owns what
+      {!finished && speed("desk")}
+    </div>
+  );
+
+  // Phones and tablets: one compact row of icon buttons under the board. Speed and a new watch
+  // game live in the menu, so the board and route cards keep the room.
+  const dock = (
+    <nav className="dock" aria-label="Game controls">
+      {!finished && !online && (
+        <button
+          type="button"
+          className={`dock-button${watching ? " primary" : ""}`}
+          onClick={() => (snap.paused ? store.resume() : store.pause())}
+        >
+          {snap.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+          <span>{snap.paused ? "Resume" : "Pause"}</span>
         </button>
       )}
-      {withSpeed && !finished && speed(where)}
-    </div>
+      {!finished && (
+        <button
+          type="button"
+          className="dock-button"
+          aria-label="Skip animation"
+          onClick={() => store.skip()}
+          disabled={!snap.animating}
+        >
+          <SkipForward aria-hidden="true" />
+          <span>Skip</span>
+        </button>
+      )}
+      <button type="button" className="dock-button" onClick={() => openOwners()}>
+        <Users aria-hidden="true" />
+        <span>Owners</span>
+      </button>
+      <button type="button" className="dock-button" onClick={() => setSheet("trades")}>
+        <ArrowLeftRight aria-hidden="true" />
+        <span>Trades</span>
+        {openOffers > 0 && (
+          <span className="unread">
+            {openOffers}
+            <span className="visually-hidden"> open</span>
+          </span>
+        )}
+      </button>
+      {online && (
+        <button type="button" className="dock-button" onClick={() => setSheet("chat")}>
+          <MessageCircle aria-hidden="true" />
+          <span>Chat</span>
+          {online.unread > 0 && (
+            <span className="unread">
+              {online.unread}
+              <span className="visually-hidden"> new</span>
+            </span>
+          )}
+        </button>
+      )}
+      <button
+        type="button"
+        className="dock-button"
+        onClick={online ? () => setOverlay("menu") : watching ? () => setSheet("watch") : openMenu}
+      >
+        <MenuIcon aria-hidden="true" />
+        <span>Menu</span>
+      </button>
+    </nav>
   );
 
   const watchSettings = snap.params && (
@@ -656,7 +726,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
           {s.bank.houses ?? "unlimited"} houses, {s.bank.hotels ?? "unlimited"} hotels
         </p>
-        <div className="rail-controls">{controls("desk", true)}</div>
+        <div className="rail-controls">{controls}</div>
       </aside>
 
       <div className="strip">
@@ -748,38 +818,9 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       <div className="event-row">
         {eventLine}
         {online?.reactions?.tray}
-        <button type="button" className="button event-trades" onClick={() => setSheet("trades")}>
-          Trades
-          {openOffers > 0 && (
-            <span className="unread">
-              {openOffers}
-              <span className="visually-hidden"> open</span>
-            </span>
-          )}
-        </button>
-        {online && (
-          <button type="button" className="button event-chat" onClick={() => setSheet("chat")}>
-            Chat
-            {online.unread > 0 && (
-              <span className="unread">
-                {online.unread}
-                <span className="visually-hidden"> new</span>
-              </span>
-            )}
-          </button>
-        )}
       </div>
 
-      <section className="phone-more" aria-label="Game controls">
-        {controls("phone", false)}
-        {(watching || !finished) && (
-          <details className="phone-watch">
-            <summary>{watching ? "Speed and new game" : "Speed"}</summary>
-            {!finished && speed("phone")}
-            {watchSettings}
-          </details>
-        )}
-      </section>
+      <div className="phone-more">{dock}</div>
       {/* Phones: the move, last on the page and stuck to the bottom of the screen. */}
       <section className="phone-panel" aria-label="Your move">
         <div className="phone-actions">{actions}</div>
@@ -792,9 +833,14 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
             role="dialog"
             aria-modal="true"
             aria-label={
-              { log: "Log", chat: "Chat", trades: "Trades", owners: "Who owns what", tile: "Tile" }[
-                sheet
-              ]
+              {
+                log: "Log",
+                chat: "Chat",
+                trades: "Trades",
+                owners: "Who owns what",
+                tile: "Tile",
+                watch: "Speed and new game",
+              }[sheet]
             }
             onClick={(e) => e.stopPropagation()}
           >
@@ -811,6 +857,19 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               </div>
             ) : sheet === "owners" ? (
               <Owners state={s} focusPlayer={ownersFor} onSelectTile={showTile} />
+            ) : sheet === "watch" ? (
+              <div className="sheet-watch">
+                {!finished && (
+                  <section>
+                    <h3>Bot speed</h3>
+                    {speed("sheet")}
+                  </section>
+                )}
+                <section>
+                  <h3>New game</h3>
+                  {watchSettings}
+                </section>
+              </div>
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
@@ -861,6 +920,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
             closeMenu();
             setHelpOpen(true);
           }}
+          speed={chatInSheet && !finished ? speed("menu") : undefined}
         />
       )}
       {overlay === "results" && finished && online && online.results}

@@ -8,21 +8,21 @@ describe("tile labels", () => {
     expect(tileLabel(map.tiles[39]!)).toBe("KHI");
   });
 
-  it("makes a 1–5 character label from the name when a map has none", () => {
-    expect(defaultLabel("Spice Street")).toBe("SPICE");
-    expect(defaultLabel("Observatory Hill")).toBe("OBSE");
-    expect(defaultLabel("Shin-Osaka Station")).toBe("SHIN");
+  it("makes a label of up to three letters from the name when a map has none", () => {
+    expect(defaultLabel("Spice Street")).toBe("SPI");
+    expect(defaultLabel("Observatory Hill")).toBe("OBS");
+    expect(defaultLabel("Shin-Osaka Station")).toBe("SHI");
     expect(defaultLabel("D.G. Khan")).toBe("D");
     for (const map of Object.values(estates.BUILT_IN_MAPS)) {
       for (const tile of map.tiles) {
         const { label: _, ...plain } = tile;
-        expect(tileLabel(plain as estates.TileDef)).toMatch(/^\S{1,5}$/u);
+        expect(tileLabel(plain as estates.TileDef)).toMatch(/^\S.{0,9}$/u);
       }
     }
   });
 
   it("names the corners plainly", () => {
-    expect(tileLabel({ kind: "go", name: "Start" })).toBe("GO");
-    expect(tileLabel({ kind: "goToJail", name: "Go To Jail" })).toBe("JAIL!");
+    expect(tileLabel({ kind: "go", name: "Start" })).toBe("START");
+    expect(tileLabel({ kind: "goToJail", name: "Go To Jail" })).toBe("GO TO JAIL");
   });
 });
