@@ -235,3 +235,187 @@
 .offer .trade-notes {
   margin: 2px 0 0;
 }
+
+/* A received offer, opened over the board. */
+.offer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.offer-head .piece {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.offer-head h2 {
+  flex: 1 1 12rem;
+}
+.offer-head .my-clock {
+  margin: 0;
+}
+.offer-dialog .trade-side {
+  min-height: 0;
+}
+.offer-dialog .trade-cash-of {
+  margin: auto 0 0;
+}
+.button.link {
+  margin-right: auto;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+/* Lots, cards and cash in an offer (the dialog and the feed). */
+.bundle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bundle-item {
+  --group: var(--corner);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 3px 8px;
+  border: 2px solid var(--line);
+  border-left: 8px solid var(--group);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.bundle-name {
+  font-weight: 800;
+}
+.bundle-item.cash .bundle-name {
+  font-variant-numeric: tabular-nums;
+}
+.bundle-meta {
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.bundle-empty {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* The trade feed (Trades tab). */
+.feed-empty {
+  margin: 8px 4px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.trade-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trade-entry {
+  padding: 8px 10px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.trade-entry.open {
+  box-shadow: var(--shadow-small);
+}
+.trade-entry-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 800;
+}
+.trade-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.trade-who .piece {
+  width: 22px;
+  height: 22px;
+}
+.trade-arrow {
+  color: var(--ink-soft);
+}
+.trade-entry-round {
+  margin-left: auto;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.trade-entry-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.trade-outcome,
+.trade-counter-tag {
+  padding: 1px 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 800;
+  background: var(--surface-quiet);
+}
+.trade-outcome.accepted {
+  background: var(--accent);
+}
+.trade-outcome.open {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.trade-outcome.rejected,
+.trade-outcome.cancelled {
+  color: var(--ink-soft);
+}
+.trade-entry-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.trade-entry-sides h4 {
+  margin: 0 0 4px;
+  font-size: var(--step--1);
+}
+.trade-entry.rejected .bundle-list,
+.trade-entry.cancelled .bundle-list,
+.trade-entry.countered .bundle-list {
+  opacity: 0.75;
+}
+.sheet-trades {
+  max-height: min(70dvh, 560px);
+  overflow-y: auto;
+}
+
+/* Phones: the answers as a row of equal buttons, Accept on the right; Decide later above them. */
+@media (max-width: 599px) {
+  .offer-dialog .trade-foot {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .offer-dialog .trade-status,
+  .offer-dialog .button.link {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin: 0;
+  }
+  .offer-dialog .trade-foot .button:not(.link) {
+    min-width: 0;
+    padding-inline: 0.4em;
+  }
+  .offer-dialog .trade-foot:not(:has(.counter)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

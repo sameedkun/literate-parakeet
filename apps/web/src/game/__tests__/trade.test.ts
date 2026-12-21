@@ -1,5 +1,6 @@
 import { estates } from "@game/engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { termsText } from "../describe";
 import { GameStore } from "../store";
 import {
   bundleText,
@@ -169,5 +170,32 @@ describe("trading in a local game", () => {
       actor: "p2",
       action: { type: "rejectTrade", tradeId: 2 },
     });
+    // Both offers are in the public trade history, with how they ended, and in the log in words.
+    expect(
+      store.getSnapshot().trades.map((t) => [t.id, t.from, t.to, t.give.cash, t.outcome]),
+    ).toEqual([
+      [1, "p1", "p2", 10, "accepted"],
+      [2, "p1", "p2", 0, "rejected"],
+    ]);
+    const lines = store.getSnapshot().turns.flatMap((t) => t.lines.map((l) => l.text));
+    expect(lines).toContain("Ana offered Bilal $10, asking nothing back.");
+    expect(lines).toContain("Bilal accepted Ana's trade: $10, asking nothing back.");
+    expect(lines).toContain("Ana offered Bilal nothing for $10.");
+    // Undo or a reload rebuilds the same history from the log.
+    const again = new GameStore(
+      { setup: store.getSnapshot().setup, log: store.actionLog },
+      { speed: "instant" },
+    );
+    expect(again.getSnapshot().trades).toEqual(store.getSnapshot().trades);
+  });
+});
+
+describe("termsText", () => {
+  it("says what the offering side gives and asks for", () => {
+    const s = newState();
+    const lot = (tiles: number[], cash = 0) => ({ cash, tiles, jailCards: [] });
+    expect(termsText(s, { give: lot([1]), receive: lot([], 120) })).toBe(
+      `${s.config.map.tiles[1]?.name} for $120`,
+    );
   });
 });

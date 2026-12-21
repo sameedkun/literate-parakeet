@@ -19,6 +19,12 @@ export interface Settings {
   visits: number;
   /** A game has been started on this device (also earns the install note). */
   playedOnce: boolean;
+  /** Online: show quick reactions (others' floating emojis and the reaction buttons). */
+  reactions: boolean;
+  /** Online: a chime when it becomes your turn (or an offer needs your answer). */
+  turnSound: boolean;
+  /** Online: a browser notification for your turn while the tab is in the background. */
+  turnNotify: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +35,9 @@ export const DEFAULT_SETTINGS: Settings = {
   installNudgeDismissed: false,
   visits: 0,
   playedOnce: false,
+  reactions: true,
+  turnSound: true,
+  turnNotify: false,
 };
 
 const KEY = "estates.settings";
@@ -59,6 +68,9 @@ export function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Setting
     installNudgeDismissed: pick("installNudgeDismissed", bool),
     visits: pick("visits", (v) => typeof v === "number" && Number.isInteger(v) && v >= 0),
     playedOnce: pick("playedOnce", bool),
+    reactions: pick("reactions", bool),
+    turnSound: pick("turnSound", bool),
+    turnNotify: pick("turnNotify", bool),
   };
 }
 

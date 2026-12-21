@@ -57,10 +57,14 @@ interface Shown {
   primary: boolean;
 }
 
-/** The buttons a player can see in the action panel or a handover card. */
+/** The buttons a player can see in the action panel, a handover card or a received offer. */
 async function shown(page: Page): Promise<Shown[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLButtonElement>(".handover-card button, .actions button")]
+    [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        ".handover-card button, .actions button, .offer-dialog .trade-foot button",
+      ),
+    ]
       .filter((b) => b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden")
       .map((b) => ({
         name: b.innerText.replace(/\s+/g, " ").trim(),
@@ -171,7 +175,12 @@ export async function playUntil(
         : undefined) ??
       (primary && !primary.disabled ? primary.name : undefined) ??
       buttons.find(
-        (b) => !b.disabled && b.name !== "Manage" && b.name !== "Undo" && b.name !== "Trade",
+        (b) =>
+          !b.disabled &&
+          b.name !== "Manage" &&
+          b.name !== "Undo" &&
+          b.name !== "Trade" &&
+          b.name !== "Decide later",
       )?.name;
     if (!pick) throw new Error(`Nothing to press among: ${names.join(" | ")}`);
     moves.push(pick);

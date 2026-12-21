@@ -66,9 +66,17 @@ test("an auction's Pass is on screen", async ({ page }) => {
   await actionsOnScreen(page);
 });
 
-test("a bot's trade offer: Accept and Turn it down are on screen", async ({ page }) => {
+test("a bot's trade offer opens with Accept and Turn it down on screen", async ({ page }) => {
   await newGame(page, { seed: "pt-2" });
   await playUntil(page, (names) => names.includes("Accept"));
+  const dialog = page.locator(".offer-dialog");
+  await expect(dialog).toBeVisible();
+  for (const name of ["Accept", "Turn it down"]) {
+    await expect(dialog.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  // Put off: the offer waits in the bottom panel instead.
+  await press(page, "Decide later");
+  await expect(dialog).toBeHidden();
   await actionsOnScreen(page);
   await press(page, "Turn it down");
 });
