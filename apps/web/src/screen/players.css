@@ -205,7 +205,7 @@
     transparent
   );
 }
-/* Five or more players: smaller chips (name, cash and status; net worth is on the cards). */
+/* Five or more players: smaller chips. */
 .player-strip.compact {
   gap: 6px;
 }
@@ -216,9 +216,6 @@
 .player-strip.compact .chip .piece {
   width: 22px;
   height: 22px;
-}
-.player-strip.compact .chip-worth {
-  display: none;
 }
 
 /* The whole card or chip opens "Who owns what" at that player. */
@@ -236,9 +233,4 @@
 .player:has(.player-open:hover),
 .chip:has(.player-open:hover) {
   background: var(--surface-current);
-}
-.chip-worth {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ink-soft);
 }

@@ -7,8 +7,10 @@
  * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
  * jail cell, a piece or the lane's badges cover it. On every board, each lot's colour band must
  * be at least BAND_MIN px thick and stand out from its tile at 3 : 1, and on phones a piece,
- * the owner's badge and the buildings or mortgage badge never overlap, and a building chip keeps
- * its shape and shows its count. A phone and a laptop
+ * the owner's badge and the buildings or mortgage badge never overlap, a house chip shows the
+ * house icon and the count (a hotel chip an H) without stretching, and at least one house chip on
+ * a left or right column tile gets checked in each phone run. Player cards and chips never cut
+ * text off. A phone and a laptop
  * size also run in dark mode, and every map also gets a late game (buildings, mortgages).
  * Saves a screenshot of every case.
  *
@@ -77,6 +79,7 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
     localStorage.setItem(key, JSON.stringify({ ...saved, theme: t }));
   }, theme);
+  let sideHouseChips = 0;
   for (const pos of positions) {
     const page = await context.newPage();
     await page.goto(
@@ -189,26 +192,53 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
             if (parts[i].kind !== parts[j].kind && overlap(parts[i].r, parts[j].r))
               issues.push(\`\${label}: \${parts[i].kind} and \${parts[j].kind} overlap\`);
       }
-      // Phones: a building chip keeps its shape and shows its count.
+      // Phones: a house chip shows the house icon and the count, a hotel chip an H; neither
+      // stretches. Counts the side-column house chips checked, so a run without any fails.
+      let sideHouseChips = 0;
       for (const chip of document.querySelectorAll(".board .status .build-chip")) {
         if (!visible(chip)) continue;
-        const label = chip.closest(".tile")?.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const tile = chip.closest(".tile");
+        const label = tile?.getAttribute("aria-label")?.split(",")[0] ?? "?";
         const r = chip.getBoundingClientRect();
+        const hotel = chip.classList.contains("hotel-chip");
+        const count = hotel ? chip : chip.querySelector(".build-count");
         const range = document.createRange();
-        range.selectNodeContents(chip);
+        if (count) range.selectNodeContents(count);
         const t = range.getBoundingClientRect();
-        if (r.width > r.height * 1.5) issues.push(\`\${label}: building chip stretched to \${Math.round(r.width)}px\`);
-        if (!chip.textContent.trim() || t.left < r.left - 0.5 || t.right > r.right + 0.5)
+        const text = count?.textContent.trim() ?? "";
+        const inside = (q) => q.width > 0 && q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5;
+        const tr = chip.closest(".status").getBoundingClientRect();
+        if (r.left < tr.left - 0.5 || r.right > tr.right + 0.5 || r.top < tr.top - 0.5 || r.bottom > tr.bottom + 0.5)
+          issues.push(\`\${label}: building chip sticks out of its row\`);
+        if (r.width > r.height * (hotel ? 1.5 : 2.4)) issues.push(\`\${label}: building chip stretched to \${Math.round(r.width)}px\`);
+        // The text range is taller than its line (font ascent), so check it across only.
+        const countFits = t.width > 0 && t.left >= r.left - 0.5 && t.right <= r.right + 0.5;
+        if (!(hotel ? text === "H" : /^[1-4]$/.test(text)) || !countFits)
           issues.push(\`\${label}: building chip doesn't show its count\`);
+        if (hotel) continue;
+        const icon = chip.querySelector("svg.house");
+        const ir = icon?.getBoundingClientRect();
+        if (!visible(icon) || ir.width < 7 || ir.height < 7 || !inside(ir) || ir.right > t.left + 0.5)
+          issues.push(\`\${label}: house chip doesn't show the house icon\`);
+        if (tile.classList.contains("side-left") || tile.classList.contains("side-right")) sideHouseChips++;
+      }
+      // Player cards and chips: no text cut off or spilling out of its card.
+      for (const el of document.querySelectorAll(".chip-text > *, .player-name, .player-cash, .player-sub, .player-status")) {
+        if (!visible(el)) continue;
+        const box = el.closest(".chip, .player").getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        if (el.scrollWidth > el.clientWidth + 1 || r.left < box.left - 0.5 || r.right > box.right + 0.5)
+          issues.push(\`player card text "\${el.textContent.trim()}" is cut off\`);
       }
       for (const card of document.querySelectorAll(".route-name")) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);
       }
       if (document.documentElement.scrollWidth > window.innerWidth + 1) issues.push("the page scrolls sideways");
-      return { issues, missing, boardWidth };
-    })()`)) as { issues: string[]; missing: string[]; boardWidth: number };
+      return { issues, missing, boardWidth, sideHouseChips };
+    })()`)) as { issues: string[]; missing: string[]; boardWidth: number; sideHouseChips: number };
     const where = `${width}×${height}${theme === "dark" ? " dark" : ""} ${pos.map} ${pos.kind}`;
     for (const issue of report.issues) problems.push(`${where}: ${issue}`);
+    sideHouseChips += report.sideHouseChips;
     if (report.boardWidth >= NAMES_FROM && report.missing.length > 0)
       problems.push(
         `${where}: missing on a ${report.boardWidth}px board: ${report.missing.join(", ")}`,
@@ -221,6 +251,9 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
     });
     await page.close();
   }
+  // The late games must put houses on the left or right column, so the side chips get checked.
+  if (mobile && sideHouseChips === 0)
+    problems.push(`${width}×${height} ${theme}: no house chip on a side tile was checked`);
   await context.close();
 }
 

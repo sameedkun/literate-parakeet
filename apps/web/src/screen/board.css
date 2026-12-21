@@ -535,30 +535,42 @@
   padding: 1px;
   border-width: 1px;
 }
-/* Houses: a house-shaped chip with the count. A hotel: a flat-roofed block with an H. */
+/* Houses: a green chip with a house icon and the count. A hotel: a pink block with an H. */
 .build-chip,
 .mortgage-badge {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 12px;
   height: 10px;
   font-weight: 900;
   font-size: 9px;
   line-height: 1;
 }
 .build-chip {
-  align-items: flex-end;
-  padding-bottom: 1px;
-  clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%);
+  padding: 0 1px 0 0.5px;
+  border-radius: 3px;
   background: var(--house);
   color: var(--on-house);
 }
-.build-chip.hotel-chip {
-  align-items: center;
+/* Tight enough to sit beside the owner's badge on a 360 px phone's narrowest tiles. */
+.build-count {
+  letter-spacing: -0.5px;
+}
+/* The icon's view box is cropped to the house (Board.tsx), so it fills its 7 px. */
+.status .build-chip .house {
+  width: 7px;
+  height: 7px;
+  color: inherit;
+  fill: none;
+  stroke-width: 3;
+}
+.build-chip.hotel-chip,
+.mortgage-badge {
+  width: 12px;
   padding: 0;
-  clip-path: none;
+}
+.build-chip.hotel-chip {
   border-radius: 2px;
   background: var(--hotel);
   color: var(--on-hotel);
@@ -799,10 +811,10 @@
     flex: 0 0 10px;
     display: flex;
     align-items: center;
-    gap: 1px;
   }
   .status-gap {
     flex: 1;
+    min-width: 1px;
   }
   /* Pieces get what is left (at least 9 px; corners keep a 14 px lane). */
   .lane,
