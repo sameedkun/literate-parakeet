@@ -85,3 +85,20 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     maxDataBytes: num(env, "MAX_DATA_MB", d.maxDataBytes / (1024 * 1024)) * 1024 * 1024,
   };
 }
+
+/**
+ * A warning for an invite key that `.env` files and compose files tend to mangle: `#` starts a
+ * comment, spaces and quotes get trimmed or kept depending on the tool, and `$` is expanded as a
+ * variable. Such a key may not be what players type. Letters and numbers are always safe
+ * (`openssl rand -hex 16`). Returns null for a safe key or no key.
+ */
+export function createKeyWarning(key: string | null): string | null {
+  if (key === null) return null;
+  const found = (key.match(/[#\s"'$`\\]/g) ?? []).map((c) => (/\s/.test(c) ? "spaces" : c));
+  if (found.length === 0) return null;
+  return (
+    `CREATE_KEY contains ${[...new Set(found)].join(" ")}, which .env and compose files can change ` +
+    `(comments, quotes, $variables). Players may not be able to type the key the server ` +
+    `ends up with. Use letters and numbers only, e.g. the output of "openssl rand -hex 16".`
+  );
+}

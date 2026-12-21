@@ -90,7 +90,7 @@ export function Home() {
             <PieceIcon key={p} piece={p} color={PLAYER_COLORS[i] ?? "#888"} label="" decorative />
           ))}
         </div>
-        <h1 className="home-logo">Estates</h1>
+        <h1 className="home-logo">WayPlay</h1>
         <p className="home-lead">
           Buy streets, build them up and collect rent until everyone else runs out of money. Play on
           one device with friends, against bots, or online with friends anywhere.
@@ -139,7 +139,7 @@ export function Home() {
         {canContinue && <p className="home-note">A new game replaces the saved one.</p>}
         {nudge && (
           <section className="home-nudge" aria-label="Install the app">
-            <p>Install Estates to play offline, with no browser bar in the way.</p>
+            <p>Install WayPlay to play offline, with no browser bar in the way.</p>
             <div className="home-actions">
               <button type="button" className="button primary" onClick={install}>
                 Install

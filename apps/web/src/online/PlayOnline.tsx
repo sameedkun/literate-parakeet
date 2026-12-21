@@ -1,6 +1,6 @@
-import { CODE_LENGTH, type RoomListing } from "@game/server/protocol";
+import { CODE_LENGTH, type RoomListing, type ServerInfo } from "@game/server/protocol";
 import { estates } from "@game/engine";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { navigate } from "../app/router";
 import {
   cleanName,
@@ -13,6 +13,7 @@ import {
 } from "./identity";
 import { useRoomList } from "./room-list";
 import { adoptSession, createFailure, isInviteKeyFailure, OnlineSession } from "./session";
+import { serverInfoUrl } from "./server-url";
 import "../screens/screens.css";
 import "./online.css";
 
@@ -32,6 +33,27 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribeOnline, () => navigator.onLine);
 }
 
+/**
+ * Whether this server asks for an invite key to create a room: true or false once the server
+ * said so, null while unknown (loading, offline, or an older server without `/info`).
+ */
+function useKeyRequired(online: boolean): boolean | null {
+  const [required, setRequired] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!online) return;
+    const ctrl = new AbortController();
+    fetch(serverInfoUrl(), { signal: ctrl.signal, cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<ServerInfo>) : null))
+      .then((info) => {
+        if (info && typeof info.createKeyRequired === "boolean")
+          setRequired(info.createKeyRequired);
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [online]);
+  return required;
+}
+
 const mapName = (id: string) => estates.BUILT_IN_MAPS[id]?.name ?? id;
 const presetName = (id: string) => estates.getPreset(id)?.name ?? id;
 
@@ -45,6 +67,13 @@ export function PlayOnline() {
   const [problem, setProblem] = useState<string | null>(null);
   const [inviteKey, setInviteKey] = useState(savedInviteKey);
   const [keyProblem, setKeyProblem] = useState<string | null>(null);
+  const keyRequired = useKeyRequired(online);
+  // The field shows only where the server needs a key, or once creating a room failed on one
+  // (an older server that doesn't say).
+  const showKey = keyRequired === true || keyProblem !== null;
+  useEffect(() => {
+    if (keyProblem) document.getElementById("invite-key")?.focus();
+  }, [keyProblem]);
   const [last] = useState(() => {
     const room = lastRoom();
     return room && Date.now() - room.at < LAST_ROOM_MS ? room : null;
@@ -66,21 +95,20 @@ export function PlayOnline() {
     setBusy(true);
     setProblem(null);
     setKeyProblem(null);
-    const key = inviteKey.trim();
+    const key = showKey ? inviteKey.trim() : "";
     try {
       const session = await OnlineSession.create(
         clean,
         { visibility: "private" },
         { inviteKey: key },
       );
-      saveInviteKey(key);
+      if (showKey) saveInviteKey(key);
       adoptSession(session);
       navigate(`/r/${session.getSnapshot().code}`);
     } catch (e) {
       setBusy(false);
       if (isInviteKeyFailure(e)) {
         setKeyProblem(createFailure(e, key !== ""));
-        document.getElementById("invite-key")?.focus();
       } else {
         setProblem(createFailure(e, key !== ""));
       }
@@ -148,31 +176,33 @@ export function PlayOnline() {
         <p className="setup-note">
           You pick the board and rules, then send friends the link or the code.
         </p>
-        <div className="invite-key">
-          <label htmlFor="invite-key">Invite key</label>
-          <input
-            id="invite-key"
-            className="name-input invite-key-input"
-            value={inviteKey}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Only if this server asks for one"
-            aria-invalid={keyProblem ? true : undefined}
-            aria-describedby={keyProblem ? "invite-key-problem" : undefined}
-            onChange={(e) => {
-              setInviteKey(e.target.value);
-              setKeyProblem(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && online) void create();
-            }}
-          />
-          {keyProblem && (
-            <p id="invite-key-problem" className="setup-problems" role="alert">
-              {keyProblem}
-            </p>
-          )}
-        </div>
+        {showKey && (
+          <div className="invite-key">
+            <label htmlFor="invite-key">Invite key</label>
+            <input
+              id="invite-key"
+              className="name-input invite-key-input"
+              value={inviteKey}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Ask whoever runs this server"
+              aria-invalid={keyProblem ? true : undefined}
+              aria-describedby={keyProblem ? "invite-key-problem" : undefined}
+              onChange={(e) => {
+                setInviteKey(e.target.value);
+                setKeyProblem(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && online) void create();
+              }}
+            />
+            {keyProblem && (
+              <p id="invite-key-problem" className="setup-problems" role="alert">
+                {keyProblem}
+              </p>
+            )}
+          </div>
+        )}
         <button
           type="button"
           className="button primary big"

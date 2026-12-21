@@ -3,7 +3,7 @@
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
 A web-first multiplayer board-game platform for playing with friends. The first game is
-**Estates** (working name), an original property-trading game. Play online, against bots, in
+**WayPlay** (live at wayplay.party), an original property-trading game. Play online, against bots, in
 pass-and-play on one device, offline as an installable PWA, and later over LAN via a desktop app.
 
 > Status: early development. See [docs/roadmap.md](docs/roadmap.md).

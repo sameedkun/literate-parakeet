@@ -119,6 +119,8 @@ export interface OnlineGame {
   store: GameStore;
   /** Top bar: what this game is (room code, board, rules). */
   info: string;
+  /** Top bar: the way out of the room (asks first while the player is still in the game). */
+  exit: { label: string; onClick: () => void };
   /** Next to each player's name: connection and clock. */
   badge: (playerId: string) => ReactNode;
   /** Above this player's buttons while it's their move: the time they have left. */
@@ -321,11 +323,23 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     await autosave.saver?.flush();
     navigate("/");
   };
+  /** Where "Leave game" goes from the Home button, rather than where Back was going. */
+  const HOME = "#home";
 
   // Where the browser blocks storage, leaving a game with humans in it loses it: ask first
   // (reload, close, Back). Elsewhere the game is saved after every action.
   const unsaved = autosave.works === false && humans > 0 && !snap.committed.result && !endedEarly;
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  // Top bar: always a way out. Watching bots just stops; a game here is saved first (or, where
+  // it can't be saved, the player is asked); online, the room decides (leave or quit).
+  const exit = online
+    ? online.exit
+    : watching
+      ? { label: "Stop watching", onClick: () => navigate("/") }
+      : {
+          label: "Home",
+          onClick: () => (unsaved ? setLeavingTo(HOME) : void saveAndExit()),
+        };
   useEffect(() => {
     if (!unsaved) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -549,7 +563,10 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   return (
     <div className="game" data-map={map.id}>
       <header className="topbar">
-        <h1 className="wordmark">Estates</h1>
+        <button type="button" className="button small topbar-exit" onClick={exit.onClick}>
+          {exit.label}
+        </button>
+        <h1 className="wordmark">WayPlay</h1>
         <p className="topbar-info">
           {online
             ? online.info
@@ -759,10 +776,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         <LeaveGame
           onStay={() => setLeavingTo(null)}
           onLeave={() => {
-            // Go where Back was going, and forget the game, so Forward can't restart it.
+            // Go where Back was going (or Home), and forget the game, so Forward can't restart it.
             setLeaveGuard(null);
             setCurrentGame(null);
-            window.history.back();
+            if (leavingTo === HOME) navigate("/");
+            else window.history.back();
           }}
         />
       )}

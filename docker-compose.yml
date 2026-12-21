@@ -23,7 +23,8 @@ services:
       PAUSED_CLOSE_MINUTES: ${PAUSED_CLOSE_MINUTES:-30}
       FINISHED_CLOSE_MINUTES: ${FINISHED_CLOSE_MINUTES:-10}
       # Protection (docs/proposals/0005-server-protection.md). Set CREATE_KEY in Dokploy: only
-      # people who know it can create rooms; anyone with a room link can join.
+      # people who know it can create rooms; anyone with a room link can join. Letters and numbers
+      # only (openssl rand -hex 16): .env files mangle #, spaces, quotes and $.
       CREATE_KEY: ${CREATE_KEY:-}
       MAX_ROOMS: ${MAX_ROOMS:-200}
       MAX_ROOMS_PER_GUEST: ${MAX_ROOMS_PER_GUEST:-2}

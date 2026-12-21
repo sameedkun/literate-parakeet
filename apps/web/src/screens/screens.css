@@ -416,6 +416,10 @@ a.button {
 .token-options button.on {
   border-color: var(--edge);
 }
+.token-options button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
 .setup-note {
   margin: 10px 0 0;
   font-size: var(--step--1);
