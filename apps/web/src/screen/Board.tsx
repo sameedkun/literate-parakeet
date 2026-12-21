@@ -1,5 +1,5 @@
 import type { estates } from "@game/engine";
-import { Hotel, House, Lock } from "lucide-react";
+import { House, Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { tileCell, tileSide } from "../debug/geometry";
 import { fitGroup } from "../game/fit";
@@ -278,9 +278,8 @@ function Tile({
       />
     </span>
   );
-  // Phone tiles, and the left and right columns of larger boards (where the band is too narrow
-  // for building icons): a chip with a house icon and the count, or an H for a hotel.
-  const sideColumn = side === "left" || side === "right";
+  // Buildings on every board: a chip with a house icon and the count, or an H for a hotel (in
+  // the status row on phones, beside the owner's badge on larger boards).
   const buildChip = ps && ps.buildings > 0 && (
     <span
       className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}
@@ -312,21 +311,7 @@ function Tile({
       aria-label={label}
       data-tile={index}
     >
-      {group && (
-        <span className="band">
-          {!compact && !sideColumn && ps && ps.buildings > 0 && (
-            <span className="buildings">
-              {ps.buildings === 5 ? (
-                <Hotel className="hotel" aria-hidden="true" />
-              ) : (
-                Array.from({ length: ps.buildings }, (_, k) => (
-                  <House key={k} className="house" aria-hidden="true" />
-                ))
-              )}
-            </span>
-          )}
-        </span>
-      )}
+      {group && <span className="band" />}
       <span className="body">
         <span className="label">
           <TileIcon map={map} index={index} className="tile-icon" />
@@ -369,7 +354,7 @@ function Tile({
                   price && <span className="tile-price num">{price}</span>
                 )}
                 {!compact && ownerFlag}
-                {!compact && sideColumn && buildChip}
+                {!compact && buildChip}
               </span>
             )}
           </span>

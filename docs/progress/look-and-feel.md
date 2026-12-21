@@ -133,3 +133,11 @@
 - **Layout check:** the chip rule now covers the price-row chip, every viewport must check a
   side-column chip, and a price row with a chip must stay inside its tile. Wider price rows
   without a chip already stick out a little on tablets (I-029, logged, not changed here).
+
+## 2026-12-21 — PR 8: one building chip on every side
+
+- The re-check after PR 42 found the top and bottom rows of larger boards still drew buildings as
+  small icons in the colour band, while the side columns used chips. Every board now shows the
+  same chip everywhere (house icon and count, or "H"): in the status row on phones and beside the
+  owner badge on larger boards. The band only shows the group colour. Boards under 900 px hide
+  the purchase price on any built lot (not just side lots) so the chip fits.

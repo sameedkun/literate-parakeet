@@ -7,8 +7,8 @@
  * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
  * jail cell, a piece or the lane's badges cover it. On every board, each lot's colour band must
  * be at least BAND_MIN px thick and stand out from its tile at 3 : 1, and on phones a piece,
- * the owner's badge and the buildings or mortgage badge never overlap. A house chip (phones, and
- * the left and right columns of larger boards) shows the house icon and the count (a hotel chip
+ * the owner's badge and the buildings or mortgage badge never overlap. A house chip (in the status
+ * row on phones, in the price row on larger boards) shows the house icon and the count (a hotel chip
  * an H) without stretching, and every run checks at least one on a left or right column tile. Player cards and chips never cut
  * text off. A phone and a laptop
  * size also run in dark mode, and every map also gets a late game (buildings, mortgages).
@@ -103,8 +103,8 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
         const hasPrice = /, (\\$|₨|¥)[0-9]/.test(tile.getAttribute("aria-label") ?? "");
         const price = tile.querySelector(".tile-price, .stamp");
         if (!visible(name) || !name.textContent.trim()) missing.push(label + " (name)");
-        // A side-column lot with buildings may drop its price on narrower boards, for the chip.
-        const chipInstead = visible(tile.querySelector(".price-row .build-chip")) && /side-(left|right)/.test(tile.className);
+        // A lot with buildings may drop its price on narrower boards, for the chip.
+        const chipInstead = visible(tile.querySelector(".price-row .build-chip"));
         if (hasPrice && !visible(price) && !chipInstead) missing.push(label + " (price)");
         if (tile.classList.contains("name-overflow")) issues.push(\`\${label}: even the short name does not fit\`);
         if (!name) continue;
@@ -201,7 +201,7 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
             if (parts[i].kind !== parts[j].kind && overlap(parts[i].r, parts[j].r))
               issues.push(\`\${label}: \${parts[i].kind} and \${parts[j].kind} overlap\`);
       }
-      // A house chip (phones, and the side columns of larger boards) shows the house icon and the
+      // A house chip (status row on phones, price row on larger boards) shows the house icon and the
       // count, a hotel chip an H; neither stretches. Counts the side-column house chips checked,
       // so a run without any fails.
       let sideHouseChips = 0;
