@@ -30,3 +30,13 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
 - **Thread 1, icon:** a tilted yellow tile with a white "W" in the ink-outline style of the logo; no badge dot
   (it read as a notification). Favicon is the tile without the sky background.
 - **Thread 1, code names:** stay `estates` (packages, storage keys, room name) so nothing installed breaks.
+- **Thread 2, where "Who owns what" lives:** a button on phones; on larger screens a click on
+  a player's card (or the O key) instead of another button, because the 1366×650 side column
+  has no room for one more row (the laptop e2e caught it). Thread 5's "click a player to see
+  their properties" can build on this.
+- **Thread 2, tile labels:** uppercase, 2–5 letters, city codes where people know them (LHR,
+  KHI, ISB, DGK, NRT). Card tiles repeat their deck's label (FUND, QSMT, KUJI); Go To Jail is
+  "JAIL!" to tell it from Jail. Narrow side tiles on phones show 5-letter labels quite small;
+  zoom covers that.
+- **Thread 2, double-tap delay:** a tap on a tile opens its card after 300 ms (to tell it from a
+  double tap). Only on touch, only for tiles.
