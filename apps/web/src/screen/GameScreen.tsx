@@ -25,6 +25,7 @@ import { PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
 import { Board } from "./Board";
 import { Inspector } from "./Inspector";
+import { Owners } from "./Owners";
 import { Log } from "./Log";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
 import { OfferDialog } from "./OfferDialog";
@@ -126,6 +127,8 @@ export interface OnlineGame {
   store: GameStore;
   /** Top bar: what this game is (room code, board, rules). */
   info: string;
+  /** Top bar: the way out of the room (asks first while the player is still in the game). */
+  exit: { label: string; onClick: () => void };
   /** Next to each player's name: connection and clock. */
   badge: (playerId: string) => ReactNode;
   /** Above this player's buttons while it's their move: the time they have left. */
@@ -237,7 +240,13 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     !online && !!source && !("params" in source) && startAt() === null,
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "trades" | null>(null);
+  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | "trades" | null>(null);
+  /** "Who owns what" opened from a player's card starts at that player. */
+  const [ownersFor, setOwnersFor] = useState<string | null>(null);
+  const openOwners = (playerId: string | null = null) => {
+    setOwnersFor(playerId);
+    setSheet("owners");
+  };
   const [sideTab, setSideTab] = useState<"log" | "trades" | "chat">("log");
   const chatOpen = (sheet === "chat" && chatInSheet) || (sideTab === "chat" && !chatInSheet);
   const onChatSeen = online?.onChatSeen;
@@ -336,11 +345,23 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     await autosave.saver?.flush();
     navigate("/");
   };
+  /** Where "Leave game" goes from the Home button, rather than where Back was going. */
+  const HOME = "#home";
 
   // Where the browser blocks storage, leaving a game with humans in it loses it: ask first
   // (reload, close, Back). Elsewhere the game is saved after every action.
   const unsaved = autosave.works === false && humans > 0 && !snap.committed.result && !endedEarly;
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  // Top bar: always a way out. Watching bots just stops; a game here is saved first (or, where
+  // it can't be saved, the player is asked); online, the room decides (leave or quit).
+  const exit = online
+    ? online.exit
+    : watching
+      ? { label: "Stop watching", onClick: () => navigate("/") }
+      : {
+          label: "Home",
+          onClick: () => (unsaved ? setLeavingTo(HOME) : void saveAndExit()),
+        };
   useEffect(() => {
     if (!unsaved) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -356,8 +377,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   }, [unsaved]);
 
   // Keyboard (proposal 0002 §8): Esc closes dialogs; R roll, B buy, A auction, E end turn,
-  // T trade, M manage, unless Settings turns single-key shortcuts off. The trade dialog handles
-  // its own Esc.
+  // T trade, M manage, O who owns what, unless Settings turns single-key shortcuts off. The trade
+  // dialog handles its own Esc.
   // Re-bound on every render (cheap), so the handler always sees the current game.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -370,6 +391,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key.toLowerCase() === "o" && !overlay && !sheet) {
+        e.preventDefault();
+        openOwners();
+        return;
+      }
       if (overlay || sheet || !snap.human || snap.animating || snap.handover) return;
       const legal = snap.human.legal;
       const has = (type: estates.LegalAction["type"]) => legal.some((l) => l.type === type);
@@ -411,6 +437,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
     if (sheetLayout) setSheet("tile");
+  };
+  /** From "Who owns what": show that lot's card (a sheet on smaller screens, the side panel on large). */
+  const showTile = (tile: number) => {
+    setSelected(tile);
+    setSheet(sheetLayout ? "tile" : null);
   };
   const newWatch = (patch: Partial<GameParams>) => {
     if (!snap.params) return;
@@ -469,6 +500,12 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           onClick={online ? () => setOverlay("menu") : openMenu}
         >
           Menu
+        </button>
+      )}
+      {/* Larger screens open it from a player's card (or O), keeping the side column short. */}
+      {where === "phone" && (
+        <button type="button" className="button" onClick={() => openOwners()}>
+          Who owns what
         </button>
       )}
       {withSpeed && !finished && speed(where)}
@@ -549,7 +586,10 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   return (
     <div className="game" data-map={map.id}>
       <header className="topbar">
-        <h1 className="wordmark">Estates</h1>
+        <button type="button" className="button small topbar-exit" onClick={exit.onClick}>
+          {exit.label}
+        </button>
+        <h1 className="wordmark">WayPlay</h1>
         <p className="topbar-info">
           {online
             ? online.info
@@ -568,7 +608,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       </header>
 
       <aside className="rail-players">
-        <PlayerList snap={snap} badge={online?.badge} />
+        <PlayerList snap={snap} badge={online?.badge} onOpen={openOwners} />
         {online?.reactions && <div className="rail-reactions">{online.reactions.bar}</div>}
         <p className="bank">
           {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
@@ -578,7 +618,12 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       </aside>
 
       <div className="strip">
-        <PlayerStrip snap={snap} reducedMotion={reducedMotion} badge={online?.badge} />
+        <PlayerStrip
+          snap={snap}
+          reducedMotion={reducedMotion}
+          badge={online?.badge}
+          onOpen={openOwners}
+        />
       </div>
 
       <main className="board-col">
@@ -704,7 +749,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
             className="sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={{ log: "Log", chat: "Chat", trades: "Trades", tile: "Tile" }[sheet]}
+            aria-label={
+              { log: "Log", chat: "Chat", trades: "Trades", owners: "Who owns what", tile: "Tile" }[
+                sheet
+              ]
+            }
             onClick={(e) => e.stopPropagation()}
           >
             <button type="button" className="button sheet-close" onClick={() => setSheet(null)}>
@@ -718,6 +767,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               <div className="sheet-trades">
                 <TradeFeed state={s} trades={snap.trades} />
               </div>
+            ) : sheet === "owners" ? (
+              <Owners state={s} focusPlayer={ownersFor} onSelectTile={showTile} />
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
@@ -766,10 +817,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         <LeaveGame
           onStay={() => setLeavingTo(null)}
           onLeave={() => {
-            // Go where Back was going, and forget the game, so Forward can't restart it.
+            // Go where Back was going (or Home), and forget the game, so Forward can't restart it.
             setLeaveGuard(null);
             setCurrentGame(null);
-            window.history.back();
+            if (leavingTo === HOME) navigate("/");
+            else window.history.back();
           }}
         />
       )}

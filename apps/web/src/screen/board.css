@@ -6,6 +6,30 @@
  * The board fills the space it is given, from 1 : 1.2 (portrait) to 1.6 : 1. On wide, short screens the top and bottom
  * rows get wider tiles, so names fit; in portrait it stays square. Sizes inside use cqmin.
  */
+/*
+ * Touch screens can pinch or double-tap the board to zoom (screen/zoom.ts). Unzoomed, the page
+ * still scrolls by dragging over the board; zoomed, a drag pans the board.
+ */
+.board-zoom {
+  position: relative;
+  touch-action: pan-y;
+  border-radius: calc(var(--radius-board) + 4px);
+}
+.board-zoom.zoomed {
+  overflow: hidden;
+  touch-action: none;
+}
+.board-zoom.zoomed .board-frame {
+  transform-origin: 0 0;
+}
+.zoom-reset {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  box-shadow: var(--shadow-small);
+}
+
 .board-frame {
   container: board / size;
   width: min(100cqw, 160cqh);
@@ -232,13 +256,33 @@
   display: none;
 }
 
-/* Mortgaged: hatched, with a rubber stamp in place of the price. */
+/*
+ * Owned: the tile is tinted in the owner's colour and ringed with it, and carries the owner's
+ * piece (next to the price, or pinned to the outer corner on phone boards).
+ */
+.tile.owned {
+  outline: 2px solid var(--owner);
+  outline-offset: -2px;
+}
+.tile.owned .body {
+  background: color-mix(in srgb, var(--owner) var(--owner-tint), transparent);
+}
+
+/* Mortgaged: faded and hatched, with a rubber stamp in place of the price. */
 .tile.mortgaged .body {
   background: repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 9px);
 }
+.tile.owned.mortgaged .body {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 9px),
+    color-mix(in srgb, var(--owner) calc(var(--owner-tint) / 2), transparent);
+}
 .tile.mortgaged .tile-name,
-.tile.mortgaged .tile-icon {
-  opacity: 0.6;
+.tile.mortgaged .tile-icon,
+.tile.mortgaged .tile-label,
+.tile.mortgaged .band {
+  opacity: 0.45;
+  filter: grayscale(0.8);
 }
 .stamp {
   padding: 0 0.35em;
@@ -432,10 +476,88 @@
   }
 }
 
-/* Unnamed tiles (small boards): icon, band, owner and pieces only. */
+/*
+ * Unnamed tiles (phone boards): band, icon, a tiny label (game/labels.ts), the owner's piece
+ * pinned to the outer corner, and pieces. The label is as large as its box allows, up to 11 px.
+ */
 .tile.unnamed .tile-price,
 .tile.unnamed .stamp {
   display: none;
+}
+.tile-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: min(11px, 92cqh, calc(100cqi / (var(--len) * 0.76)));
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+/*
+ * Phone boards. Layout changes go in this query, not on .unnamed: names are measured on the
+ * first render, before a board is known to be named, so the two must lay out the same there.
+ */
+@container board (max-width: 599px) {
+  .tile .name-box {
+    container-type: size;
+  }
+  .tile .price-row {
+    display: none;
+  }
+  .tile .tile-icon {
+    width: 10px;
+    height: 10px;
+    stroke-width: 2.6;
+  }
+  /* Side tiles are narrow: lots show just the label there, cards and taxes keep their icon. */
+  .side-left:is(.kind-transit, .kind-utility) .tile-icon,
+  .side-right:is(.kind-transit, .kind-utility) .tile-icon {
+    display: none;
+  }
+  .side-corner .tile-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+.owner-pin {
+  position: absolute;
+  z-index: 5;
+  width: 12px;
+  height: 12px;
+  padding: 1.5px;
+  border-width: 1px;
+}
+/* The corner away from the colour band, beside the token lane. */
+.side-bottom .owner-pin {
+  right: 1px;
+  bottom: 1px;
+}
+.side-left .owner-pin {
+  left: 1px;
+  bottom: 1px;
+}
+.side-top .owner-pin {
+  right: 1px;
+  top: 1px;
+}
+.side-right .owner-pin {
+  right: 1px;
+  bottom: 1px;
+}
+/* Mortgaged on a phone board: a stamp-coloured slash across the tile. */
+.mortgage-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--stamp) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
 }
 
 .centre {
@@ -531,9 +653,19 @@
   }
 }
 
-/* Phones: bands stay bold enough to read the colour groups at a glance. */
+/* Phones: bands stay bold enough to read the colour groups at a glance; lanes give up a little
+   height to the labels. */
 @container board (max-width: 560px) {
   .band {
     flex-basis: max(4px, 1.6cqmin);
+  }
+  .lane,
+  .side-left .lane,
+  .side-right .lane {
+    flex-basis: 14px;
+  }
+  .side-left .lane,
+  .side-right .lane {
+    height: 14px;
   }
 }

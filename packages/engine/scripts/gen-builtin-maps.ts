@@ -79,7 +79,12 @@ function buildMap(opts: {
   tax2: { name: string; shortName?: string; amount: number };
   /** Decks, given a lookup from tile id to its index (so card destinations follow the layout). */
   decks: (at: (tileId: string) => number) => DeckDef[];
+  /** Hand-picked tile labels (1–5 characters) in board order, for boards too small for names. */
+  labels: readonly string[];
 }): MapDefinition & { $schema: string } {
+  if (opts.labels.length !== LAYOUT.length) {
+    throw new Error(`${opts.id}: ${opts.labels.length} labels for ${LAYOUT.length} tiles`);
+  }
   const groupPos = opts.groups.map(() => 0);
   let transitIdx = 0;
   let utilityIdx = 0;
@@ -118,7 +123,7 @@ function buildMap(opts: {
     if (!lot || factor === undefined) throw new Error(`group ${group.id} lot ${pos}`);
     const price = round5(base * factor);
     return { kind: "property", ...lot, group: group.id, price, rent: rentCurve(price) };
-  });
+  }).map((tile, i) => ({ ...tile, label: opts.labels[i] }) as TileDef);
   return {
     $schema: "./map.schema.json",
     schemaVersion: 1,
@@ -249,6 +254,13 @@ const classic = buildMap({
   deckB: { id: "fund", name: "Community Fund", shortName: "Fund" },
   tax1: { name: "City Levy", amount: 160 },
   tax2: { name: "Luxury Levy", amount: 80 },
+  // prettier-ignore
+  labels: [
+    "START", "MILL", "FUND", "TANR", "TAX", "N.STN", "WILW", "FORT", "FERRY", "BOAT",
+    "JAIL", "SPICE", "POWER", "CLOTH", "CORN", "E.STN", "SCHOL", "FUND", "LIBR", "OBS",
+    "TOWN", "LANT", "FORT", "CURT", "OPERA", "S.STN", "QUAY", "LIGHT", "WATER", "MARIN",
+    "JAIL!", "ORCH", "ROSE", "FUND", "CONS", "W.STN", "FORT", "SUMT", "LUX", "CROWN",
+  ],
   decks: (at) => [
     {
       id: "fortune",
@@ -440,6 +452,13 @@ const pakistan = buildMap({
   deckB: { id: "baitul-maal", name: "Baitul Maal" },
   tax1: { name: "Income Tax", amount: 160 },
   tax2: { name: "Motorway Toll", shortName: "Toll", amount: 80 },
+  // prettier-ignore
+  labels: [
+    "START", "SKRDU", "MAAL", "GILG", "TAX", "CANTT", "TURB", "QSMT", "GWDR", "QTA",
+    "JAIL", "LRKN", "TRBLA", "SUKR", "HYD", "L.JN", "MRDN", "MAAL", "ABBOT", "PESH",
+    "CHAI", "DGK", "QSMT", "BWP", "MULTN", "P.STN", "SKT", "GRW", "INDUS", "FSD",
+    "JAIL!", "MURR", "PINDI", "MAAL", "LHR", "IQBAL", "QSMT", "ISB", "TOLL", "KHI",
+  ],
   decks: (at) => [
     {
       id: "qismat",
@@ -647,6 +666,13 @@ const japan = buildMap({
   deckB: { id: "matsuri-fund", name: "Matsuri Fund", shortName: "Matsuri" },
   tax1: { name: "Income Tax", amount: 160 },
   tax2: { name: "Expressway Toll", shortName: "Toll", amount: 80 },
+  // prettier-ignore
+  labels: [
+    "START", "AOMRI", "FUND", "SENDI", "TAX", "SHIN", "MATSU", "KUJI", "OKAYM", "HIRO",
+    "JAIL", "NAHA", "DAM", "NGSK", "FUKU", "T.STN", "HAKO", "FUND", "OTARU", "SAPP",
+    "ONSEN", "NGNO", "KUJI", "KNZW", "NGYA", "N.STN", "NIKKO", "KAMA", "BIWA", "YOKO",
+    "JAIL!", "NARA", "KOBE", "FUND", "KYOTO", "NRT", "KUJI", "OSAKA", "TOLL", "TOKYO",
+  ],
   decks: (at) => [
     {
       id: "omikuji",

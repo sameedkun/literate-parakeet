@@ -35,6 +35,14 @@
   paint-order: stroke fill;
   text-shadow: 3px 3px 0 var(--shadow-ink);
 }
+/* The way out (Home, Stop watching, Leave). The negative margins keep it from making the top bar
+   taller than the wordmark: on short screens every pixel of the board column counts. */
+.topbar-exit.button.small {
+  min-height: 32px;
+  margin-block: -5px;
+  padding-block: 0.1em;
+  white-space: nowrap;
+}
 .topbar-info {
   margin: 0;
   font-weight: 800;

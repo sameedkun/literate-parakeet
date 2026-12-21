@@ -28,6 +28,7 @@ import {
   CODE_LENGTH,
   MIN_SEATS,
   REACTIONS,
+  TOKEN_COUNT,
   type Connection,
   type GameSnapshot,
   type RoomError,
@@ -63,6 +64,13 @@ const messages = {
   bot: z.strictObject({ seatId: z.string().max(4), add: z.boolean() }),
   ready: z.strictObject({ ready: z.boolean() }),
   name: z.strictObject({ name: z.string().max(100) }),
+  token: z.strictObject({
+    token: z
+      .number()
+      .int()
+      .min(0)
+      .max(TOKEN_COUNT - 1),
+  }),
   empty: z.strictObject({}).optional(),
   action: z.strictObject({ id: z.string().min(1).max(64), action: z.unknown() }),
   chat: z.strictObject({ text: z.string().max(2000) }),
@@ -146,6 +154,8 @@ export function createEstatesRoom(deps: RoomDeps) {
         state.code = code;
         state.phase = "lobby";
         state.hostId = "";
+        state.gameNo = 0;
+        state.endedBy = "";
         state.settings = new SettingsState();
         state.seats = new ArraySchema<SeatState>();
         state.clocks = new ArraySchema<ClockState>();
@@ -191,6 +201,7 @@ export function createEstatesRoom(deps: RoomDeps) {
         seat.name = name;
         seat.isBot = false;
         seat.ready = false;
+        seat.token = this.freeToken();
         this.sessions.set(seat.seatId, client.sessionId);
       }
       this.attach(seat);
@@ -282,6 +293,7 @@ export function createEstatesRoom(deps: RoomDeps) {
           seat.name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${seatId}`;
           seat.ready = true;
           seat.connection = "bot";
+          seat.token = this.freeToken();
         } else {
           if (!seat.isBot) return this.fail(client, "INVALID", "That seat isn't a bot");
           this.clearSeat(seat);
@@ -305,9 +317,42 @@ export function createEstatesRoom(deps: RoomDeps) {
         void this.updateListing();
       });
 
+      this.onMessage("lobby:token", messages.token, (client, { token }) => {
+        const seat = this.requireSeat(client);
+        if (!seat || !this.requirePhase(client, "lobby")) return;
+        const owner = this.state.seats.find((s) => s.connection !== "" && s.token === token);
+        if (owner && owner !== seat) {
+          return this.fail(client, "SEAT_TAKEN", `${owner.name} has that piece`);
+        }
+        seat.token = token;
+      });
+
       this.onMessage("lobby:start", messages.empty, (client) => {
         if (!this.requireHost(client) || !this.requirePhase(client, "lobby")) return;
         this.start(client);
+      });
+
+      this.onMessage("room:end", messages.empty, (client) => {
+        if (!this.requireHost(client) || !this.requirePhase(client, "playing")) return;
+        if (!this.game) return;
+        this.state.endedBy = "host";
+        const r = this.game.endNow();
+        if (!r.ok) {
+          this.state.endedBy = "";
+          this.fail(client, "INVALID", r.error.message);
+        }
+      });
+
+      this.onMessage("room:lobby", messages.empty, (client) => {
+        if (!this.requireHost(client) || !this.requirePhase(client, "finished")) return;
+        this.backToLobby();
+      });
+
+      this.onMessage("room:rematch", messages.empty, (client) => {
+        if (!this.requireHost(client) || !this.requirePhase(client, "finished")) return;
+        this.backToLobby();
+        // Everyone in the rematch just played together: no ready check.
+        this.start(client, { skipReady: true });
       });
 
       this.onMessage("game:action", messages.action, (client, { id, action }) => {
@@ -384,12 +429,14 @@ export function createEstatesRoom(deps: RoomDeps) {
 
     // --- game -------------------------------------------------------------------------------
 
-    private start(client: GuestClient): void {
+    private start(client: GuestClient, opts: { skipReady?: boolean } = {}): void {
       const taken = this.state.seats.filter((s) => s.connection !== "");
       if (taken.length < MIN_SEATS) {
         return this.fail(client, "NOT_READY", `At least ${MIN_SEATS} players are needed`);
       }
-      const notReady = taken.filter((s) => !s.isBot && !s.ready && s.guestId !== this.state.hostId);
+      const notReady = opts.skipReady
+        ? []
+        : taken.filter((s) => !s.isBot && !s.ready && s.guestId !== this.state.hostId);
       if (notReady.length > 0) {
         return this.fail(
           client,
@@ -397,10 +444,20 @@ export function createEstatesRoom(deps: RoomDeps) {
           `Waiting for ${notReady.map((s) => s.name).join(", ")}`,
         );
       }
-      // Seats become p1..pN in lobby order; empty seats go away.
+      // Seats become p1..pN in lobby order; empty seats go away. Every seat has its own token.
       const seats = new ArraySchema<SeatState>();
       const sessions = new Map<string, string>();
+      const used = new Set<number>();
+      for (const s of taken) {
+        if (s.token >= 0 && !used.has(s.token)) used.add(s.token);
+        else s.token = -1;
+      }
       taken.forEach((s, i) => {
+        let token = s.token;
+        if (token < 0) {
+          token = [...Array(TOKEN_COUNT).keys()].find((t) => !used.has(t)) ?? i;
+          used.add(token);
+        }
         const seat = new SeatState();
         Object.assign(seat, {
           seatId: `p${i + 1}`,
@@ -410,6 +467,7 @@ export function createEstatesRoom(deps: RoomDeps) {
           ready: true,
           connection: s.connection,
           holdEndsAt: s.holdEndsAt,
+          token,
         });
         const session = this.sessions.get(s.seatId);
         if (session) sessions.set(seat.seatId, session);
@@ -429,6 +487,9 @@ export function createEstatesRoom(deps: RoomDeps) {
       };
       this.game = GameHost.start(setup, this.hostOptions());
       this.state.phase = "playing";
+      this.state.gameNo += 1;
+      this.state.endedBy = "";
+      this.closing = false;
       this.autoDispose = false;
       for (const c of this.clients) this.sendTo(c, "game:snapshot", this.snapshotFor(c));
       this.syncClocks(this.game.clockList);
@@ -455,10 +516,40 @@ export function createEstatesRoom(deps: RoomDeps) {
       this.closing = true;
       void store.delete(this.roomId).catch((e: unknown) => console.error("Delete failed:", e));
       if (this.pausedCloseTimer) clearTimeout(this.pausedCloseTimer);
+      this.pausedCloseTimer = null;
       this.finishedTimer = setTimeout(
         () => void this.disconnect(CLOSE_ROOM_CLOSED),
         config.finishedCloseMs,
       );
+      // The results stay up while anyone is here; once everyone has gone, the room closes.
+      this.autoDispose = true;
+      void this.updateListing();
+    }
+
+    /**
+     * After a game: everyone still here (connected, or dropped and within their hold) and the bots
+     * go back to the lobby with the same settings, ready to change them and start again. Players
+     * who left or were removed lose their seat; removed players stay banned.
+     */
+    private backToLobby(): void {
+      if (this.finishedTimer) clearTimeout(this.finishedTimer);
+      this.finishedTimer = null;
+      this.game?.dispose();
+      this.game = null;
+      this.kicked.clear();
+      for (const seat of this.state.seats) {
+        if (seat.isBot) continue;
+        if (seat.connection === "online" || seat.connection === "held") seat.ready = false;
+        else this.clearSeat(seat);
+      }
+      this.state.phase = "lobby";
+      this.state.clocks = new ArraySchema<ClockState>();
+      this.state.paused = false;
+      this.state.endedBy = "";
+      this.closing = false;
+      this.autoDispose = true;
+      this.resizeSeats(this.settings.seatCount);
+      this.ensureHost();
       void this.updateListing();
     }
 
@@ -471,6 +562,8 @@ export function createEstatesRoom(deps: RoomDeps) {
         serverNow: Date.now(),
         recent: game.recentEvents,
         trades: game.tradeHistory,
+        tokens: Object.fromEntries(this.state.seats.map((s) => [s.seatId, s.token])),
+        gameNo: this.state.gameNo,
         ...(game.stats ? { stats: game.stats } : {}),
       };
     }
@@ -554,6 +647,7 @@ export function createEstatesRoom(deps: RoomDeps) {
       seat.ready = false;
       seat.connection = "";
       seat.holdEndsAt = 0;
+      seat.token = -1;
     }
 
     /** Host hand-over, pausing and saving after any change to who is connected. */
@@ -610,6 +704,7 @@ export function createEstatesRoom(deps: RoomDeps) {
             ready: from.ready,
             connection: from.connection,
             holdEndsAt: from.holdEndsAt,
+            token: from.token,
           });
           const session = this.sessions.get(from.seatId);
           if (session) sessions.set(seat.seatId, session);
@@ -621,6 +716,7 @@ export function createEstatesRoom(deps: RoomDeps) {
             ready: false,
             connection: "",
             holdEndsAt: 0,
+            token: -1,
           });
         }
         seats.push(seat);
@@ -637,6 +733,13 @@ export function createEstatesRoom(deps: RoomDeps) {
 
     private freeSeat(): SeatState | undefined {
       return this.state.seats.find((s) => s.connection === "");
+    }
+
+    /** The first piece and colour no taken seat has. */
+    private freeToken(): number {
+      const used = new Set(this.state.seats.filter((s) => s.connection !== "").map((s) => s.token));
+      for (let t = 0; t < TOKEN_COUNT; t++) if (!used.has(t)) return t;
+      return 0;
     }
 
     private seatOfGuest(guestId: string): SeatState | undefined {
@@ -731,6 +834,7 @@ export function createEstatesRoom(deps: RoomDeps) {
         isBot: s.isBot,
         connection: (s.connection || "bot") as Connection,
         kicked: this.kicked.has(s.seatId),
+        token: s.token,
       }));
       return {
         v: 1,
@@ -742,6 +846,7 @@ export function createEstatesRoom(deps: RoomDeps) {
         game: this.game.record(),
         mutes: Object.fromEntries([...this.chat.mutes].map(([k, v]) => [k, [...v]])),
         bans: [...this.bans],
+        gameNo: this.state.gameNo,
       };
     }
 
@@ -768,12 +873,14 @@ export function createEstatesRoom(deps: RoomDeps) {
       state.code = record.code;
       state.phase = "playing";
       state.hostId = record.hostId;
+      state.gameNo = record.gameNo ?? 1;
+      state.endedBy = "";
       state.settings = new SettingsState();
       state.clocks = new ArraySchema<ClockState>();
       state.seats = new ArraySchema<SeatState>();
       this.setState(state);
       this.writeSettings();
-      for (const r of record.seats) {
+      for (const [i, r] of record.seats.entries()) {
         const seat = new SeatState();
         const human = r.guestId !== "" && !r.kicked;
         Object.assign(seat, {
@@ -784,6 +891,7 @@ export function createEstatesRoom(deps: RoomDeps) {
           ready: true,
           connection: human && r.connection !== "bot" ? "held" : "bot",
           holdEndsAt: 0,
+          token: r.token ?? i,
         });
         if (r.kicked) this.kicked.add(r.seatId);
         state.seats.push(seat);

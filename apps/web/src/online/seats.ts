@@ -2,11 +2,18 @@
 import { MIN_SEATS, type RoomStateInfo, type SeatInfo } from "@game/server/protocol";
 import { formatLeft } from "./clock";
 
-/** Seat colours follow the order of the filled seats, as the game's player order will. */
+/**
+ * Each filled seat's piece and colour (token index): the one it picked, or, from a server that
+ * doesn't send tokens, the order of the filled seats.
+ */
 export function seatColors(seats: readonly SeatInfo[]): Map<string, number> {
   const out = new Map<string, number>();
   let i = 0;
-  for (const s of seats) if (s.connection !== "") out.set(s.seatId, i++);
+  for (const s of seats) {
+    if (s.connection === "") continue;
+    out.set(s.seatId, s.token !== undefined && s.token >= 0 ? s.token : i);
+    i++;
+  }
   return out;
 }
 

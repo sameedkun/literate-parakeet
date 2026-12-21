@@ -3,9 +3,14 @@ import { WebSocketTransport } from "@colyseus/ws-transport";
 import type { ServerConfig } from "./config";
 import { guardHttp } from "./http-guard";
 import { Limits } from "./limits";
-import { ESTATES_ROOM, LOBBY_ROOM } from "./protocol";
+import { ESTATES_ROOM, LOBBY_ROOM, type ServerInfo } from "./protocol";
 import { createEstatesRoom } from "./room/EstatesRoom";
 import { FileStore, MemoryStore, type RoomRecord, type RoomStore } from "./store";
+
+interface JsonResponse {
+  json(body: unknown): void;
+  setHeader(name: string, value: string): void;
+}
 
 export interface RunningServer {
   server: Server;
@@ -41,8 +46,16 @@ export async function startServer(
     transport,
     gracefullyShutdown: opts.exitOnShutdown ?? true,
     express: (app) => {
-      app.get("/health", (_req: unknown, res: { json(body: unknown): void }) => {
+      app.get("/health", (_req: unknown, res: JsonResponse) => {
         res.json({ ok: true });
+      });
+      // What the client needs before joining: whether "Create a room" asks for the invite key.
+      // Public information, so any origin may read it (the dev client runs on another port).
+      app.get("/info", (_req: unknown, res: JsonResponse) => {
+        const info: ServerInfo = { createKeyRequired: config.createKey !== null };
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "no-store");
+        res.json(info);
       });
     },
   });

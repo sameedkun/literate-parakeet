@@ -7,7 +7,15 @@ import type { GameHost } from "../src/host/GameHost";
 import type { RoomStateInfo } from "../src/protocol";
 import type { RunningServer } from "../src/server";
 import { FileStore, type MemoryStore } from "../src/store";
-import { autoplay, boot, type Player, sleep, TestClients, waitUntil } from "./helpers";
+import {
+  autoplay,
+  boot,
+  type Player,
+  sleep,
+  startGame as startGameWith,
+  TestClients,
+  waitUntil,
+} from "./helpers";
 
 let srv: RunningServer | null = null;
 let clients: TestClients | null = null;
@@ -25,39 +33,8 @@ afterEach(async () => {
 const serverRoom = (code: string) =>
   matchMaker.getLocalRoomById(code) as unknown as { state: RoomStateInfo; game: GameHost };
 
-async function startGame(opts: {
-  humans: string[];
-  bots?: number;
-  tweaks?: object;
-  preset?: string;
-}): Promise<Player[]> {
-  const c = clients as TestClients;
-  const seatCount = opts.humans.length + (opts.bots ?? 0);
-  const host = await c.create(opts.humans[0]!, {
-    presetId: opts.preset ?? "classic",
-    seatCount,
-    tweaks: { randomizeTurnOrder: false, ...opts.tweaks },
-  });
-  const players = [host];
-  for (const name of opts.humans.slice(1)) {
-    const p = await c.join(host.room.roomId, name);
-    p.room.send("lobby:ready", { ready: true });
-    players.push(p);
-  }
-  await waitUntil(
-    () =>
-      host.state.seats.filter((s) => s.connection === "online" && (s.ready || s === host.mySeat()))
-        .length === players.length,
-    5000,
-    "everyone ready",
-  );
-  for (let i = 0; i < (opts.bots ?? 0); i++) {
-    host.room.send("lobby:bot", { seatId: `p${players.length + i + 1}`, add: true });
-  }
-  await waitUntil(() => host.state.seats.filter((s) => s.isBot).length === (opts.bots ?? 0));
-  host.room.send("lobby:start", {});
-  await Promise.all(players.map((p) => p.next("game:snapshot")));
-  return players;
+function startGame(opts: Parameters<typeof startGameWith>[1]): Promise<Player[]> {
+  return startGameWith(clients as TestClients, opts);
 }
 
 const finished = (ps: Player[]) => ps.every((p) => p.view?.result);

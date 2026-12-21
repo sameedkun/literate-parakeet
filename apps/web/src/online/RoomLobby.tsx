@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { RULE_GROUPS, type RuleMeta } from "../game/rules-meta";
 import { PieceIcon } from "../screen/art/Pieces";
 import { PIECES, PLAYER_COLORS } from "../screen/theme";
-import { RuleControl } from "../screens/Setup";
+import { RuleControl, TokenPicker } from "../screens/Setup";
+import { cleanName, saveName } from "./identity";
 import { Chat } from "./Chat";
 import { formatLeft, useNow } from "./clock";
 import type { OnlineSession, SessionView } from "./session";
@@ -86,6 +87,8 @@ export function RoomLobby({
                   isHost={isHost}
                   muted={view.muted.includes(seat.guestId)}
                   session={session}
+                  colors={colors}
+                  disabled={reconnecting}
                 />
               ))}
             </ol>
@@ -184,6 +187,8 @@ function SeatRow({
   isHost,
   muted,
   session,
+  colors,
+  disabled,
 }: {
   seat: SeatInfo;
   color: number | undefined;
@@ -192,8 +197,12 @@ function SeatRow({
   isHost: boolean;
   muted: boolean;
   session: OnlineSession;
+  /** Every filled seat's token, for the pieces other players have. */
+  colors: ReadonlyMap<string, number>;
+  disabled: boolean;
 }) {
   const [confirmKick, setConfirmKick] = useState(false);
+  const [editing, setEditing] = useState(false);
   const now = useNow(500, seat.connection === "held");
   if (seat.connection === "") {
     return (
@@ -233,18 +242,57 @@ function SeatRow({
       className={`seat-row${seat.ready || host || seat.isBot ? " ready" : ""}`}
       style={{ "--who": PLAYER_COLORS[i % PLAYER_COLORS.length] } as CSSProperties}
     >
-      <span className="seat-piece">
-        <PieceIcon
-          piece={PIECES[i % PIECES.length] ?? "star"}
-          color={PLAYER_COLORS[i % PLAYER_COLORS.length] ?? "#888"}
-          label=""
-          decorative
+      {mine && !disabled ? (
+        <TokenPicker
+          value={i}
+          onChange={(token) => session.setToken(token)}
+          taken={
+            new Map(
+              room.seats
+                .filter((x) => x.connection !== "" && x.seatId !== seat.seatId)
+                .flatMap((x) => {
+                  const t = colors.get(x.seatId);
+                  return t === undefined ? [] : [[t, x.name] as const];
+                }),
+            )
+          }
         />
-      </span>
-      <span className="seat-name">
-        {seat.name}
-        {tags.length > 0 && <span className="seat-tags"> ({tags.join(", ")})</span>}
-      </span>
+      ) : (
+        <span className="seat-piece">
+          <PieceIcon
+            piece={PIECES[i % PIECES.length] ?? "star"}
+            color={PLAYER_COLORS[i % PLAYER_COLORS.length] ?? "#888"}
+            label=""
+            decorative
+          />
+        </span>
+      )}
+      {mine && editing ? (
+        <NameEditor
+          name={seat.name}
+          onDone={(name) => {
+            setEditing(false);
+            if (name && name !== seat.name) {
+              saveName(name);
+              session.setName(name);
+            }
+          }}
+        />
+      ) : (
+        <span className="seat-name">
+          {seat.name}
+          {tags.length > 0 && <span className="seat-tags"> ({tags.join(", ")})</span>}
+          {mine && !disabled && (
+            <button
+              type="button"
+              className="button small seat-rename"
+              onClick={() => setEditing(true)}
+            >
+              Change name
+            </button>
+          )}
+        </span>
+      )}
       {state && <span className={`seat-pill seat-state${seat.ready ? " on" : ""}`}>{state}</span>}
       <span className="seat-actions">
         {isHost && seat.isBot && (
@@ -291,6 +339,43 @@ function SeatRow({
         )}
       </span>
     </li>
+  );
+}
+
+/** Your name in the lobby: Enter or leaving the field saves it, Escape keeps the old one. */
+function NameEditor({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+  const [value, setValue] = useState(name);
+  const done = useRef(false);
+  const finish = (next: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(next);
+  };
+  return (
+    <form
+      className="seat-name seat-name-edit"
+      onSubmit={(e) => {
+        e.preventDefault();
+        finish(cleanName(value) || null);
+      }}
+    >
+      <input
+        className="name-input"
+        aria-label="Your name"
+        value={value}
+        maxLength={20}
+        autoFocus
+        autoComplete="nickname"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => finish(cleanName(value) || null)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") finish(null);
+        }}
+      />
+      <button type="submit" className="button small" disabled={!cleanName(value)}>
+        Save
+      </button>
+    </form>
   );
 }
 

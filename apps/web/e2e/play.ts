@@ -1,5 +1,5 @@
 /**
- * Plays Estates through the UI the way a person would: Setup's fields, then the visible buttons.
+ * Plays WayPlay through the UI the way a person would: Setup's fields, then the visible buttons.
  * With a fixed seed and the same choices every run is the same game.
  *
  * The seeds in the tests were picked by simulating Setup's default seats with this policy (the

@@ -13,6 +13,8 @@ export const SeatState = schema(
     connection: t.string(),
     /** Epoch ms when a held seat is handed to a bot (or freed, in the lobby); 0 otherwise. */
     holdEndsAt: t.number(),
+    /** The piece and colour this seat plays with (0..7, as on the setup screen); -1 for none. */
+    token: t.number(),
   },
   "SeatState",
 );
@@ -54,6 +56,10 @@ export const RoomState = schema(
     seats: t.array(SeatState),
     clocks: t.array(ClockState),
     paused: t.boolean(),
+    /** Counts the games started in this room, so clients can tell a rematch from a resync. */
+    gameNo: t.number(),
+    /** How the last game ended early, if it did: "host" (the host ended it) or "". */
+    endedBy: t.string(),
   },
   "RoomState",
 );

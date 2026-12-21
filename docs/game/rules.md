@@ -1,4 +1,4 @@
-# Game rules — "Estates" (working name)
+# Game rules — WayPlay's property-trading game (code name `estates`)
 
 Every rule, its config key (`RuleConfig`, `packages/engine/src/games/estates/config/rules.ts`),
 its default, and the exact behaviour. Everything here is implemented and tested in

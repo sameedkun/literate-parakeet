@@ -60,7 +60,8 @@
   "tiles": [
     {
       "kind": "go",
-      "name": "Start"
+      "name": "Start",
+      "label": "START"
     },
     {
       "kind": "property",
@@ -75,12 +76,14 @@
         150,
         255,
         360
-      ]
+      ],
+      "label": "SKRDU"
     },
     {
       "kind": "card",
       "name": "Baitul Maal",
-      "deck": "baitul-maal"
+      "deck": "baitul-maal",
+      "label": "MAAL"
     },
     {
       "kind": "property",
@@ -95,12 +98,14 @@
         175,
         300,
         420
-      ]
+      ],
+      "label": "GILG"
     },
     {
       "kind": "tax",
       "name": "Income Tax",
-      "amount": 160
+      "amount": 160,
+      "label": "TAX"
     },
     {
       "kind": "transit",
@@ -113,7 +118,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "CANTT"
     },
     {
       "kind": "property",
@@ -128,12 +134,14 @@
         205,
         345,
         480
-      ]
+      ],
+      "label": "TURB"
     },
     {
       "kind": "card",
       "name": "Qismat",
-      "deck": "qismat"
+      "deck": "qismat",
+      "label": "QSMT"
     },
     {
       "kind": "property",
@@ -148,7 +156,8 @@
         220,
         365,
         510
-      ]
+      ],
+      "label": "GWDR"
     },
     {
       "kind": "property",
@@ -163,11 +172,13 @@
         235,
         385,
         540
-      ]
+      ],
+      "label": "QTA"
     },
     {
       "kind": "jail",
-      "name": "Jail"
+      "name": "Jail",
+      "label": "JAIL"
     },
     {
       "kind": "property",
@@ -182,7 +193,8 @@
         265,
         430,
         600
-      ]
+      ],
+      "label": "LRKN"
     },
     {
       "kind": "utility",
@@ -193,7 +205,8 @@
       "diceMultiplier": [
         5,
         12
-      ]
+      ],
+      "label": "TRBLA"
     },
     {
       "kind": "property",
@@ -208,7 +221,8 @@
         275,
         455,
         630
-      ]
+      ],
+      "label": "SUKR"
     },
     {
       "kind": "property",
@@ -223,7 +237,8 @@
         305,
         495,
         685
-      ]
+      ],
+      "label": "HYD"
     },
     {
       "kind": "transit",
@@ -235,7 +250,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "L.JN"
     },
     {
       "kind": "property",
@@ -250,12 +266,14 @@
         350,
         560,
         770
-      ]
+      ],
+      "label": "MRDN"
     },
     {
       "kind": "card",
       "name": "Baitul Maal",
-      "deck": "baitul-maal"
+      "deck": "baitul-maal",
+      "label": "MAAL"
     },
     {
       "kind": "property",
@@ -270,7 +288,8 @@
         380,
         605,
         825
-      ]
+      ],
+      "label": "ABBOT"
     },
     {
       "kind": "property",
@@ -285,11 +304,13 @@
         415,
         645,
         880
-      ]
+      ],
+      "label": "PESH"
     },
     {
       "kind": "freeParking",
-      "name": "Chai Dhaba"
+      "name": "Chai Dhaba",
+      "label": "CHAI"
     },
     {
       "kind": "property",
@@ -305,12 +326,14 @@
         475,
         730,
         990
-      ]
+      ],
+      "label": "DGK"
     },
     {
       "kind": "card",
       "name": "Qismat",
-      "deck": "qismat"
+      "deck": "qismat",
+      "label": "QSMT"
     },
     {
       "kind": "property",
@@ -325,7 +348,8 @@
         505,
         770,
         1040
-      ]
+      ],
+      "label": "BWP"
     },
     {
       "kind": "property",
@@ -340,7 +364,8 @@
         555,
         830,
         1115
-      ]
+      ],
+      "label": "MULTN"
     },
     {
       "kind": "transit",
@@ -353,7 +378,8 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "P.STN"
     },
     {
       "kind": "property",
@@ -368,7 +394,8 @@
         655,
         950,
         1260
-      ]
+      ],
+      "label": "SKT"
     },
     {
       "kind": "property",
@@ -383,7 +410,8 @@
         705,
         1010,
         1330
-      ]
+      ],
+      "label": "GRW"
     },
     {
       "kind": "utility",
@@ -394,7 +422,8 @@
       "diceMultiplier": [
         5,
         12
-      ]
+      ],
+      "label": "INDUS"
     },
     {
       "kind": "property",
@@ -409,11 +438,13 @@
         770,
         1090,
         1420
-      ]
+      ],
+      "label": "FSD"
     },
     {
       "kind": "goToJail",
-      "name": "Go To Jail"
+      "name": "Go To Jail",
+      "label": "JAIL!"
     },
     {
       "kind": "property",
@@ -428,7 +459,8 @@
         895,
         1220,
         1570
-      ]
+      ],
+      "label": "MURR"
     },
     {
       "kind": "property",
@@ -444,12 +476,14 @@
         950,
         1280,
         1625
-      ]
+      ],
+      "label": "PINDI"
     },
     {
       "kind": "card",
       "name": "Baitul Maal",
-      "deck": "baitul-maal"
+      "deck": "baitul-maal",
+      "label": "MAAL"
     },
     {
       "kind": "property",
@@ -464,7 +498,8 @@
         1060,
         1385,
         1740
-      ]
+      ],
+      "label": "LHR"
     },
     {
       "kind": "transit",
@@ -477,12 +512,14 @@
         45,
         90,
         180
-      ]
+      ],
+      "label": "IQBAL"
     },
     {
       "kind": "card",
       "name": "Qismat",
-      "deck": "qismat"
+      "deck": "qismat",
+      "label": "QSMT"
     },
     {
       "kind": "property",
@@ -497,13 +534,15 @@
         1150,
         1475,
         1830
-      ]
+      ],
+      "label": "ISB"
     },
     {
       "kind": "tax",
       "name": "Motorway Toll",
       "shortName": "Toll",
-      "amount": 80
+      "amount": 80,
+      "label": "TOLL"
     },
     {
       "kind": "property",
@@ -518,7 +557,8 @@
         1365,
         1665,
         2000
-      ]
+      ],
+      "label": "KHI"
     }
   ],
   "decks": [

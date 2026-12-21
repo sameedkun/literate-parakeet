@@ -6,7 +6,9 @@ type ResultState = Pick<estates.EstatesView, "result" | "round" | "config">;
  * The line under "X won" on the results screen. When the round limit ends the game, the engine
  * has already moved on to the round after the last one, so the limit is the number played.
  */
-export function resultLine(s: ResultState): string {
+export function resultLine(s: ResultState, endedBy?: string): string {
+  // Online, the host can end a game for everyone: the engine records it as an early end.
+  if (endedBy === "host") return `The host ended the game in round ${s.round}. Richest wins.`;
   switch (s.result?.reason) {
     case "turnLimit": {
       const played = s.config.rules.turnLimit ?? s.round - 1;

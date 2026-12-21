@@ -101,6 +101,70 @@ test("friends play online: lobby, chat, a game, a reload, mute, and a dropped pl
   await expect(gusRow).toContainText("Bot playing", { timeout: 15_000 });
 });
 
+test("lobby names and pieces; the host ends the game, goes back to the lobby, and a guest leaves", async ({
+  page: host,
+  browser,
+}) => {
+  // No invite key on this server: the field isn't shown.
+  await host.goto("/online");
+  await expect(host.getByRole("button", { name: "Create a room" })).toBeVisible();
+  await expect(host.getByLabel("Invite key")).toHaveCount(0);
+  const code = await createRoom(host, "Hana");
+  const gus = await guest(browser);
+  await gus.goto("/online");
+  await gus.getByRole("textbox", { name: "Your name" }).fill("Gus");
+  await gus.getByLabel("Room code or link").fill(code);
+  await gus.getByRole("button", { name: "Join", exact: true }).click();
+
+  // Gus renames himself and picks a free piece; the host's piece is taken.
+  await gus.getByRole("button", { name: "Change name" }).click();
+  await gus.getByRole("textbox", { name: "Your name" }).fill("Gustav");
+  await gus.getByRole("button", { name: "Save" }).click();
+  await expect(host.locator(".seat-row", { hasText: "Gustav" })).toBeVisible();
+  await gus.locator(".seat-row .token-picker summary").click();
+  await expect(gus.getByRole("button", { name: "kite, Hana has it" })).toBeDisabled();
+  await gus.getByRole("button", { name: "rocket", exact: true }).click();
+  await expect(gus.locator(".seat-row .token-picker summary")).toHaveAttribute(
+    "aria-label",
+    "Token: rocket",
+  );
+
+  await gus.getByRole("button", { name: "I'm ready" }).click();
+  await host.getByRole("button", { name: "Add a bot" }).first().click();
+  await host.getByRole("button", { name: "Start game" }).click();
+  await expect(gus.locator(".board")).toBeVisible();
+
+  // The host ends the game for everyone: both see the standings.
+  await host.locator(".rail-controls").getByRole("button", { name: "Menu" }).click();
+  await host.getByRole("button", { name: "End the game for everyone" }).click();
+  await host.getByRole("button", { name: "End the game", exact: true }).click();
+  for (const p of [host, gus]) {
+    await p.locator(".board-col").getByRole("button", { name: "See results" }).click();
+    await expect(p.locator(".gameover")).toContainText("The host ended the game");
+  }
+  await expect(gus.locator(".gameover")).toContainText("Waiting for Hana");
+
+  // Back to the lobby: same players, ready to change settings and start again.
+  await host.getByRole("button", { name: "Back to the lobby" }).click();
+  for (const p of [host, gus]) {
+    await expect(p.getByRole("heading", { name: `Room ${code}` })).toBeVisible();
+    await expect(p.locator(".seat-row", { hasText: "Gustav" })).toBeVisible();
+  }
+  await gus.getByRole("button", { name: "I'm ready" }).click();
+  await host.getByRole("button", { name: "Start game" }).click();
+  await expect(gus.locator(".board")).toBeVisible();
+
+  // Gus leaves on purpose (not quitting): a bot plays his seat.
+  await gus.locator(".topbar").getByRole("button", { name: "Leave" }).click();
+  const dialog = gus.getByRole("dialog", { name: "Leave the game?" });
+  await expect(dialog.getByRole("button", { name: "Quit" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Leave game" }).click();
+  await expect(gus).toHaveURL(/\/online$/);
+  await expect(host.locator(".rail-players .player", { hasText: "Gustav" })).toContainText(
+    "Bot playing",
+  );
+});
+
 test("the host removes a guest, who can't come back; a bad code is explained", async ({
   page: host,
   browser,

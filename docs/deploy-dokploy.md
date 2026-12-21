@@ -1,6 +1,6 @@
 # Deploying to Dokploy (one hostname)
 
-The whole product runs from one hostname, for example `https://estates.example.com`:
+The whole product runs from one hostname, for example `https://wayplay.party`:
 
 | Path  | Served by                                                         |
 | ----- | ----------------------------------------------------------------- |
@@ -45,10 +45,12 @@ content). In development the server is on port 2567 (`pnpm dev`).
 
 ## Protection (decided: in-game limits + invite key)
 
-Set **`CREATE_KEY`** in the Dokploy environment to a secret phrase before the hostname is public.
+Set **`CREATE_KEY`** in the Dokploy environment to a secret key before the hostname is public.
 Only people who know it can create a room (the web client asks for it on "Create room" and remembers
 it on the device); anyone with a room link or code can join. Without it, anyone who finds the URL can
-create rooms. Generate one with `openssl rand -base64 18` (or any phrase you can share with friends).
+create rooms. Use **letters and numbers only** (`openssl rand -hex 16`): `.env` and compose files mangle
+`#`, spaces, quotes and `$`, and the server logs a warning at start if the key contains any of them.
+The app asks for the key only when the server needs one (it reads `GET /ws/info`).
 
 What the server enforces (`docs/proposals/0005-server-protection.md`):
 
@@ -86,7 +88,7 @@ All are read by the `server` container (`apps/server/src/config.ts`) and passed 
 | `MAX_DATA_MB`            | `200`             | All saved games together in the `game-data` volume.                               |
 | `SEAT_HOLD_SECONDS`      | `60`              | How long a dropped player's seat is held before a bot plays it.                   |
 | `BOT_DELAY_MS`           | `800`             | Pause before a bot acts.                                                          |
-| `PAUSED_CLOSE_MINUTES`   | `30`              | A game nobody is connected to closes after this long.                             |
-| `FINISHED_CLOSE_MINUTES` | `10`              | A finished game stays open this long for the results.                             |
+| `PAUSED_CLOSE_MINUTES`   | `30`              | A game with no person connected pauses at once and closes after this long.        |
+| `FINISHED_CLOSE_MINUTES` | `10`              | A finished game stays open this long for the results (less if everyone leaves).   |
 | `DATA_DIR`               | `/data`           | Where games are saved (the `game-data` volume). Fixed in compose; empty = memory. |
 | `PORT`                   | `2567`            | Server port inside the compose network. Leave as is (nginx proxies to it).        |

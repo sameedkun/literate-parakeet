@@ -94,6 +94,10 @@
               "shortName": {
                 "type": "string",
                 "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
               }
             },
             "required": [
@@ -120,6 +124,10 @@
               "shortName": {
                 "type": "string",
                 "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
               },
               "group": {
                 "type": "string",
@@ -203,6 +211,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
+              },
               "price": {
                 "type": "integer",
                 "minimum": 0,
@@ -251,6 +263,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
+              },
               "price": {
                 "type": "integer",
                 "minimum": 0,
@@ -295,6 +311,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
+              },
               "amount": {
                 "type": "integer",
                 "minimum": 0,
@@ -323,6 +343,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
+              },
               "deck": {
                 "type": "string",
                 "minLength": 1
@@ -349,6 +373,10 @@
               "shortName": {
                 "type": "string",
                 "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
               }
             },
             "required": [
@@ -371,6 +399,10 @@
               "shortName": {
                 "type": "string",
                 "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
               }
             },
             "required": [
@@ -393,6 +425,10 @@
               "shortName": {
                 "type": "string",
                 "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^\\S(?:[^\\n]{0,3}\\S)?$"
               }
             },
             "required": [
