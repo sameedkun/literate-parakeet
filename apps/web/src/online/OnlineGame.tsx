@@ -260,7 +260,6 @@ function OnlineMenu({
   onLeave: () => void;
 }) {
   const s = game.getSnapshot().committed;
-  const you = game.player;
   const me = view.guestId;
   const isHost = !!me && room.hostId === me;
   const [ending, setEnding] = useState(false);

@@ -8,9 +8,9 @@ about 20 minutes. Nothing here needs a Cloudflare API token (that is only for we
 
 ## 0. Decide two things first
 
-| Decision   | Recommended                                                               |
-| ---------- | ------------------------------------------------------------------------- |
-| Hostname   | one name for everything, e.g. `wayplay.<yourdomain>`                      |
+| Decision   | Recommended                                                                      |
+| ---------- | -------------------------------------------------------------------------------- |
+| Hostname   | one name for everything, e.g. `wayplay.<yourdomain>`                             |
 | Invite key | random letters and numbers (step 3). Share it only with friends who create rooms |
 
 ## 1. Cloudflare DNS

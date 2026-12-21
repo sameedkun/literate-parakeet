@@ -225,7 +225,7 @@ export async function startGame(
   },
 ): Promise<Player[]> {
   const seatCount = opts.humans.length + (opts.bots ?? 0);
-  const host = await c.create(opts.humans[0]!, {
+  const host = await c.create(opts.humans[0] ?? "Host", {
     presetId: opts.preset ?? "classic",
     seatCount,
     tweaks: { randomizeTurnOrder: false, ...opts.tweaks },
