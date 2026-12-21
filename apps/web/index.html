@@ -12,6 +12,18 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Colour mode before the first paint (app/theme-mode.ts takes over once loaded).
+      try {
+        var t = (JSON.parse(localStorage.getItem("estates.settings") || "{}") || {}).theme;
+        if (t !== "light" && t !== "dark")
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        if (t === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#121130";
+        }
+      } catch (e) {}
+    </script>
 
     <!-- Link previews (WhatsApp, iMessage, Slack, X…). Crawlers don't run the app, so every page,
          room links included, shares this card. The image URL must be absolute: __PUBLIC_ORIGIN__

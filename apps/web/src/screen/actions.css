@@ -10,7 +10,7 @@
   --who: var(--ink);
   margin: 0;
   padding: 0.15em 0.9em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-left: 0.6em solid var(--who);
   border-radius: 999px;
   background: var(--surface);
@@ -32,9 +32,9 @@
 .actions-alarm {
   margin: 0;
   padding: 0.4em 0.9em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
-  background: #ffe3e8;
+  background: var(--warn-bg);
   font-weight: 800;
   text-align: center;
 }
@@ -64,12 +64,12 @@
   width: 7em;
   min-height: 40px;
   padding: 0 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 10px;
 }
 .offer {
   padding: 0.5em 1em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   background: var(--surface);
 }
@@ -82,7 +82,7 @@
   font-size: var(--step--1);
 }
 .button.danger {
-  background: #ffd5dd;
+  background: var(--danger-bg);
 }
 
 /* Phones show the actions in the bottom panel; larger screens on the stage. */
@@ -117,7 +117,7 @@
   gap: 10px;
   margin: 0;
   padding: 6px 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 14px;
   background: var(--who);
   color: var(--on-who, var(--ink));
@@ -152,7 +152,7 @@
     gap: 2px 12px;
     margin: 0;
     padding: 6px 10px;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--edge);
     border-radius: 12px;
     background: var(--surface-quiet);
     font-size: var(--step--1);

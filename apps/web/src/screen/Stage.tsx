@@ -5,7 +5,7 @@ import { playerStatus } from "../game/status";
 import { stageCaption, type Snapshot } from "../game/store";
 import { Rosette } from "./art/Art";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
-import { mapTheme, playerColor, playerPiece } from "./theme";
+import { inkOn, mapTheme, playerColor, playerPiece } from "./theme";
 import "./stage.css";
 
 /**
@@ -179,7 +179,15 @@ export function Deed({ state, tile }: { state: estates.EstatesState; tile: numbe
   const lots = t.kind === "property" ? estates.groupTileIndices(map, t.group).length : 0;
   const rent = rentSummary(state, tile);
   return (
-    <div className="deed" style={{ "--group": group?.color ?? "var(--corner)" } as CSSProperties}>
+    <div
+      className="deed"
+      style={
+        {
+          "--group": group?.color ?? "var(--corner)",
+          "--on-group": group ? inkOn(group.color) : "var(--ink)",
+        } as CSSProperties
+      }
+    >
       <span className="deed-band">
         <span className="deed-name">{t.name}</span>
         <span className="deed-group">

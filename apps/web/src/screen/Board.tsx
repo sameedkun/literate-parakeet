@@ -7,7 +7,8 @@ import { money } from "../game/format";
 import { stackTokens } from "../game/stacking";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
-import { inkOn, mapTheme, playerColor, playerPiece } from "./theme";
+import { useColorMode } from "../app/theme-mode";
+import { inkOn, mapTheme, mapThemeVars, playerColor, playerPiece } from "./theme";
 import "./board.css";
 
 interface Props {
@@ -132,12 +133,18 @@ export function Board({
   const columns = `1.1fr repeat(${side - 1}, 1fr) 1.1fr`;
   const rows = `1.35fr repeat(${side - 1}, 1fr) 1.35fr`;
   const theme = mapTheme(map.id);
+  const mode = useColorMode();
   const boardRef = useRef<HTMLDivElement>(null);
   const texts = useTileText(boardRef, map.id);
   return (
     <div
       className={`board-frame${theme.frame ? " framed" : ""}`}
-      style={{ ...(theme.frame ? { "--frame": theme.frame } : {}), ...theme.vars } as CSSProperties}
+      style={
+        {
+          ...(theme.frame ? { "--frame": theme.frame } : {}),
+          ...mapThemeVars(theme, mode),
+        } as CSSProperties
+      }
     >
       <div
         ref={boardRef}

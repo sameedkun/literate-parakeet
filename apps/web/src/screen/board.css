@@ -16,7 +16,7 @@
 .board-frame.framed {
   padding: clamp(5px, 1.1cqmin, 16px);
   background: var(--frame);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
 }
 
 .board {
@@ -25,7 +25,7 @@
   height: 100%;
   gap: clamp(2px, 0.3cqmin, 3px);
   padding: clamp(2px, 0.3cqmin, 3px);
-  background: var(--ink);
+  background: var(--board-gap);
   border-radius: var(--radius-board);
   line-height: 1.1;
 }
@@ -68,19 +68,19 @@
   align-items: center;
   justify-content: center;
   background: var(--group);
-  border-bottom: var(--outline) solid var(--ink);
+  border-bottom: var(--outline) solid var(--edge);
 }
 .side-top .band {
   border-bottom: 0;
-  border-top: var(--outline) solid var(--ink);
+  border-top: var(--outline) solid var(--edge);
 }
 .side-left .band {
   border-bottom: 0;
-  border-left: var(--outline) solid var(--ink);
+  border-left: var(--outline) solid var(--edge);
 }
 .side-right .band {
   border-bottom: 0;
-  border-right: var(--outline) solid var(--ink);
+  border-right: var(--outline) solid var(--edge);
 }
 .buildings {
   display: flex;
@@ -219,7 +219,7 @@
   padding: 2px;
   border-radius: 50%;
   background: var(--owner);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   display: grid;
   place-items: center;
 }
@@ -234,7 +234,7 @@
 
 /* Mortgaged: hatched, with a rubber stamp in place of the price. */
 .tile.mortgaged .body {
-  background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(29 27 76 / 0.07) 7px 9px);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 9px);
 }
 .tile.mortgaged .tile-name,
 .tile.mortgaged .tile-icon {
@@ -242,10 +242,10 @@
 }
 .stamp {
   padding: 0 0.35em;
-  border: 2px solid #c0304a;
+  border: 2px solid var(--stamp);
   border-radius: 3px;
-  color: #c0304a;
-  background: rgb(255 255 255 / 0.85);
+  color: var(--stamp);
+  background: var(--stamp-bg);
   font-weight: 800;
   font-size: 0.85em;
   line-height: 1.25;
@@ -253,21 +253,21 @@
 }
 
 .tile.highlight {
-  box-shadow: inset 0 0 0 3px var(--ink);
+  box-shadow: inset 0 0 0 3px var(--edge);
 }
 /* Where a speed-die choice can land: a dashed ring, so it reads as "options", not "here". */
 .tile.reachable {
-  outline: 3px dashed var(--ink);
+  outline: 3px dashed var(--edge);
   outline-offset: -5px;
 }
 .tile.selected {
   box-shadow:
-    inset 0 0 0 3px var(--ink),
+    inset 0 0 0 3px var(--edge),
     inset 0 0 0 6px var(--surface);
 }
 .tile:focus-visible {
   box-shadow:
-    inset 0 0 0 3px var(--ink),
+    inset 0 0 0 3px var(--edge),
     inset 0 0 0 6px var(--surface);
 }
 
@@ -326,7 +326,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   font-weight: 800;
   font-size: calc(var(--size) * 0.42);
   line-height: 1;
@@ -373,10 +373,10 @@
   justify-content: center;
   gap: 0;
   padding: 6%;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 6px;
   background: var(--surface)
-    repeating-linear-gradient(90deg, transparent 0 17%, rgb(29 27 76 / 0.75) 17% 22%);
+    repeating-linear-gradient(90deg, transparent 0 17%, var(--bars) 17% 22%);
 }
 .cell .cell-icon {
   position: absolute;

@@ -18,7 +18,7 @@
   margin-top: 10px;
   padding: 6px 10px;
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-top: 10px solid var(--group);
   border-radius: 12px;
 }
@@ -89,7 +89,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(211 236 251 / 0.97);
+  background: var(--page-veil);
 }
 .handover-card {
   --who: var(--ink);
@@ -101,7 +101,7 @@
   padding: 24px;
   text-align: center;
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-top: 12px solid var(--who);
   border-radius: 24px;
   box-shadow: var(--shadow);

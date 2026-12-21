@@ -35,15 +35,15 @@
   font-family: var(--font-display);
   font-weight: 600;
   font-size: clamp(20px, 9cqw, 84px);
-  color: var(--surface);
-  -webkit-text-stroke: clamp(2px, 0.6cqw, 4px) var(--ink);
+  color: var(--sticker);
+  -webkit-text-stroke: clamp(2px, 0.6cqw, 4px) var(--shadow-ink);
   paint-order: stroke fill;
-  text-shadow: clamp(2px, 0.7cqw, 5px) clamp(2px, 0.7cqw, 5px) 0 var(--ink);
+  text-shadow: clamp(2px, 0.7cqw, 5px) clamp(2px, 0.7cqw, 5px) 0 var(--shadow-ink);
 }
 .map-name {
   margin-top: 0.35em;
   padding: 0.1em 0.8em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
   background: var(--accent);
   font-family: var(--font-display);
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 0.4em;
   padding: 0.25em 0.75em 0.25em 0.55em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
   background: var(--surface);
   font-family: var(--font-text);
@@ -111,7 +111,7 @@
   height: 0.65em;
   border-radius: 50%;
   background: var(--who);
-  box-shadow: 0 0 0 1.5px var(--ink);
+  box-shadow: 0 0 0 1.5px var(--edge);
 }
 
 .dice {
@@ -128,7 +128,7 @@
   gap: calc(var(--size) * 0.06);
   padding: calc(var(--size) * 0.13);
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: 24%;
   box-shadow: var(--shadow-small);
 }
@@ -188,7 +188,7 @@
 .chose {
   margin: 0;
   padding: 0.3em 0.9em;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
   background: var(--surface);
   font-size: 0.9em;
@@ -207,7 +207,7 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: 14px;
   box-shadow: var(--shadow);
 }
@@ -218,7 +218,8 @@
   gap: 1em;
   padding: 0.45em 0.9em;
   background: var(--group);
-  border-bottom: var(--outline) solid var(--ink);
+  color: var(--on-group);
+  border-bottom: var(--outline) solid var(--edge);
 }
 .deed-name {
   font-family: var(--font-display);
@@ -246,7 +247,7 @@
   width: 100%;
   padding: 0.8em 1em;
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: 14px;
   box-shadow: var(--shadow);
   animation: flip 380ms cubic-bezier(0.2, 0.8, 0.3, 1);

@@ -8,4 +8,10 @@ describe("settings", () => {
       { ...DEFAULT_SETTINGS, handover: "never", shortcuts: false },
     );
   });
+
+  it("accepts the three colour modes only", () => {
+    expect(sanitize({ theme: "dark" }).theme).toBe("dark");
+    expect(sanitize({ theme: "light" }).theme).toBe("light");
+    expect(sanitize({ theme: "sepia" }).theme).toBe("system");
+  });
 });
