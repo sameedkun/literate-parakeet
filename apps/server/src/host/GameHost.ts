@@ -218,6 +218,14 @@ export class GameHost {
     return result;
   }
 
+  /**
+   * Ends the game now with the standings as they are (the host's "End game for everyone"). It is
+   * the engine's own early end, the time limit's system action, so the log still replays.
+   */
+  endNow(): SubmitResult {
+    return this.apply({ actor: "system", action: { type: "endByTimeLimit" } });
+  }
+
   /** Hands a seat to the server's bot, or back to its player. */
   setBot(seat: PlayerId, bot: boolean): void {
     if (this.bots.has(seat) === bot) return;

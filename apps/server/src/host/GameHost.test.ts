@@ -217,4 +217,36 @@ describe("GameHost", () => {
     });
     expect(restored.recentEvents).toEqual(recent);
   });
+  it("ends the game on request with the standings, and the log still replays", () => {
+    const setup = makeSetup({ humans: 1, bots: 2 });
+    let finished = 0;
+    const sched = new FakeScheduler();
+    const h = GameHost.start(setup, {
+      scheduler: sched,
+      botDelayMs: 100,
+      onFinished: () => finished++,
+    });
+    expect(h.endNow()).toEqual({ ok: true });
+    expect(h.result?.ranking).toHaveLength(3);
+    expect(finished).toBe(1);
+    expect(h.stats?.ranking).toHaveLength(3);
+    expect(h.endNow().ok).toBe(false); // already over
+    const replay = estates.replay(setup, h.record().log);
+    expect(replay.failure).toBeNull();
+    expect(replay.final.result).toEqual(h.result);
+  });
+
+  it("a paused game's bots don't act, however long it stays paused", () => {
+    const setup = makeSetup({ humans: 0, bots: 3 });
+    const { h, sched, updates } = host(setup);
+    sched.advance(1_000);
+    const before = updates.length;
+    expect(before).toBeGreaterThan(0);
+    h.pause();
+    sched.advance(60 * 60_000);
+    expect(updates.length).toBe(before);
+    h.resume();
+    sched.advance(1_000);
+    expect(updates.length).toBeGreaterThan(before);
+  });
 });

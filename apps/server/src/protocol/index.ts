@@ -20,6 +20,8 @@ export const MAX_SEATS = 8;
 export const MIN_SEATS = 2;
 export const NAME_MAX = 20;
 export const CHAT_MAX = 200;
+/** Pieces and colours a seat can pick from (the web app's PIECES and PLAYER_COLORS). */
+export const TOKEN_COUNT = 8;
 
 export type Visibility = "public" | "private";
 export type RoomPhase = "lobby" | "playing" | "finished";
@@ -59,6 +61,11 @@ export interface SeatInfo {
   connection: Connection | "";
   /** Epoch ms when a held seat goes to a bot (game) or is freed (lobby); 0 otherwise. */
   holdEndsAt: number;
+  /**
+   * The piece and colour the seat plays with (0..TOKEN_COUNT-1, the same index as the setup
+   * screen's tokens); -1 for an empty seat. Optional: older servers don't send it.
+   */
+  token?: number;
 }
 
 export interface ClockInfo {
@@ -79,6 +86,16 @@ export interface RoomStateInfo {
   seats: SeatInfo[];
   clocks: ClockInfo[];
   paused: boolean;
+  /** Counts the games started in this room (a rematch is a new number). Optional for older servers. */
+  gameNo?: number;
+  /** "host" when the host ended the last game early for everyone; "" otherwise. */
+  endedBy?: string;
+}
+
+/** What the server tells clients before they join (`GET /info`, under the server's URL). */
+export interface ServerInfo {
+  /** Whether creating a room needs the invite key (`CREATE_KEY` is set). */
+  createKeyRequired: boolean;
 }
 
 /** Matchmaking metadata shown in the public room list. */
@@ -99,12 +116,20 @@ export interface ClientMessages {
   "lobby:bot": { seatId: string; add: boolean };
   "lobby:ready": { ready: boolean };
   "lobby:name": { name: string };
+  /** Pick a piece and colour that no other seat has. */
+  "lobby:token": { token: number };
   "lobby:start": Record<string, never>;
   "game:action": { id: string; action: estates.EstatesAction };
   "game:resync": Record<string, never>;
   "chat:send": { text: string };
   "chat:mute": { guestId: string; muted: boolean };
   "room:kick": { guestId: string };
+  /** Host, during a game: end it now for everyone; the standings are shown (endedBy "host"). */
+  "room:end": Record<string, never>;
+  /** Host, after a game: everyone still here goes back to the lobby (settings can change). */
+  "room:lobby": Record<string, never>;
+  /** Host, after a game: a new game straight away with the same players and settings. */
+  "room:rematch": Record<string, never>;
 }
 
 // --- server → client ------------------------------------------------------------------------
@@ -128,6 +153,10 @@ export interface GameSnapshot {
   recent?: estates.EstatesEvent[];
   /** Once the game is over: the end-of-game stats (rent, jail, top earner), from the server's log. */
   stats?: GameStats;
+  /** Each player's piece and colour (token index), by player id. Optional for older servers. */
+  tokens?: Record<PlayerId, number>;
+  /** The room's game number (RoomStateInfo.gameNo): a new number is a new game, not a resync. */
+  gameNo?: number;
 }
 
 export interface GameUpdate {
