@@ -107,7 +107,8 @@ export function Settings() {
           <span className="rule-text">
             <span className="rule-label">Single-key shortcuts</span>
             <span className="rule-hint">
-              R roll, B buy, A auction, E end turn, T trade, M manage. Esc and Tab always work.
+              R roll, B buy, A auction, E end turn, T trade, M manage, O who owns what. Esc and Tab
+              always work.
             </span>
           </span>
         </label>

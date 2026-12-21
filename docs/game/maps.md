@@ -44,6 +44,11 @@ fails if the committed JSON is out of date. New community maps can be hand-writt
 
 All money values are whole numbers ≥ 0.
 
+Every tile may also have `shortName` (shown when the full name doesn't fit on a tile) and
+`label`: 1–5 characters, such as `LHR` or `N.STN`, that phone-sized boards show instead of
+names. Two lots (properties, transit, utilities) can't share a label; card and tax tiles may
+repeat theirs. Without a label the app makes one from the name.
+
 ### Decks and card effects
 
 ```jsonc
