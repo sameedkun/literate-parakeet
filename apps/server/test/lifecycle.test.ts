@@ -90,7 +90,10 @@ describe("room lifecycle", () => {
     const back = await clients.join(code, "Bob", bob.secret);
     await waitUntil(() => back.state.paused === false, 3000, "resumed");
     expect(back.mySeat()?.connection).toBe("online");
-    await back.next("game:update", () => true, 5000); // the bots play on around Bob
+    // The bots play on around Bob. (Their moves can arrive before this line runs, so check the
+    // game moved on rather than wait for a fresh update.)
+    await waitUntil(() => serverRoom(code).game!.seq > seq, 5000, "the game going on");
+    await waitUntil(() => back.seq === serverRoom(code).game!.seq, 5000, "Bob in sync");
   });
 
   it("leave game: a bot plays the seat and the player can take it back; quit: the player resigns", async () => {
