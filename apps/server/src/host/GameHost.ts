@@ -13,6 +13,7 @@ import {
 } from "@game/engine";
 import { diff, type PatchOp } from "../protocol/patch";
 import { gameStats, type GameStats } from "../protocol/stats";
+import { foldTrades, type TradeRecord } from "../protocol/trades";
 
 type State = estates.EstatesState;
 type Action = estates.EstatesAction;
@@ -87,6 +88,8 @@ export class GameHost {
   private readonly log: ActionLog<Action> = [];
   /** The events of the last few turns, for the log of a client that joins mid-game (I-020). */
   private recent: estates.EstatesEvent[] = [];
+  /** Every trade so far, for the trade feed of a client that joins mid-game. */
+  private trades: TradeRecord[] = [];
   private finalStats: GameStats | null = null;
   private readonly clocks = new Map<string, ClockRecord>();
   private readonly bots: Set<PlayerId>;
@@ -147,9 +150,10 @@ export class GameHost {
       const r = estates.applyAction(host.state, entry);
       if (!r.ok) throw new Error(`Replay failed at ${host.log.length}: ${r.error.message}`);
       host.remember(host.state, entry);
+      const round = host.state.round;
       host.state = r.value.state;
       host.log.push(entry);
-      host.keepRecent(r.value.events);
+      host.keepRecent(r.value.events, round);
     }
     host.currentView = estates.playerView(host.state, null);
     for (const c of record.clocks) {
@@ -177,6 +181,9 @@ export class GameHost {
    */
   get recentEvents(): estates.EstatesEvent[] {
     return this.recent;
+  }
+  get tradeHistory(): TradeRecord[] {
+    return this.trades;
   }
   get view(): View {
     return this.currentView;
@@ -283,9 +290,10 @@ export class GameHost {
     const r = estates.applyAction(this.state, envelope);
     if (!r.ok) return { ok: false, error: { code: r.error.code, message: r.error.message } };
     this.remember(this.state, envelope);
+    const round = this.state.round;
     this.state = r.value.state;
     this.log.push(envelope);
-    this.keepRecent(r.value.events);
+    this.keepRecent(r.value.events, round);
     const view = estates.playerView(this.state, null);
     const patch = diff(this.currentView, view, ["config"]);
     this.currentView = view;
@@ -307,7 +315,8 @@ export class GameHost {
     return { ok: true };
   }
 
-  private keepRecent(events: readonly estates.EstatesEvent[]): void {
+  private keepRecent(events: readonly estates.EstatesEvent[], round: number): void {
+    this.trades = foldTrades(this.trades, events, round);
     const all = [...this.recent, ...events];
     const starts = all.flatMap((e, i) => (e.type === "turnStarted" ? [i] : []));
     let from = starts.length > RECENT_TURNS ? (starts.at(-RECENT_TURNS) as number) : 0;

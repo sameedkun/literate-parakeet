@@ -279,3 +279,30 @@ describe("online game store", () => {
     );
   });
 });
+
+describe("public trades online", () => {
+  it("builds the trade history from updates, and takes the server's on a snapshot", () => {
+    const server = new FakeServer("trades");
+    const store = new OnlineGameStore(server.snapshot("p2"), () => {});
+    const offer: Action = {
+      type: "proposeTrade",
+      to: "p2",
+      give: { cash: 20, tiles: [], jailCards: [] },
+      receive: { cash: 0, tiles: [], jailCards: [] },
+    };
+    expect(store.receiveUpdate(server.apply("p1", offer))).toBe(true);
+    expect(store.getSnapshot().trades).toEqual([
+      expect.objectContaining({ id: 1, from: "p1", to: "p2", outcome: "open", round: 1 }),
+    ]);
+    expect(store.receiveUpdate(server.apply("p2", { type: "rejectTrade", tradeId: 1 }))).toBe(true);
+    expect(store.getSnapshot().trades[0]?.outcome).toBe("rejected");
+
+    // A rejoin: the snapshot's history replaces what this screen had.
+    const history = store.getSnapshot().trades;
+    const fresh = new OnlineGameStore({ ...server.snapshot("p3"), trades: history }, () => {});
+    expect(fresh.getSnapshot().trades).toEqual(history);
+    // An older server without the field: the screen keeps its own.
+    store.receiveSnapshot(server.snapshot("p2"));
+    expect(store.getSnapshot().trades).toEqual(history);
+  });
+});

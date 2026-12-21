@@ -9,6 +9,17 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
   and player colours. Map centres get night art (lit windows).
 - **Thread 2, text on colour bands:** chosen per colour (ink or white, whichever contrasts
   more) instead of always ink, which failed AA on the darker groups in both modes.
+- **Thread 3, public trades without an engine change:** the history is built from the existing
+  trade events (client side, and on the server for snapshots), not stored in game state.
+- **Thread 3, offer pop-up:** opens by itself for an offer to you, with "Decide later" to close it
+  (the offer stays in the action panel). No pop-up for offers between other players; those go to
+  the feed and log.
+- **Thread 3, reactions:** 8 emojis 👍 😂 😮 😭 😡 🎉 🤝 🔥; 4 per 8 s per player, extras dropped
+  without an error; not kept in history or saved; muting a player hides their reactions too.
+- **Thread 3, preset chat lines:** Nice!, Noooo, Trade?, Good luck!, Well played, Hurry up!.
+- **Thread 3, alerts:** sound on and notifications off by default (notifications need the
+  browser's permission, asked only when switched on); the title flashes only while the tab is
+  hidden or unfocused. Online only: local pass-and-play has the handover screen.
 - **Thread 1, room link previews are the same for every room:** WhatsApp reads the HTML without running the
   app, so a per-room card ("Hana invites you to room K7QM2D") would need the server to render the
   page. Decided: one static card for now; revisit if wanted.
@@ -60,3 +71,16 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
   phone chips only.
 - **Thread 5, help:** a Help button next to Menu and the `?` key open a sheet with the shortcuts
   and a link to How to play (new tab, so the running game is not left).
+- **Thread 4, sounds are synthesized, not files:** Web Audio recipes instead of CC0 sample packs. No
+  downloads, works offline, nothing to license (docs/sounds.md). Trade-off: a little less "real"
+  than recorded foley.
+- **Thread 4, one sound setup:** PR 30's "Sound when it's your turn" toggle is folded into
+  Settings → Sound → Alerts (same chime). The old `turnSound` setting is dropped; anyone who had
+  turned it off gets the chime back once, and can turn Alerts off.
+- **Thread 4, button clicks are on by default** but very quiet; Settings → Sound → Button clicks
+  turns them off.
+- **Thread 4, no sounds or moments at Instant bot speed**, after Skip animation, or when a screen
+  catches up with the server: only what is played as it happens.
+- **Thread 4, local your-turn chime:** local games chime when the "Pass to …" screen appears or when
+  a person here must act after bots played; opening a game doesn't chime.
+- **Thread 4, haptics:** Android browsers only (iPhone Safari has no vibration API); on by default.

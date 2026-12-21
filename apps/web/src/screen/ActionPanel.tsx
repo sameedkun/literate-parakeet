@@ -28,12 +28,15 @@ export function ActionPanel({
   store,
   onManage,
   onTrade,
+  offerOpen = false,
 }: {
   snap: Snapshot;
   store: GameStore;
   onManage: () => void;
   /** Opens the trade dialog: a new offer, or a counter to `counter`. */
   onTrade: (counter?: estates.TradeOffer) => void;
+  /** The received offer is open over the board: its buttons are there, not here. */
+  offerOpen?: boolean;
 }) {
   const s = snap.committed;
   const [problem, setProblem] = useState<string | null>(null);
@@ -115,6 +118,7 @@ export function ActionPanel({
 
   // An offer waiting for this player's answer: accept, counter or turn it down.
   if (has("acceptTrade") || has("rejectTrade")) {
+    if (offerOpen) return null;
     const offer = s.trades.find((t) => t.to === actor);
     const canCounter = !!offer && legal.some((l) => l.type === "counterTrade");
     const acceptCode = offer

@@ -14,4 +14,12 @@ describe("settings", () => {
     expect(sanitize({ theme: "light" }).theme).toBe("light");
     expect(sanitize({ theme: "sepia" }).theme).toBe("system");
   });
+
+  it("keeps sound settings in range and drops unknown sound categories", () => {
+    expect(sanitize({ soundVolume: 0.3, soundMuted: true }).soundVolume).toBe(0.3);
+    expect(sanitize({ soundVolume: 2 }).soundVolume).toBe(DEFAULT_SETTINGS.soundVolume);
+    expect(sanitize({ soundOff: ["money", "ui"] }).soundOff).toEqual(["money", "ui"]);
+    expect(sanitize({ soundOff: ["money", "disco"] }).soundOff).toEqual([]);
+    expect(sanitize({ haptics: "yes" }).haptics).toBe(true);
+  });
 });

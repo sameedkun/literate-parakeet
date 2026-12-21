@@ -1,16 +1,19 @@
 import { estates } from "@game/engine";
 import type { RoomStateInfo } from "@game/server/protocol";
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { navigate, setLeaveGuard } from "../app/router";
 import { money, tileName } from "../game/format";
 import { awardsFrom, ownedCounts } from "../game/insights";
 import { resignNote, resultLine } from "../game/results";
 import { Awards, WorthChart } from "../screen/ResultsExtras";
 import { PieceIcon } from "../screen/art/Pieces";
-import { Game, type OnlineGame as OnlineGameProps } from "../screen/GameScreen";
+import { useSettings } from "../app/settings";
+import { Game, useMedia, type OnlineGame as OnlineGameProps } from "../screen/GameScreen";
 import { playerColor, playerPiece } from "../screen/theme";
 import "../screen/overlays.css";
 import { Chat } from "./Chat";
+import { ReactionLayer, ReactionPicker } from "./Reactions";
+import { useTurnAlerts } from "./turn-alerts";
 import { clockText, formatLeft, soonest, useNow } from "./clock";
 import { seatConnection } from "./seats";
 import type { OnlineGameStore } from "./game-store";
@@ -87,6 +90,19 @@ export function OnlineGame({
   const [leaving, setLeaving] = useState(false);
   const over = !!snap.committed.result;
   const live = view.status === "joined" || view.status === "reconnecting";
+  const settings = useSettings();
+  const still = useMedia("(prefers-reduced-motion: reduce)") || settings.motion === "reduced";
+  const seats = room.seats;
+  const seatOf = useCallback(
+    (guestId: string) => seats.find((x) => x.guestId === guestId)?.seatId ?? null,
+    [seats],
+  );
+  const nameOf = useCallback(
+    (guestId: string) => seats.find((x) => x.guestId === guestId)?.name ?? "Someone",
+    [seats],
+  );
+  const canReact = view.status === "joined" && !!you;
+  useTurnAlerts(snap, you, room.code);
   const mine = snap.committed.players.find((p) => p.id === you);
   // Only a player still in a running game has something to lose by leaving: ask them first.
   const askBeforeLeaving = !over && mine?.status === "active";
@@ -119,6 +135,7 @@ export function OnlineGame({
 
   const online: OnlineGameProps = {
     store: game,
+    you,
     info: `Room ${room.code}, ${mapName} board, ${preset} rules${
       room.settings.tweaks !== "{}" ? " with changes" : ""
     }`,
@@ -135,6 +152,11 @@ export function OnlineGame({
         me={me}
         colorOf={colorOf}
         disabled={view.status !== "joined"}
+        reactions={
+          settings.reactions && you ? (
+            <ReactionPicker onReact={(e) => session.react(e)} disabled={!canReact} />
+          ) : null
+        }
       />
     ),
     unread,
@@ -154,8 +176,18 @@ export function OnlineGame({
       />
     ),
     results: <OnlineResults session={session} view={view} room={room} game={game} />,
+    reactions:
+      settings.reactions && you
+        ? {
+            bar: <ReactionPicker onReact={(e) => session.react(e)} disabled={!canReact} />,
+            tray: <ReactionPicker onReact={(e) => session.react(e)} disabled={!canReact} compact />,
+          }
+        : null,
     banner: (
       <>
+        {settings.reactions && (
+          <ReactionLayer reactions={view.reactions} seatOf={seatOf} nameOf={nameOf} still={still} />
+        )}
         {view.status === "reconnecting" && (
           <p className="conn-banner" role="status">
             Connection lost. Reconnecting… Your seat is kept for a minute, then a bot plays it until

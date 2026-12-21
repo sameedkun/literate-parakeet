@@ -1,0 +1,572 @@
+/*
+ * Moments (screen/Moments.tsx): decoration over the board, placed in viewport coordinates
+ * (--x, --y). Nothing here takes a tap except the winner's card.
+ */
+.moments {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  overflow: hidden;
+}
+
+.fx {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+}
+
+.fx-word {
+  position: absolute;
+  left: var(--shift, 0);
+  top: 0;
+  translate: -50% -50%;
+  padding: 4px 12px;
+  border: var(--outline) solid var(--edge);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  white-space: nowrap;
+  animation: fx-word 900ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.fx-word.small {
+  font-size: var(--step--1);
+  padding: 2px 9px;
+}
+
+@keyframes fx-word {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+  25% {
+    scale: 1.1;
+    opacity: 1;
+  }
+  45% {
+    scale: 1;
+  }
+  80% {
+    opacity: 1;
+    translate: -50% -80%;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% -110%;
+  }
+}
+
+/* Confetti bits burst out from the centre and fall. */
+.confetto {
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid var(--edge);
+  animation: confetto 900ms cubic-bezier(0.2, 0.7, 0.4, 1) var(--delay) both;
+}
+
+@keyframes confetto {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 90px), calc(var(--dy) * 60px - 45px)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* Doubles: a bigger burst over the dice. */
+.fx-doubles .confetto {
+  animation-duration: 900ms;
+}
+
+/* Stamps: Sold (auction won) and Mortgaged slam onto the tile. */
+.fx-stamp .stamp-mark {
+  position: absolute;
+  left: var(--shift, 0);
+  top: 0;
+  translate: -50% -50%;
+  rotate: -12deg;
+  padding: 3px 10px;
+  border: 3px solid var(--stamp);
+  border-radius: 6px;
+  background: var(--stamp-bg);
+  color: var(--stamp);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-0);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: stamp 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.fx-stamp.sold .stamp-mark {
+  font-size: var(--step-2);
+  border-color: var(--money-in);
+  color: var(--money-in);
+}
+
+@keyframes stamp {
+  0% {
+    scale: 2.6;
+    opacity: 0;
+  }
+  22% {
+    scale: 0.92;
+    opacity: 1;
+  }
+  32% {
+    scale: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Rent: coins arc from the payer's card to the owner's. */
+.fx-coins .coin {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+  background: radial-gradient(circle at 35% 35%, #fff6c4 0 20%, #ffd23f 45%, #e0a800 100%);
+  animation: coin-x 700ms cubic-bezier(0.45, 0, 0.55, 1) calc(var(--k) * 70ms) both;
+}
+
+@keyframes coin-x {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5 - 60px)) scale(1);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.fx-bubble .fx-word {
+  background: var(--ok-bg);
+  color: var(--money-in);
+  animation-duration: 1100ms;
+}
+
+.fx-bubble.out .fx-word {
+  background: var(--danger-bg);
+  color: var(--money-out);
+}
+
+/* Salary: a burst of rays behind the amount on Start. */
+.fx-salary .fx-word {
+  background: var(--ok-bg);
+  color: var(--money-in);
+  font-size: var(--step-2);
+  animation-duration: 1100ms;
+}
+
+.fx-salary .rays {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(255 210 63 / 0.85) 0deg 12deg,
+    transparent 12deg 30deg
+  );
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: rays 1000ms ease-out both;
+}
+
+@keyframes rays {
+  0% {
+    scale: 0.2;
+    rotate: 0deg;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    scale: 1.3;
+    rotate: 60deg;
+    opacity: 0;
+  }
+}
+
+/* Jail: bars slam down over the cell; getting out, they lift away. */
+.fx-bars {
+  --bw: max(40px, var(--w) * 0.9);
+  --bh: max(40px, var(--h) * 0.9);
+}
+
+.fx-bars .bars {
+  position: absolute;
+  left: calc(var(--bw) / -2);
+  top: calc(var(--bh) / -2);
+  width: var(--bw);
+  height: var(--bh);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  border-top: 5px solid var(--edge);
+  border-bottom: 5px solid var(--edge);
+  border-radius: 4px;
+  animation: bars-down 1200ms cubic-bezier(0.5, 0, 0.6, 1.6) both;
+}
+
+.fx-bars .bars i {
+  width: 5px;
+  background: var(--edge);
+  border-radius: 2px;
+}
+
+.fx-bars.freed .bars {
+  animation-name: bars-up;
+  animation-timing-function: ease-in;
+}
+
+.fx-bars .fx-word {
+  top: calc(var(--bh) / 2 + 12px);
+}
+
+.fx-bars.jailed .fx-word {
+  background: var(--danger-bg);
+  color: var(--money-out);
+}
+
+.fx-bars.freed .fx-word {
+  background: var(--ok-bg);
+  color: var(--money-in);
+}
+
+@keyframes bars-down {
+  0% {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+  25% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bars-up {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+
+/* Animations on the board's own tiles and the player cards (added by Moments.tsx). */
+.fx-pop {
+  animation: fx-pop 520ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  z-index: 20;
+}
+
+@keyframes fx-pop {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.22;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.fx-build .buildings {
+  animation: fx-build 480ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.fx-shrink .buildings {
+  animation: fx-shrink 360ms ease-out;
+}
+
+@keyframes fx-build {
+  0% {
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.35;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes fx-shrink {
+  0% {
+    scale: 1.2;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.fx-thump {
+  animation: fx-thump 380ms ease-out 120ms;
+}
+
+@keyframes fx-thump {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 3px;
+  }
+}
+
+.fx-flip {
+  animation: fx-flip 620ms ease-in-out;
+}
+
+@keyframes fx-flip {
+  0% {
+    transform: perspective(400px) rotateY(0);
+  }
+  50% {
+    transform: perspective(400px) rotateY(90deg);
+  }
+  100% {
+    transform: perspective(400px) rotateY(0);
+  }
+}
+
+.fx-shake {
+  animation: fx-shake 500ms ease-in-out 200ms;
+}
+
+@keyframes fx-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -5px;
+  }
+  40%,
+  80% {
+    translate: 5px;
+  }
+}
+
+.fx-out {
+  animation: fx-out 1200ms ease-in-out;
+}
+
+@keyframes fx-out {
+  0% {
+    scale: 1;
+    rotate: 0deg;
+  }
+  15% {
+    scale: 1.1;
+  }
+  30% {
+    rotate: -4deg;
+  }
+  45% {
+    rotate: 4deg;
+  }
+  60% {
+    rotate: -2deg;
+    scale: 1;
+  }
+  80% {
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+.fx-glow {
+  animation: fx-glow 900ms ease-out;
+}
+
+@keyframes fx-glow {
+  0% {
+    box-shadow: 0 0 0 0 var(--primary);
+  }
+  40% {
+    box-shadow: 0 0 0 6px var(--primary);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* Winning: a confetti storm and a trophy card with the winner's piece dancing. */
+.fx-win {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.confetti-storm {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 0;
+  height: 0;
+}
+
+.confetti-storm .confetto {
+  width: 10px;
+  height: 14px;
+  animation: storm 3800ms cubic-bezier(0.3, 0.1, 0.6, 1) var(--delay) both;
+  animation-delay: calc(var(--delay) * 8);
+}
+
+@keyframes storm {
+  0% {
+    transform: translate(calc(var(--dx) * 50vw), calc(var(--dy) * -40px)) rotate(0);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 50vw + var(--dy) * 80px), calc(85vh + var(--dy) * 25vh))
+      rotate(var(--rot)) rotateX(720deg);
+    opacity: 0;
+  }
+}
+
+.win-card {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px 28px;
+  border: var(--outline) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  animation: win-in 4500ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes win-in {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+  10% {
+    scale: 1;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.win-card .trophy {
+  width: 64px;
+  height: 64px;
+  color: #e0a800;
+  fill: #ffd23f;
+  stroke: var(--edge);
+  animation: trophy 900ms cubic-bezier(0.3, 1.6, 0.5, 1) 3 alternate;
+}
+
+@keyframes trophy {
+  0% {
+    translate: 0 0;
+    rotate: -6deg;
+  }
+  100% {
+    translate: 0 -10px;
+    rotate: 6deg;
+  }
+}
+
+.win-piece .piece {
+  width: 44px;
+  height: 44px;
+  animation: dance 520ms ease-in-out infinite alternate;
+}
+
+@keyframes dance {
+  0% {
+    transform: translateY(0) rotate(-12deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(0);
+  }
+  100% {
+    transform: translateY(0) rotate(12deg);
+  }
+}
+
+.win-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 700;
+}
+
+/* Reduced motion: still labels that appear and go, nothing moves. */
+.moments.still .fx-word,
+.moments.still .stamp-mark,
+.moments.still .bars,
+.moments.still .win-card,
+.moments.still .win-piece .piece,
+.moments.still .trophy {
+  animation: none;
+}
