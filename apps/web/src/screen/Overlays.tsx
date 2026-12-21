@@ -229,10 +229,13 @@ export function GameMenu({
   onClose,
   onEndGame,
   onSaveAndExit,
+  onHelp,
 }: {
   snap: Snapshot;
   store: GameStore;
   onClose: () => void;
+  /** Opens the help sheet (shortcuts, how to play). */
+  onHelp: () => void;
   /** End now and show the standings ("Game ended early"). */
   onEndGame: () => void;
   /** Null where the game can't be saved (storage blocked). */
@@ -253,6 +256,9 @@ export function GameMenu({
       >
         <button type="button" className="button primary" onClick={onClose}>
           Resume
+        </button>
+        <button type="button" className="button" onClick={onHelp}>
+          Help and shortcuts
         </button>
         {onSaveAndExit && !s.result && (
           <button type="button" className="button" onClick={onSaveAndExit}>

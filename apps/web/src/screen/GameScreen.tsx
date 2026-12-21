@@ -490,14 +490,6 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           Menu
         </button>
       )}
-      <button
-        type="button"
-        className="button"
-        aria-label="Help and keyboard shortcuts"
-        onClick={() => setHelpOpen(true)}
-      >
-        Help
-      </button>
       {/* Larger screens open it from a player's card (or O), keeping the side column short. */}
       {where === "phone" && (
         <button type="button" className="button" onClick={() => openOwners()}>
@@ -800,6 +792,10 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           onClose={closeMenu}
           onEndGame={endEarly}
           onSaveAndExit={autosave.works === false ? null : saveAndExit}
+          onHelp={() => {
+            closeMenu();
+            setHelpOpen(true);
+          }}
         />
       )}
       {overlay === "results" && finished && online && online.results}
