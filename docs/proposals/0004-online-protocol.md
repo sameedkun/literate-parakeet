@@ -171,3 +171,29 @@ Integration tests start a real server on a random port and drive real `@colyseus
 Spectators, rematch, chat report and word filter, quick join, the real-time auction mode (I-001),
 and the web client (thread D). Protection for the public server (caps per IP, Cloudflare Access) is
 decided with the deployment work.
+
+## Addendum (2026-12-21): room lifecycle, pieces, server info
+
+Requested by the user in the polish milestone; additions only, nothing above changes. Optional
+fields, so older clients keep working.
+
+- **Pause** (as §4): whenever no person is connected (everyone left, or every person's seat is held
+  or played by a bot) the game pauses at once: no bot acts and no clock runs. It is saved as it
+  stands and closes after `PAUSED_CLOSE_MINUTES`; a returning player resumes it.
+- **Leave vs quit** (client only): _Leave game_ is the consented leave (a bot plays the seat, the
+  player can rejoin by link while the game runs). _Quit_ sends `resign`, waits for its result, then
+  leaves.
+- **Host controls**: `room:end` (playing) ends the game for everyone with the engine's early-end
+  system action (`endByTimeLimit`, so the log still replays) and sets `endedBy: "host"` in the room
+  state. `room:lobby` (finished) takes everyone still here (connected or within their hold) and the
+  bots back to the lobby with the same settings; players who left or were removed lose their seat.
+  `room:rematch` (finished) does the same and starts at once, with no ready check. Host hand-over
+  (§2) applies in every phase.
+- **Finished rooms** close once everyone has left, or after `FINISHED_CLOSE_MINUTES`.
+- **Game number**: `gameNo` in the room state and in `game:snapshot` counts the games in the room,
+  so a client tells a rematch (new game screen) from a resync.
+- **Pieces**: each seat has a `token` (0–7, the web app's piece and colour index; -1 empty). A
+  seat gets the first free one; `lobby:token { token }` picks a free one (refused if taken).
+  `game:snapshot.tokens` maps player id → token. `lobby:name` (already there) renames in the lobby.
+- **Server info**: `GET /info` → `{ createKeyRequired }`, readable from any origin, so the client
+  shows the invite key field only when the server needs a key.
