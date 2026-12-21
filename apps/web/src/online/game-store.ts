@@ -5,7 +5,7 @@
  * works out this player's legal actions from the view. Moves go to the server; nothing is applied
  * here until the server's update arrives.
  */
-import type { estates, GameSetup } from "@game/engine";
+import { estates, type GameSetup } from "@game/engine";
 import {
   applyPatch,
   foldTrades,
@@ -64,6 +64,11 @@ export class OnlineGameStore extends GameStore {
   private stats: GameStats | null = null;
   /** Which of the room's games this is (a rematch is a new store). */
   readonly gameNo: number;
+  /**
+   * Net worth at the end of each round, noted as this screen sees the game: the server sends no
+   * history, so a player who joined late has a shorter chart.
+   */
+  private readonly worth: { round: number; worth: Record<string, number> }[] = [];
 
   constructor(
     snapshot: GameSnapshot,
@@ -84,6 +89,19 @@ export class OnlineGameStore extends GameStore {
     this.stats = snapshot.stats ?? null;
     this.snap = { ...this.snap, trades: snapshot.trades ?? [] };
     this.seedLog(asState(snapshot.view), snapshot.recent ?? []);
+    this.noteWorth(asState(snapshot.view));
+  }
+
+  private noteWorth(state: State): void {
+    this.worth.push({
+      round: state.round,
+      worth: Object.fromEntries(state.players.map((p) => [p.id, estates.netWorth(state, p.id)])),
+    });
+  }
+
+  /** Net worth per player over the rounds seen so far, oldest first (the last row is now). */
+  get worthHistory(): readonly { round: number; worth: Record<string, number> }[] {
+    return this.worth;
   }
 
   /** The end-of-game stats, once the server sent them. */
@@ -173,6 +191,8 @@ export class OnlineGameStore extends GameStore {
     const next = { ...applyPatch(rest, update.patch), config } as State;
     this.seq = update.seq;
     if (update.stats) this.stats = update.stats;
+    // The round ended in the previous state; the final state is noted by `worthHistory` readers.
+    if (next.round !== prev.round) this.noteWorth(prev);
     // Queue behind what is still animating; only a screen that fell too far behind cuts the oldest
     // steps short to keep up with the server.
     this.queue.push(...stepsFor(update.events, this.stepOptions(prev)));

@@ -130,9 +130,28 @@
 }
 .invite {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+.invite-qr {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.invite-qr p {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.qr {
+  width: 168px;
+  height: 168px;
+  flex: none;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
 }
 .invite-link {
   min-width: 0;

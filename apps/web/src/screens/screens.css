@@ -542,6 +542,39 @@ a.button {
   flex: none;
   accent-color: var(--ink);
 }
+
+/* How to play */
+.howto-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.howto-pick label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+.howto-pick select {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: var(--outline) solid var(--edge);
+  border-radius: 12px;
+}
+.howto-line {
+  margin: 0 0 8px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+.howto-foot {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 24px;
+}
+
 .settings-volume {
   display: flex;
   align-items: center;

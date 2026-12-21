@@ -114,8 +114,36 @@ export function Settings() {
           <span className="rule-text">
             <span className="rule-label">Single-key shortcuts</span>
             <span className="rule-hint">
-              R roll, B buy, A auction, E end turn, T trade, M manage, O who owns what. Esc and Tab
-              always work.
+              R roll, B buy, A auction, E end turn, T trade, M manage, O who owns what, ? help. Esc
+              and Tab always work.
+            </span>
+          </span>
+        </label>
+        <label className="rule toggle">
+          <input
+            type="checkbox"
+            checked={settings.hints}
+            onChange={(e) => updateSettings({ hints: e.target.checked })}
+          />
+          <span className="rule-text">
+            <span className="rule-label">Hints for new players</span>
+            <span className="rule-hint">
+              A short tip the first time each kind of move comes up in a game.
+              {settings.hintsSeen.length > 0 && (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      updateSettings({ hintsSeen: [], hints: true });
+                    }}
+                  >
+                    Show them all again
+                  </button>
+                </>
+              )}
             </span>
           </span>
         </label>

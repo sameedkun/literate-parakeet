@@ -28,6 +28,8 @@ import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Owners } from "./Owners";
 import { Log } from "./Log";
+import { HelpSheet, HintBanner } from "./Help";
+import { nextHint } from "../game/hints";
 import { Moments } from "./Moments";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
 import { OfferDialog } from "./OfferDialog";
@@ -259,6 +261,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     if (chatOpen && online?.unread) onChatSeen?.();
   }, [chatOpen, online?.unread, onChatSeen]);
   const [overlay, setOverlay] = useState<"manage" | "trade" | "menu" | "results" | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [counter, setCounter] = useState<estates.TradeOffer | undefined>(undefined);
   setTokens(snap.tokens);
   const openTrade = (offer?: estates.TradeOffer) => {
@@ -398,7 +401,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (sheet) setSheet(null);
+        if (helpOpen) setHelpOpen(false);
+        else if (sheet) setSheet(null);
         else if (overlay === "manage") setOverlay(null);
         else if (overlay === "menu") closeMenu();
         return;
@@ -406,6 +410,12 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "?" && !overlay && !sheet) {
+        e.preventDefault();
+        setHelpOpen((open) => !open);
+        return;
+      }
+      if (helpOpen) return;
       if (e.key.toLowerCase() === "o" && !overlay && !sheet) {
         e.preventDefault();
         openOwners();
@@ -575,6 +585,13 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   );
 
   // The one primary action for the game's state: a human's move, or the results at the end.
+  const hint =
+    settings.hints && snap.human && !over && !snap.animating && !snap.handover && !overlay
+      ? nextHint(snap.human.legal, settings.hintsSeen, {
+          jailed: !!snap.committed.players.find((p) => p.id === snap.human?.actor)?.jail,
+          shortcuts: settings.shortcuts,
+        })
+      : null;
   const actions = over ? (
     <div className="actions">
       <button type="button" className="button primary" onClick={() => setOverlay("results")}>
@@ -582,13 +599,22 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       </button>
     </div>
   ) : (
-    <ActionPanel
-      snap={snap}
-      store={store}
-      onManage={() => setOverlay("manage")}
-      onTrade={openTrade}
-      offerOpen={offerOpen}
-    />
+    <>
+      {hint && (
+        <HintBanner
+          hint={hint}
+          onGotIt={() => updateSettings({ hintsSeen: [...settings.hintsSeen, hint.id] })}
+          onTurnOff={() => updateSettings({ hints: false })}
+        />
+      )}
+      <ActionPanel
+        snap={snap}
+        store={store}
+        onManage={() => setOverlay("manage")}
+        onTrade={openTrade}
+        offerOpen={offerOpen}
+      />
+    </>
   );
 
   const eventLine = (
@@ -823,12 +849,17 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           onClose={closeMenu}
           onEndGame={endEarly}
           onSaveAndExit={autosave.works === false ? null : saveAndExit}
+          onHelp={() => {
+            closeMenu();
+            setHelpOpen(true);
+          }}
         />
       )}
       {overlay === "results" && finished && online && online.results}
       {overlay === "results" && finished && !online && (
         <GameOver snap={snap} store={store} endedEarly={endedEarly && !over} />
       )}
+      {helpOpen && <HelpSheet onClose={() => setHelpOpen(false)} />}
       {leavingTo !== null && (
         <LeaveGame
           onStay={() => setLeavingTo(null)}

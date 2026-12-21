@@ -8,6 +8,7 @@ import { PIECES, PLAYER_COLORS } from "../screen/theme";
 import { RuleControl, TokenPicker } from "../screens/Setup";
 import { cleanName, saveName } from "./identity";
 import { Chat } from "./Chat";
+import { QrCode } from "./QrCode";
 import { formatLeft, useNow } from "./clock";
 import type { OnlineSession, SessionView } from "./session";
 
@@ -164,6 +165,20 @@ function Invite({ code }: { code: string }) {
       window.prompt("Copy this link and send it to your friends:", link);
     }
   };
+  const [showQr, setShowQr] = useState(false);
+  // Phones and some desktops have the system share sheet (WhatsApp, Messages…).
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const share = async () => {
+    try {
+      await navigator.share({
+        title: "Join my WayPlay game",
+        text: `Join my WayPlay game! Room ${code.toUpperCase()}:`,
+        url: link,
+      });
+    } catch {
+      // Closed without sharing (AbortError), or refused: nothing to do.
+    }
+  };
   return (
     <div className="invite">
       <span className="invite-link" title={link}>
@@ -172,6 +187,25 @@ function Invite({ code }: { code: string }) {
       <button type="button" className="button" onClick={() => void copy()}>
         {copied ? "Link copied" : "Copy invite link"}
       </button>
+      {canShare && (
+        <button type="button" className="button" onClick={() => void share()}>
+          Share
+        </button>
+      )}
+      <button
+        type="button"
+        className="button"
+        aria-expanded={showQr}
+        onClick={() => setShowQr((v) => !v)}
+      >
+        {showQr ? "Hide QR code" : "QR code"}
+      </button>
+      {showQr && (
+        <div className="invite-qr">
+          <QrCode text={link} label={`QR code for the invite link to room ${code.toUpperCase()}`} />
+          <p>Point a phone camera at this to join.</p>
+        </div>
+      )}
       <span className="visually-hidden" role="status">
         {copied ? "Invite link copied" : ""}
       </span>

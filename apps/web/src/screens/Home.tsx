@@ -1,8 +1,9 @@
 import { estates } from "@game/engine";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { promptInstall, restartToUpdate, usePwa } from "../app/pwa";
 import { navigate } from "../app/router";
 import { describeSave, downloadSave, saves, type SavedGameInfo } from "../app/saves";
+import { describeLastGame, loadLastGame, startGame } from "../app/last-game";
 import { setCurrentGame } from "../app/session";
 import { getSettings, updateSettings, useSettings } from "../app/settings";
 import { Rosette, Skyline } from "../screen/art/Art";
@@ -82,6 +83,12 @@ export function Home() {
     navigate("/game");
   };
   const canContinue = saved?.ok === true;
+  const last = useMemo(() => loadLastGame(), []);
+  const playAgain = () => {
+    if (!last) return;
+    startGame(last);
+    navigate("/game");
+  };
   return (
     <main className="home">
       <div className="home-card">
@@ -128,6 +135,11 @@ export function Home() {
             >
               New game
             </button>
+            {last && (
+              <button type="button" className="button big" onClick={playAgain}>
+                Play again
+              </button>
+            )}
             <button type="button" className="button big" onClick={() => navigate("/online")}>
               Play online
             </button>
@@ -135,6 +147,9 @@ export function Home() {
               Watch the bots play
             </button>
           </div>
+        )}
+        {last && saved !== undefined && (
+          <p className="home-note">Play again: {describeLastGame(last)}.</p>
         )}
         {canContinue && <p className="home-note">A new game replaces the saved one.</p>}
         {nudge && (
@@ -160,6 +175,9 @@ export function Home() {
               Install the app, play offline
             </button>
           )}
+          <button type="button" className="button" onClick={() => navigate("/how-to-play")}>
+            How to play
+          </button>
           <button type="button" className="button" onClick={() => navigate("/settings")}>
             Settings
           </button>

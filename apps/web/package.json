@@ -20,6 +20,7 @@
     "@game/engine": "workspace:*",
     "@game/server": "workspace:*",
     "lucide-react": "1.91.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

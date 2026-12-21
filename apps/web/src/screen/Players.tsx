@@ -154,6 +154,9 @@ export function PlayerStrip({
               <span className="chip-cash num">
                 {p.status === "bankrupt" ? "Bankrupt" : money(s, p.cash)}
               </span>
+              {p.status !== "bankrupt" && (
+                <span className="chip-worth num">worth {money(s, estates.netWorth(s, p.id))}</span>
+              )}
               {status && status !== "Bankrupt" && <span className="chip-status">{status}</span>}
               {badge?.(p.id)}
             </span>
