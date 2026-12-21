@@ -189,6 +189,37 @@
   right: auto;
   font-size: var(--step--1);
 }
+/* More players past an edge: that edge fades out, so the row reads as one that scrolls. */
+.player-strip.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+.player-strip.more-left {
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+}
+.player-strip.more-left.more-right {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 44px,
+    #000 calc(100% - 44px),
+    transparent
+  );
+}
+/* Five or more players: smaller chips (name, cash and status; net worth is on the cards). */
+.player-strip.compact {
+  gap: 6px;
+}
+.player-strip.compact .chip {
+  gap: 5px;
+  padding: 4px 10px 4px 5px;
+}
+.player-strip.compact .chip .piece {
+  width: 22px;
+  height: 22px;
+}
+.player-strip.compact .chip-worth {
+  display: none;
+}
 
 /* The whole card or chip opens "Who owns what" at that player. */
 .player-open {

@@ -92,3 +92,10 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
   line. Five buttons at most fit a 360 px phone.
 - **Thread 2, speed in the game menu:** on phones and tablets the game menu has bot speed (the
   control row has no room); desktop keeps it under the player list.
+- **Thread 2, band colours adjusted per mode:** 3 : 1 against the tile can't be met by some map
+  colours as they are (Harbourfront yellow is 1.9 : 1 on white), so the board shows each band
+  in a darker (light mode) or lighter (dark mode) shade of the same hue. Map data is unchanged;
+  cards and sheets still use the map colour.
+- **Thread 2, resign confirm wording:** the menu lists "Resign <name>"; its confirm button says
+  "Yes, resign <name>".
+- **Thread 2, sound in every menu** (On / Off, the same setting as the mute button).

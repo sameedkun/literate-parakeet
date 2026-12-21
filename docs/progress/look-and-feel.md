@@ -73,3 +73,28 @@
   when watching bots it opens a sheet with speed and a new game. Trades moved into the row from
   under the status line, so the page fits a 375×812 screen while watching. The move bar for
   human turns is unchanged.
+
+## 2026-12-21 — PR 4: board polish (colour groups, crowded tiles, menus, player row)
+
+- **Colour groups read first:** every lot's band uses `bandColor()` (`screen/theme.ts`): the
+  map's colour, darkened (light mode) or lightened (dark mode) just enough to reach 3 : 1
+  against the tile, owned or not (tested for every built-in group and all 8 player tints). So
+  Harbourfront yellow shows as mustard in light mode and Skyline blue a little lighter in dark.
+  Bands are bolder (phones 6 px, larger boards at least 6 px of colour, about 2% of the board),
+  with no edge line on boards up to 820 px. The owner tint is halved (24% to 12%); the owner
+  still shows by the outline and piece badge. Mortgaged lots keep a full-colour band.
+- **Layout check:** every lot's band must be visible, at least 6 px of colour, and 3 : 1 against
+  its tile; pieces, owner badges and building chips must not overlap. It now also runs a laptop
+  and a phone size in dark mode, and a late game (buildings and mortgages) on every map.
+- **Crowded phone tiles:** a status row between label and lane holds the owner's badge at one
+  end and the buildings at the other (a green house-shaped chip with the count, a pink "H" block
+  for a hotel, or the "M" badge). The lane is for pieces only; on side tiles pieces shrink to
+  fit (9 px at 360 px wide). Desktop and tablet bands in the side columns keep buildings inside
+  the band (pips on boards up to 820 px), so a hotel never widens the band.
+- **Menus:** one layout for the game menu, the watch menu and the online menu: Resume (or Back
+  to the game) on top, Settings (bot speed, sound), other buttons (Help, Save and exit), then a
+  set-apart bottom section with the actions that can't be undone (Resign, End game, Leave or
+  quit), styled as danger, each asking first. Watching bots, Menu opens the same menu with a
+  New game section.
+- **Phone player row:** the edge fades where more players are past it; with 5 or more players
+  the chips are smaller and drop net worth.

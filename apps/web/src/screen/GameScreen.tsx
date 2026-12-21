@@ -260,9 +260,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     !online && !!source && !("params" in source) && startAt() === null,
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<
-    "log" | "tile" | "chat" | "owners" | "trades" | "watch" | null
-  >(null);
+  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | "trades" | null>(null);
   /** "Who owns what" opened from a player's card starts at that player. */
   const [ownersFor, setOwnersFor] = useState<string | null>(null);
   const openOwners = (playerId: string | null = null) => {
@@ -488,6 +486,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     if (!snap.params) return;
     setSelected(null);
     setSheet(null);
+    if (overlay === "menu") closeMenu();
     store.newGame({ ...snap.params, seed: randomSeed(), ...patch });
   };
 
@@ -604,7 +603,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       <button
         type="button"
         className="dock-button"
-        onClick={online ? () => setOverlay("menu") : watching ? () => setSheet("watch") : openMenu}
+        onClick={online ? () => setOverlay("menu") : openMenu}
       >
         <MenuIcon aria-hidden="true" />
         <span>Menu</span>
@@ -844,7 +843,6 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
                 trades: "Trades",
                 owners: "Who owns what",
                 tile: "Tile",
-                watch: "Speed and new game",
               }[sheet]
             }
             onClick={(e) => e.stopPropagation()}
@@ -862,19 +860,6 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               </div>
             ) : sheet === "owners" ? (
               <Owners state={s} focusPlayer={ownersFor} onSelectTile={showTile} />
-            ) : sheet === "watch" ? (
-              <div className="sheet-watch">
-                {!finished && (
-                  <section>
-                    <h3>Bot speed</h3>
-                    {speed("sheet")}
-                  </section>
-                )}
-                <section>
-                  <h3>New game</h3>
-                  {watchSettings}
-                </section>
-              </div>
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
@@ -920,12 +905,13 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           store={store}
           onClose={closeMenu}
           onEndGame={endEarly}
-          onSaveAndExit={autosave.works === false ? null : saveAndExit}
+          onSaveAndExit={autosave.works === false || watching ? null : saveAndExit}
           onHelp={() => {
             closeMenu();
             setHelpOpen(true);
           }}
-          speed={chatInSheet && !finished ? speed("menu") : undefined}
+          speed={!finished ? speed("menu") : undefined}
+          watch={watching ? watchSettings : undefined}
         />
       )}
       {overlay === "results" && finished && online && online.results}

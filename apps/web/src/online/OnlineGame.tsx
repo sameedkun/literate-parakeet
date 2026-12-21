@@ -10,6 +10,7 @@ import { PieceIcon } from "../screen/art/Pieces";
 import { useSettings } from "../app/settings";
 import { Game, useMedia, type OnlineGame as OnlineGameProps } from "../screen/GameScreen";
 import { playerColor, playerPiece } from "../screen/theme";
+import { MenuSettings, MenuSheet } from "../screen/Overlays";
 import "../screen/overlays.css";
 import { Chat } from "./Chat";
 import { ReactionLayer, ReactionPicker } from "./Reactions";
@@ -303,115 +304,107 @@ function OnlineMenu({
   const [kicking, setKicking] = useState<string | null>(null);
   const others = room.seats.filter((seat) => !seat.isBot && seat.guestId && seat.guestId !== me);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        className="sheet menu"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="button primary" onClick={onClose}>
-          Back to the game
-        </button>
+    <MenuSheet onClose={onClose} primary="Back to the game">
+      <MenuSettings name="online" />
+      <section className="menu-section menu-buttons">
         <button type="button" className="button" onClick={onHelp}>
           Help and shortcuts
         </button>
-        {others.length > 0 && (
-          <section>
-            <h3>Players</h3>
-            <ul className="menu-people">
-              {others.map((seat) => {
-                const muted = view.muted.includes(seat.guestId);
-                return (
-                  <li key={seat.seatId}>
-                    <span className="menu-person">{seat.name}</span>
-                    {kicking === seat.guestId ? (
-                      <span className="menu-row">
-                        <button
-                          type="button"
-                          className="button small danger"
-                          onClick={() => {
-                            session.kick(seat.guestId);
-                            setKicking(null);
-                          }}
-                        >
-                          Remove {seat.name}
-                        </button>
+      </section>
+      {others.length > 0 && (
+        <section className="menu-section">
+          <h3>Players</h3>
+          <ul className="menu-people">
+            {others.map((seat) => {
+              const muted = view.muted.includes(seat.guestId);
+              return (
+                <li key={seat.seatId}>
+                  <span className="menu-person">{seat.name}</span>
+                  {kicking === seat.guestId ? (
+                    <span className="menu-row">
+                      <button
+                        type="button"
+                        className="button small danger"
+                        onClick={() => {
+                          session.kick(seat.guestId);
+                          setKicking(null);
+                        }}
+                      >
+                        Remove {seat.name}
+                      </button>
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => setKicking(null)}
+                      >
+                        Cancel
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="menu-row">
+                      <button
+                        type="button"
+                        className="button small"
+                        aria-pressed={muted}
+                        onClick={() => session.setMuted(seat.guestId, !muted)}
+                      >
+                        {muted ? "Unmute" : "Mute"}
+                        <span className="visually-hidden"> {seat.name}</span>
+                      </button>
+                      {isHost && seat.connection !== "bot" && (
                         <button
                           type="button"
                           className="button small"
-                          onClick={() => setKicking(null)}
+                          onClick={() => setKicking(seat.guestId)}
                         >
-                          Cancel
+                          Remove<span className="visually-hidden"> {seat.name}</span>
                         </button>
-                      </span>
-                    ) : (
-                      <span className="menu-row">
-                        <button
-                          type="button"
-                          className="button small"
-                          aria-pressed={muted}
-                          onClick={() => session.setMuted(seat.guestId, !muted)}
-                        >
-                          {muted ? "Unmute" : "Mute"}
-                          <span className="visually-hidden"> {seat.name}</span>
-                        </button>
-                        {isHost && seat.connection !== "bot" && (
-                          <button
-                            type="button"
-                            className="button small"
-                            onClick={() => setKicking(seat.guestId)}
-                          >
-                            Remove<span className="visually-hidden"> {seat.name}</span>
-                          </button>
-                        )}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            {isHost && (
-              <p className="menu-note">A removed player can't come back; a bot plays their seat.</p>
-            )}
-          </section>
-        )}
-        {isHost && !s.result && (
-          <section>
-            <h3>Host</h3>
-            {ending ? (
-              <div className="menu-confirm">
-                <p>End the game now for everyone? Everyone sees the standings; the richest wins.</p>
-                <button
-                  type="button"
-                  className="button danger"
-                  onClick={() => {
-                    session.endForEveryone();
-                    setEnding(false);
-                    onClose();
-                  }}
-                >
-                  End the game
-                </button>
-                <button type="button" className="button" onClick={() => setEnding(false)}>
-                  Keep playing
-                </button>
-              </div>
-            ) : (
-              <button type="button" className="button" onClick={() => setEnding(true)}>
+                      )}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {isHost && (
+            <p className="menu-note">A removed player can't come back; a bot plays their seat.</p>
+          )}
+        </section>
+      )}
+      <section className="menu-section menu-danger">
+        <h3>{s.result ? "Leave" : "Leave or end"}</h3>
+        {isHost && !s.result && ending ? (
+          <div className="menu-confirm">
+            <p>End the game now for everyone? Everyone sees the standings; the richest wins.</p>
+            <button
+              type="button"
+              className="button danger"
+              onClick={() => {
+                session.endForEveryone();
+                setEnding(false);
+                onClose();
+              }}
+            >
+              End the game
+            </button>
+            <button type="button" className="button" onClick={() => setEnding(false)}>
+              Keep playing
+            </button>
+          </div>
+        ) : (
+          <div className="menu-buttons">
+            <button type="button" className="button danger" onClick={onLeave}>
+              {s.result ? "Leave the room" : "Leave or quit"}
+            </button>
+            {isHost && !s.result && (
+              <button type="button" className="button danger" onClick={() => setEnding(true)}>
                 End the game for everyone
               </button>
             )}
-          </section>
+          </div>
         )}
-        <section>
-          <button type="button" className="button" onClick={onLeave}>
-            {s.result ? "Leave the room" : "Leave or quit"}
-          </button>
-        </section>
-      </div>
-    </div>
+      </section>
+    </MenuSheet>
   );
 }
 

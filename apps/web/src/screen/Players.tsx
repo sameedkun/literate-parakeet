@@ -1,5 +1,5 @@
 import { estates } from "@game/engine";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { money } from "../game/format";
 import { playerStatus, waitingOn } from "../game/status";
 import type { MoneyFx, Snapshot } from "../game/store";
@@ -118,8 +118,28 @@ export function PlayerStrip({
 }) {
   const s = snap.display;
   const refs = useRef(new Map<string, HTMLLIElement>());
+  const listRef = useRef<HTMLOListElement>(null);
   const current = s.turn.player;
   const waiting = waitingOn(snap.committed, snap.animating);
+  // Fade the edge on a side with more players past it, so the row reads as scrollable.
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const update = () => {
+      const left = el.scrollLeft > 2;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [s.players.length]);
   useEffect(() => {
     refs.current.get(current)?.scrollIntoView({
       inline: "center",
@@ -128,7 +148,18 @@ export function PlayerStrip({
     });
   }, [current, reducedMotion]);
   return (
-    <ol className="player-strip" aria-label="Players">
+    <ol
+      ref={listRef}
+      className={[
+        "player-strip",
+        s.players.length >= 5 ? "compact" : "",
+        more.left ? "more-left" : "",
+        more.right ? "more-right" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      aria-label="Players"
+    >
       {s.players.map((p) => {
         const status = playerStatus(s, p.id, waiting.has(p.id));
         return (

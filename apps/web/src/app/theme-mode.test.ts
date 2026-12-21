@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MAP_THEME_IDS, mapTheme, PLAYER_COLORS } from "../screen/theme";
+import { estates } from "@game/engine";
+import {
+  bandColor,
+  MAP_THEME_IDS,
+  mapTheme,
+  OWNER_TINT,
+  PLAYER_COLORS,
+  TILE_COLORS,
+} from "../screen/theme";
 import { resolveColorMode, THEME_COLORS } from "./theme-mode";
 
 const css = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
@@ -67,6 +75,8 @@ const TEXT: [string, string[]][] = [
   ["--primary-ink", ["--primary"]],
   ["--on-alert", ["--alert"]],
   ["--stamp", ["--tile", "--surface"]],
+  ["--on-house", ["--house"]],
+  ["--on-hotel", ["--hotel"]],
 ];
 
 describe.each([
@@ -99,6 +109,49 @@ describe.each([
     for (const bg of ["--page", "--surface"]) {
       expect(contrast(get("--edge"), get(bg)), `--edge on ${bg}`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("house and hotel chips stand out from any tile (3 : 1)", () => {
+    const tint = parseFloat(get("--owner-tint")) / 100;
+    const tiles = [get("--tile"), ...PLAYER_COLORS.map((c) => mix(c, get("--tile"), tint))];
+    for (const chip of ["--house", "--hotel"]) {
+      for (const bg of tiles) {
+        expect(contrast(get(chip), bg), `${chip} on ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+describe("colour group bands", () => {
+  it("know the tile colour and owner tint from tokens.css", () => {
+    expect(TILE_COLORS.light).toBe(light["--tile"]);
+    expect(TILE_COLORS.dark).toBe(dark["--tile"]);
+    expect(OWNER_TINT * 100).toBe(parseFloat(light["--owner-tint"]!));
+  });
+
+  it.each(Object.keys(estates.BUILT_IN_MAPS))(
+    "%s: every band stands out from its tile at 3 : 1, owned or not, in both modes",
+    (id) => {
+      const map = estates.BUILT_IN_MAPS[id]!;
+      for (const [mode, tokens] of [
+        ["light", light],
+        ["dark", dark],
+      ] as const) {
+        const tile = tokens["--tile"]!;
+        const tint = parseFloat(tokens["--owner-tint"]!) / 100;
+        for (const group of map.groups) {
+          const band = bandColor(group.color, mode);
+          for (const bg of [tile, ...PLAYER_COLORS.map((c) => mix(c, tile, tint))]) {
+            expect(contrast(band, bg), `${mode} ${group.id} on ${bg}`).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    },
+  );
+
+  it("keeps a map colour that already stands out", () => {
+    expect(bandColor("#3557b7", "light")).toBe("#3557b7");
+    expect(bandColor("#e0b520", "dark")).toBe("#e0b520");
   });
 });
 

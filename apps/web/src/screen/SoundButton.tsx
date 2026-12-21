@@ -39,3 +39,40 @@ export function SoundButton() {
     </button>
   );
 }
+
+/** Sound on or off, as a two-way switch for the menus (the same setting as the mute button). */
+export function SoundSetting({ name }: { name: string }) {
+  const settings = useSettings();
+  const audio = useAudioState();
+  if (audio === "unsupported") return null;
+  const on = !settings.soundMuted && settings.soundVolume > 0;
+  const set = (value: boolean) => {
+    unlockAudio();
+    if (!value) updateSettings({ soundMuted: true });
+    else {
+      updateSettings({ soundMuted: false, soundVolume: settings.soundVolume || 0.7 });
+      setTimeout(() => play("chat"), 60);
+    }
+  };
+  return (
+    <fieldset className="speed">
+      <legend className="visually-hidden">Sound</legend>
+      {(
+        [
+          [true, "On"],
+          [false, "Off"],
+        ] as const
+      ).map(([value, label]) => (
+        <label key={label} className={on === value ? "on" : ""}>
+          <input
+            type="radio"
+            name={`sound-${name}`}
+            checked={on === value}
+            onChange={() => set(value)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}

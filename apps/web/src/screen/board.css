@@ -86,8 +86,9 @@
   background: var(--corner);
 }
 
+/* The band's colour is at least 6 px thick on every board (the layout check holds it to that). */
 .band {
-  flex: 0 0 max(8px, 1.5cqmin);
+  flex: 0 0 max(calc(6px + var(--outline)), 1.9cqmin);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,6 +115,22 @@
 .side-left .buildings,
 .side-right .buildings {
   flex-direction: column;
+  width: 100%;
+  padding: 0 1px;
+}
+/* In the left and right columns, buildings are never wider than the band (a wider band would
+   squeeze the names). */
+.side-left .band,
+.side-right .band {
+  min-width: 0;
+}
+.side-left .band .house,
+.side-left .band .hotel,
+.side-right .band .house,
+.side-right .band .hotel {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .house {
   width: clamp(8px, 1.3cqmin, 15px);
@@ -277,9 +294,8 @@
     repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 9px),
     color-mix(in srgb, var(--owner) calc(var(--owner-tint) / 2), transparent);
 }
-/* The colour band and icon fade; names and labels keep full contrast. */
-.tile.mortgaged .tile-icon,
-.tile.mortgaged .band {
+/* The icon fades; the colour band, names and labels keep full contrast (the set still reads). */
+.tile.mortgaged .tile-icon {
   opacity: 0.4;
   filter: grayscale(0.8);
 }
@@ -505,67 +521,53 @@
   white-space: normal;
 }
 
-/* Phone lane furniture. */
+/*
+ * Phone boards: a status row between the label and the lane holds the owner's piece at one end
+ * and the buildings (or the mortgage badge) at the other, so pieces in the lane never cover
+ * them. Hidden on larger boards (and while names are measured, which needs the same layout).
+ */
+.status {
+  display: none;
+}
 .owner-flag.owner-pin {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
-  padding: 1.5px;
-  border-width: 1px;
-}
-.build-chip,
-.mortgage-badge {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  height: 13px;
-  margin-top: -6.5px;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  padding: 0 2px 0 1px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 800;
-  font-size: 10px;
-  line-height: 1;
-}
-.build-chip .house {
   width: 10px;
   height: 10px;
-  stroke-width: 2.6;
+  padding: 1px;
+  border-width: 1px;
 }
-.build-chip.hotel-chip {
-  padding: 0 1px;
-  background: #ff6b81;
-  color: #1d1b4c;
-}
-.build-chip .hotel {
-  width: 11px;
-  height: 11px;
-  padding: 0;
-  background: none;
-}
-.mortgage-badge {
-  justify-content: center;
-  width: 13px;
-  padding: 0;
-  border: 1.5px solid var(--stamp);
-  background: var(--surface);
-  color: var(--stamp);
-}
-/* The owner's piece at the lane's start, buildings or the mortgage mark at its end. */
-.owner-flag.owner-pin {
-  left: 1px;
-}
+/* Houses: a house-shaped chip with the count. A hotel: a flat-roofed block with an H. */
 .build-chip,
 .mortgage-badge {
-  right: 1px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 10px;
+  font-weight: 900;
+  font-size: 9px;
+  line-height: 1;
+}
+.build-chip {
+  align-items: flex-end;
+  padding-bottom: 1px;
+  clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%);
+  background: var(--house);
+  color: var(--on-house);
+}
+.build-chip.hotel-chip {
+  align-items: center;
+  padding: 0;
+  clip-path: none;
+  border-radius: 2px;
+  background: var(--hotel);
+  color: var(--on-hotel);
+}
+.mortgage-badge {
+  border: 1.5px solid var(--stamp);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--stamp);
 }
 
 .centre {
@@ -639,8 +641,39 @@
 
 /* Smaller boards: pieces overlap more, so four fit in a narrow lane. */
 @container board (max-width: 820px) {
-  .band {
+  /* Smaller boards drop the band's edge line: its colour stands out from the tile on its own
+     (theme.ts), and the left and right columns need the width for names. */
+  .band,
+  .side-top .band,
+  .side-left .band,
+  .side-right .band {
     flex-basis: max(6px, 1cqmin);
+    border: 0;
+  }
+  /* Buildings shrink to pips that fit the band (a house: a green dot, a hotel: a pink bar), so
+     the band never widens and squeezes the names. */
+  .band .house,
+  .band .hotel {
+    width: 5px;
+    height: 5px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    background: #6ee7a0;
+  }
+  .band .hotel {
+    width: 9px;
+    border-radius: 2px;
+    background: #ff6b81;
+  }
+  .side-left .band .hotel,
+  .side-right .band .hotel {
+    width: 5px;
+    height: 9px;
+  }
+  .band .house > *,
+  .band .hotel > * {
+    display: none;
   }
   .side-left .body,
   .side-right .body {
@@ -661,12 +694,8 @@
   }
 }
 
-/* Phones: bands stay bold enough to read the colour groups at a glance; lanes give up a little
-   height to the labels. */
+/* Phones: lanes give up a little height to the labels. */
 @container board (max-width: 560px) {
-  .band {
-    flex-basis: max(4px, 1.6cqmin);
-  }
   .lane,
   .side-left .lane,
   .side-right .lane {
@@ -695,27 +724,27 @@
     padding: 3px;
   }
   .band {
-    flex-basis: 4px;
+    flex-basis: 6px;
   }
   .side-left .body,
   .side-right .body,
   .body {
     display: flex;
     flex-direction: column;
-    padding: 1px 1px 0;
+    padding: 0 1px;
   }
   .side-top .body {
     flex-direction: column-reverse;
-    padding: 0 1px 1px;
   }
   .side-left .label,
   .side-right .label,
   .label {
+    flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1px;
-    padding: 1px 0 0;
+    padding: 0;
   }
   .side-left .label-text,
   .side-right .label-text,
@@ -766,11 +795,28 @@
     width: 12px;
     height: 12px;
   }
+  .status {
+    flex: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .status-gap {
+    flex: 1;
+  }
+  /* Pieces get what is left (at least 9 px; corners keep a 14 px lane). */
   .lane,
   .side-left .lane,
   .side-right .lane {
-    flex: 0 0 14px;
+    flex: 1 1 9px;
+    min-height: 9px;
     height: auto;
+  }
+  .side-corner .label {
+    flex: 1 1 0;
+  }
+  .side-corner .lane {
+    flex: 0 0 14px;
   }
   /* Jail: a smaller cell, and the label across the tile's width under it. */
   .cell {
