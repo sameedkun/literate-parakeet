@@ -358,6 +358,16 @@
  * room for the log and chat.
  */
 @media (min-width: 1200px) and (max-width: 1399px) and (max-height: 820px) {
+  /* Three tabs (What happened, Trades, Chat) on one short row. */
+  .side-tabs {
+    gap: 4px;
+  }
+  .side-tabs button {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: var(--step--1);
+    white-space: nowrap;
+  }
   .wordmark {
     font-size: var(--step-2);
   }
