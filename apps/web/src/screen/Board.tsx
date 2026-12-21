@@ -366,7 +366,14 @@ function Tile({
                 className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}
                 aria-hidden="true"
               >
-                {ps.buildings === 5 ? "H" : ps.buildings}
+                {ps.buildings === 5 ? (
+                  "H"
+                ) : (
+                  <>
+                    <House className="house" viewBox="2 1.5 20 20" aria-hidden="true" />
+                    <span className="build-count">{ps.buildings}</span>
+                  </>
+                )}
               </span>
             )}
             {compact && ps?.mortgaged && (

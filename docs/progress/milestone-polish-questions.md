@@ -99,3 +99,6 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
 - **Thread 2, resign confirm wording:** the menu lists "Resign <name>"; its confirm button says
   "Yes, resign <name>".
 - **Thread 2, sound in every menu** (On / Off, the same setting as the mute button).
+- **Thread 2, net worth on phone player chips:** removed rather than shortened (the user offered
+  either). A compact "≈¥5.1k" still widens every chip and needs a second money format; worth is
+  one tap away in "Who owns what" and stays on the desktop cards.

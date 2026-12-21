@@ -107,3 +107,16 @@
 - Game over on phones: the stuck move bar ("See results") covered the top edge of the control
   row, which showed as an empty bar. Phones now place the move bar before the control row, so
   the controls follow it at the end of the page.
+
+## 2026-12-21 — PR 6: house chips and phone player cards (user review 3)
+
+- **House chips:** every phone tile with houses, on all four sides, shows the same green chip: a
+  house icon and the count (the icon's view box is cropped to the house so it reads at 7 px). A
+  hotel stays a pink "H" block. The chip is sized to sit beside the owner's badge on the
+  narrowest 360 px tiles (it clipped on Pakistan's top row at first).
+- **Layout check:** a house chip must show the house icon and a count of 1–4 (a hotel chip "H"),
+  not stretch, and stay inside its tile's status row; each phone run (light and dark) fails if
+  no left- or right-column house chip was checked. Verified the rule fails on the previous chip.
+  Player card and chip text must not be cut off or spill out of its card.
+- **Phone player cards:** the net worth line is gone from the chips (it was the one that showed
+  cut off at the row's edge); net worth is on the desktop cards and in "Who owns what".
