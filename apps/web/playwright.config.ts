@@ -62,6 +62,10 @@ export default defineConfig({
         DATA_DIR: "",
         SEAT_HOLD_SECONDS: "3",
         BOT_DELAY_MS: "100",
+        // Every test browser connects from this one address: the per-address limits meant for
+        // the public server would otherwise refuse the later tests in a run.
+        JOINS_PER_MINUTE: "1000",
+        MAX_CONNECTIONS_PER_IP: "500",
       },
     },
     {

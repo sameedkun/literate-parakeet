@@ -61,6 +61,8 @@ export class OnlineGameStore extends GameStore {
   private connected = true;
   /** End-of-game stats, sent by the server when the game ends (I-021). */
   private stats: GameStats | null = null;
+  /** Which of the room's games this is (a rematch is a new store). */
+  readonly gameNo: number;
 
   constructor(
     snapshot: GameSnapshot,
@@ -68,10 +70,15 @@ export class OnlineGameStore extends GameStore {
     opts: { reducedMotion?: boolean; speed?: Speed } = {},
   ) {
     super(
-      { setup: setupFor(snapshot.view, snapshot.you), state: asState(snapshot.view) },
+      {
+        setup: setupFor(snapshot.view, snapshot.you),
+        state: asState(snapshot.view),
+        ...(snapshot.tokens ? { tokens: snapshot.tokens } : {}),
+      },
       { ...opts, handoverMode: "never" },
     );
     this.seq = snapshot.seq;
+    this.gameNo = snapshot.gameNo ?? 0;
     this.you = snapshot.you;
     this.stats = snapshot.stats ?? null;
     this.seedLog(asState(snapshot.view), snapshot.recent ?? []);

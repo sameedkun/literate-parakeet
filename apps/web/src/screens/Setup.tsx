@@ -302,7 +302,16 @@ export function Setup() {
   );
 }
 
-function TokenPicker({ value, onChange }: { value: number; onChange: (token: number) => void }) {
+/** Piece and colour. `taken` (online lobby): pieces other players have, by token, with their name. */
+export function TokenPicker({
+  value,
+  onChange,
+  taken,
+}: {
+  value: number;
+  onChange: (token: number) => void;
+  taken?: ReadonlyMap<number, string>;
+}) {
   return (
     <details className="token-picker">
       <summary aria-label={`Token: ${PIECE_NAMES[PIECES[value] ?? "star"]}`}>
@@ -319,7 +328,12 @@ function TokenPicker({ value, onChange }: { value: number; onChange: (token: num
             key={piece}
             type="button"
             className={i === value ? "on" : ""}
-            aria-label={`${PIECE_NAMES[piece]}`}
+            disabled={i !== value && taken?.has(i)}
+            aria-label={
+              i !== value && taken?.has(i)
+                ? `${PIECE_NAMES[piece]}, ${taken.get(i)} has it`
+                : `${PIECE_NAMES[piece]}`
+            }
             onClick={(e) => {
               onChange(i);
               (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute(

@@ -172,6 +172,46 @@ describe("online session", () => {
     expect(game?.sequence).toBe(2);
   });
 
+  it("back in the lobby drops the old game; a rematch's snapshot starts a new game with its pieces", async () => {
+    const { session, room } = await joined();
+    room.state({ ...roomState(), phase: "playing", gameNo: 1 });
+    room.message("game:snapshot", { seq: 5, view: view(), you: "p1", serverNow: 0, gameNo: 1 });
+    const first = session.getSnapshot().game;
+    expect(first?.gameNo).toBe(1);
+    room.state({ ...roomState(), phase: "lobby", gameNo: 1 });
+    expect(session.getSnapshot().game).toBeNull();
+
+    // A rematch can go from the results straight to the new game's snapshot.
+    room.message("game:snapshot", { seq: 5, view: view(), you: "p1", serverNow: 0, gameNo: 1 });
+    const again = session.getSnapshot().game;
+    room.message("game:snapshot", {
+      seq: 0,
+      view: view(),
+      you: "p1",
+      serverNow: 0,
+      gameNo: 2,
+      tokens: { p1: 6, p2: 2 },
+    });
+    const next = session.getSnapshot().game;
+    expect(next).not.toBe(again);
+    expect(next?.gameNo).toBe(2);
+    expect(next?.getSnapshot().tokens).toEqual({ p1: 6, p2: 2 });
+  });
+
+  it("quitting resigns, waits for the server's answer, then leaves", async () => {
+    const { session, room } = await joined();
+    room.message("game:snapshot", { seq: 0, view: view(), you: "p1", serverNow: 0 });
+    const quitting = session.quit();
+    const sent = room.sent.find((m) => m.type === "game:action") as {
+      payload: { id: string; action: unknown };
+    };
+    expect(sent.payload.action).toEqual({ type: "resign" });
+    expect(room.left).toBe(false);
+    room.message("game:result", { id: sent.payload.id, ok: true });
+    await quitting;
+    expect(room.left).toBe(true);
+  });
+
   it("sends moves with ids and shows refusals in words for a while", async () => {
     const { session, room } = await joined();
     room.message("game:snapshot", { seq: 0, view: view(), you: "p1", serverNow: Date.now() });
@@ -300,5 +340,7 @@ describe("online session", () => {
     const full = new Error("The server is full, try again later");
     expect(isInviteKeyFailure(full)).toBe(false);
     expect(createFailure(full, true)).toBe("The server is full, try again later");
+    // A rate limit isn't a lost connection ("connections" used to read as one).
+    expect(createFailure(new Error("Too many connections"), false)).toBe("Too many connections");
   });
 });

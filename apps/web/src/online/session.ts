@@ -61,6 +61,8 @@ export interface SessionView {
 }
 
 const CHAT_KEEP = 100;
+/** How long quitting waits for the server to confirm the resignation before leaving anyway. */
+const QUIT_WAIT_MS = 3000;
 const NOTICE_MS = 5000;
 /** Rejoin attempts after the connection is lost: 1, 2, 4, 8, 8, 8… seconds apart. */
 const REJOIN_DELAYS = [1000, 2000, 4000, 8000, 8000, 8000, 8000, 8000, 8000];
@@ -68,6 +70,8 @@ const REJOIN_DELAYS = [1000, 2000, 4000, 8000, 8000, 8000, 8000, 8000, 8000];
 /** Turns a join error into words for the player. */
 export function joinFailure(error: unknown, code: string): string {
   const message = error instanceof Error ? error.message : String(error);
+  // The server's own limits ("Too many attempts, wait a minute", "The server is full…"): say so.
+  if (/too many|server is full/i.test(message)) return message;
   if (/not found|invalid room|room id/i.test(message)) {
     return `There's no room with the code ${code}. Check the code, or ask for a new link.`;
   }
@@ -248,7 +252,12 @@ export class OnlineSession {
     this.set({ status: "joined", failure: null, code: room.roomId });
 
     room.onStateChange((state) => {
-      this.set({ room: state.toJSON() as RoomStateInfo });
+      const info = state.toJSON() as RoomStateInfo;
+      // Back in the lobby after a game: the old game's screen goes away.
+      if (info.phase === "lobby" && this.view.game) {
+        this.view.game.dispose();
+        this.set({ room: info, game: null });
+      } else this.set({ room: info });
     });
     const on = <K extends keyof ServerMessages>(
       type: K,
@@ -287,7 +296,7 @@ export class OnlineSession {
   private onSnapshot(s: GameSnapshot): void {
     this.set({ clockOffset: s.serverNow - Date.now() });
     const game = this.view.game;
-    if (game && game.player === s.you) {
+    if (game && game.player === s.you && game.gameNo === (s.gameNo ?? 0)) {
       game.receiveSnapshot(s);
       return;
     }
@@ -346,6 +355,54 @@ export class OnlineSession {
 
   kick(guestId: string): void {
     this.send("room:kick", { guestId });
+  }
+
+  /** Picks a free piece and colour (lobby). */
+  setToken(token: number): void {
+    this.send("lobby:token", { token });
+  }
+
+  /** Host: ends the running game for everyone; the standings are shown. */
+  endForEveryone(): void {
+    this.send("room:end", {});
+  }
+
+  /** Host, after a game: everyone still here goes back to the lobby. */
+  backToLobby(): void {
+    this.send("room:lobby", {});
+  }
+
+  /** Host, after a game: the same players start again at once. */
+  rematch(): void {
+    this.send("room:rematch", {});
+  }
+
+  /**
+   * Quits the game: resigns (bankruptcy to the bank), then leaves the room. Waits briefly for the
+   * server to confirm the resignation, so it isn't lost when the connection closes.
+   */
+  async quit(): Promise<void> {
+    const game = this.view.game;
+    const room = this.room;
+    const you = game?.player;
+    const active = game?.getSnapshot().committed.players.find((p) => p.id === you)?.status;
+    if (room && game && you && active === "active" && !game.getSnapshot().committed.result) {
+      const id = `quit-${Date.now().toString(36)}`;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, QUIT_WAIT_MS);
+        const off = room.onMessage(
+          "game:result" as never,
+          ((r: { id: string }) => {
+            if (r.id !== id) return;
+            clearTimeout(timer);
+            off();
+            resolve();
+          }) as never,
+        );
+        this.send("game:action", { id, action: { type: "resign" } });
+      });
+    }
+    await this.leave();
   }
 
   notify(text: string): void {

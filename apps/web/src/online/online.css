@@ -209,6 +209,21 @@
   font-weight: 700;
   color: var(--ink-soft);
 }
+.seat-rename {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.seat-name-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.seat-name-edit .name-input {
+  flex: 1;
+  min-width: 8rem;
+  max-width: 16rem;
+}
 .seat-pill {
   padding: 2px 12px;
   border: 2px solid var(--ink);
@@ -526,6 +541,29 @@
   margin: 8px 0 0;
   font-size: var(--step--1);
   color: var(--ink-soft);
+}
+
+/* Leave vs quit: each choice with a line on what it does. */
+.leave-options {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+.leave-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.leave-option p {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.results-waiting {
+  margin: 0;
+  font-weight: 700;
 }
 
 /* --- Joining, refusals, connection lost ---------------------------------------------------- */
