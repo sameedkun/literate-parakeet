@@ -87,3 +87,11 @@ test("watching bots: no empty action bar", async ({ page }) => {
   await expect(page.locator(".phone-panel")).toBeHidden();
   await expect(page.locator(".phone-more")).toBeVisible();
 });
+
+test("a first-game hint shows once on a phone, with the moves", async ({ page }) => {
+  // It used to show twice: on the board's stage and again in the bottom panel.
+  await newGame(page, { seed: "pt-2", humans: [1] });
+  await press(page, "I'm Player 1, continue");
+  await expect(page.locator(".hint-banner").filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator(".phone-actions .hint-banner")).toBeVisible();
+});

@@ -141,3 +141,14 @@ test("the current piece's hop stays inside a top-row tile", async ({ page }) => 
   expect(overflow.above).toBeLessThanOrEqual(0.5);
   expect(overflow.below).toBeLessThanOrEqual(0.5);
 });
+
+test("shortcuts still work after clicking a speed button (a focused radio)", async ({ page }) => {
+  // newGame clicks Instant last, so the speed radio has the focus.
+  await newGame(page, { seed: "pt-a" });
+  await expect(page.locator("input[value=instant]")).toBeFocused();
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("r");
+  await expect(log(page)).toContainText("Player 1 rolled");
+});
