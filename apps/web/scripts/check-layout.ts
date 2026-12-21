@@ -1,8 +1,11 @@
 /**
- * Layout check for the game screen at 1920, 1366, 1024, 900, 768 and 375 px wide, on every map,
- * at the start of a turn, a buy decision and a crowded tile. Fails if a tile name or route card
+ * Layout check for the game screen at 1920, 1366, 1024, 900, 768, 375 and 360 px wide, on every
+ * map, at the start of a turn, a buy decision and a crowded tile. Fails if a tile name or route card
  * overflows (a word that doesn't fit, or more than two lines), if a piece covers a name or price, if a name is below the readable
  * minimum, if a board of tablet size or larger hides names, or if the page scrolls sideways.
+ * Phone boards show short labels instead of names: a label fails if it is below LABEL_MIN px, if
+ * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
+ * jail cell, a piece or the lane's badges cover it.
  * Saves a screenshot of every case.
  *
  *   pnpm --filter @game/web check:layout [outDir]
@@ -30,7 +33,10 @@ const VIEWPORTS: [number, number][] = [
   [900, 1100],
   [768, 1024],
   [375, 812],
+  [360, 780],
 ];
+/** The smallest tile label on any board (the user's minimum for phones). */
+const LABEL_MIN = 11;
 /** Boards at least this wide must show every name and price (narrower ones are phone boards). */
 const NAMES_FROM = 600;
 
@@ -108,6 +114,30 @@ for (const [width, height] of VIEWPORTS) {
             issues.push(\`\${label}: a piece sticks out of the tile\`);
         }
       }
+      // Phone labels: one minimum size, fully inside the tile, one line (two on corners), and
+      // nothing on top of them.
+      for (const tile of tiles) {
+        const el = tile.querySelector(".tile-label");
+        if (!visible(el)) continue;
+        const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const text = el.textContent;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        if (size < ${LABEL_MIN}) issues.push(\`\${label}: label "\${text}" at \${size}px\`);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const ink = range.getBoundingClientRect();
+        const t = tile.getBoundingClientRect();
+        if (ink.left < t.left - 0.5 || ink.right > t.right + 0.5 || ink.top < t.top - 0.5 || ink.bottom > t.bottom + 0.5)
+          issues.push(\`\${label}: label "\${text}" is clipped by its tile\`);
+        if (el.scrollWidth > el.clientWidth + 1) issues.push(\`\${label}: label "\${text}" overflows its box\`);
+        const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        if (lines > (tile.classList.contains("side-corner") ? 2 : 1)) issues.push(\`\${label}: label "\${text}" wraps to \${lines} lines\`);
+        const box = el.getBoundingClientRect();
+        for (const other of tile.querySelectorAll(".tile-icon, .cell, .lane .token-slot, .owner-flag, .build-chip, .mortgage-badge")) {
+          const r = other.getBoundingClientRect();
+          if (r.width > 0 && overlap(r, box)) issues.push(\`\${label}: something covers label "\${text}"\`);
+        }
+      }
       for (const card of document.querySelectorAll(".route-name")) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);
       }
@@ -136,5 +166,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  "Every name and price shown and fitting, one name size per side, no piece covering text.",
+  "Every name, price and label shown and fitting, one name size per side, no piece covering text.",
 );

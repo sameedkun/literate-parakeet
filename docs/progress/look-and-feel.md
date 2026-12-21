@@ -47,3 +47,29 @@
 - **Layout rule learned:** names are measured on the first render, before the board is known
   to be named, so phone-only layout changes must be in `@container board (max-width: 599px)`,
   not on `.tile.unnamed` (that broke the layout check once).
+
+## 2026-12-21 — PR 3: board review fixes (the user's six points)
+
+- **One label size:** every phone label is 11 px (`--label-size`), side tiles included. At that
+  size a 375 px phone's edge tile fits three capitals, not four (WATR measured 33–35 px in a
+  24–28 px tile), so every lot on the built-in maps now has a three-letter code (WTR, OKY, LHR…).
+  Phones give the corner column and row a bit more room (1.4fr / 1.7fr), the board gap drops to
+  1 px, and the board may grow to 1.2× as tall as wide when the screen has room.
+- **Layout check:** `scripts/check-layout.ts` now also runs at 360×780 and fails any label below
+  11 px, outside its tile, wrapping (two lines allowed on corners), or covered by an icon, the
+  jail cell, a piece or a lane badge. Checked that it catches the old layout (it listed START,
+  ONSEN, DAM and GO TO JAIL).
+- **Side tiles:** icon beside the label; the lane underneath holds the owner's piece at one end
+  and a badge at the other, so neither squeezes the label.
+- **Houses:** a chip with a house icon and the count (hotel: a pink chip with the hotel icon),
+  in the same place on all four sides. The old row of tiny houses in the colour band is gone on
+  phones (desktop keeps it). The chip keeps the `.buildings` class for the build moment.
+- **Mortgaged:** no line through anything. The icon and colour band fade; the label and name stay
+  at full contrast; a small "M" badge (stamp colours, AA-tested) sits where buildings would be
+  (a mortgaged lot can't have any).
+- **Corners:** "START", "JAIL" (under the barred cell) and "GO TO JAIL" on two lines.
+- **Phone controls:** one row of icon buttons (Pause/Resume, Skip, Owners, Trades, plus Chat
+  online, and Menu). Menu opens the game menu, which now has bot speed on phones and tablets;
+  when watching bots it opens a sheet with speed and a new game. Trades moved into the row from
+  under the status line, so the page fits a 375×812 screen while watching. The move bar for
+  human turns is unchanged.

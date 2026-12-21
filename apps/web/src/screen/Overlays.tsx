@@ -1,5 +1,5 @@
 import { estates } from "@game/engine";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { restartToUpdate, usePwa } from "../app/pwa";
 import { navigate } from "../app/router";
 import { setCurrentGame } from "../app/session";
@@ -230,12 +230,15 @@ export function GameMenu({
   onEndGame,
   onSaveAndExit,
   onHelp,
+  speed,
 }: {
   snap: Snapshot;
   store: GameStore;
   onClose: () => void;
   /** Opens the help sheet (shortcuts, how to play). */
   onHelp: () => void;
+  /** Bot speed, for screens whose control row has no room for it (phones and tablets). */
+  speed?: ReactNode;
   /** End now and show the standings ("Game ended early"). */
   onEndGame: () => void;
   /** Null where the game can't be saved (storage blocked). */
@@ -260,6 +263,12 @@ export function GameMenu({
         <button type="button" className="button" onClick={onHelp}>
           Help and shortcuts
         </button>
+        {speed && !s.result && (
+          <section className="menu-speed">
+            <h3>Bot speed</h3>
+            {speed}
+          </section>
+        )}
         {onSaveAndExit && !s.result && (
           <button type="button" className="button" onClick={onSaveAndExit}>
             Save and exit

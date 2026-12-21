@@ -277,11 +277,10 @@
     repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 9px),
     color-mix(in srgb, var(--owner) calc(var(--owner-tint) / 2), transparent);
 }
-.tile.mortgaged .tile-name,
+/* The colour band and icon fade; names and labels keep full contrast. */
 .tile.mortgaged .tile-icon,
-.tile.mortgaged .tile-label,
 .tile.mortgaged .band {
-  opacity: 0.45;
+  opacity: 0.4;
   filter: grayscale(0.8);
 }
 .stamp {
@@ -477,12 +476,16 @@
 }
 
 /*
- * Unnamed tiles (phone boards): band, icon, a tiny label (game/labels.ts), the owner's piece
- * pinned to the outer corner, and pieces. The label is as large as its box allows, up to 11 px.
+ * Unnamed tiles (phone boards): band, icon, the tile's label (game/labels.ts) at one fixed size,
+ * and a lane with the owner's piece, buildings or a mortgage mark, and pieces passing through.
  */
 .tile.unnamed .tile-price,
 .tile.unnamed .stamp {
   display: none;
+}
+/* The smallest a label may be (the layout check holds every phone tile to it). */
+.board {
+  --label-size: 11px;
 }
 .tile-label {
   position: absolute;
@@ -490,74 +493,79 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   font-weight: 800;
-  font-size: min(11px, 92cqh, calc(100cqi / (var(--len) * 0.76)));
-  letter-spacing: -0.02em;
+  font-size: var(--label-size);
+  letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
 }
-/*
- * Phone boards. Layout changes go in this query, not on .unnamed: names are measured on the
- * first render, before a board is known to be named, so the two must lay out the same there.
- */
-@container board (max-width: 599px) {
-  .tile .name-box {
-    container-type: size;
-  }
-  .tile .price-row {
-    display: none;
-  }
-  .tile .tile-icon {
-    width: 10px;
-    height: 10px;
-    stroke-width: 2.6;
-  }
-  /* Side tiles are narrow: lots show just the label there, cards and taxes keep their icon. */
-  .side-left:is(.kind-transit, .kind-utility) .tile-icon,
-  .side-right:is(.kind-transit, .kind-utility) .tile-icon {
-    display: none;
-  }
-  .side-corner .tile-icon {
-    width: 14px;
-    height: 14px;
-  }
+/* Corners have room for two lines ("GO TO JAIL"). */
+.side-corner .tile-label {
+  white-space: normal;
 }
-.owner-pin {
+
+/* Phone lane furniture. */
+.owner-flag.owner-pin {
   position: absolute;
-  z-index: 5;
+  z-index: 1;
+  top: 50%;
   width: 12px;
   height: 12px;
+  margin-top: -6px;
   padding: 1.5px;
   border-width: 1px;
 }
-/* The corner away from the colour band, beside the token lane. */
-.side-bottom .owner-pin {
-  right: 1px;
-  bottom: 1px;
-}
-.side-left .owner-pin {
-  left: 1px;
-  bottom: 1px;
-}
-.side-top .owner-pin {
-  right: 1px;
-  top: 1px;
-}
-.side-right .owner-pin {
-  right: 1px;
-  bottom: 1px;
-}
-/* Mortgaged on a phone board: a stamp-coloured slash across the tile. */
-.mortgage-mark {
+.build-chip,
+.mortgage-badge {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to top right,
-    transparent calc(50% - 1px),
-    var(--stamp) calc(50% - 1px) calc(50% + 1px),
-    transparent calc(50% + 1px)
-  );
+  z-index: 1;
+  top: 50%;
+  height: 13px;
+  margin-top: -6.5px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 2px 0 1px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 10px;
+  line-height: 1;
+}
+.build-chip .house {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.6;
+}
+.build-chip.hotel-chip {
+  padding: 0 1px;
+  background: #ff6b81;
+  color: #1d1b4c;
+}
+.build-chip .hotel {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  background: none;
+}
+.mortgage-badge {
+  justify-content: center;
+  width: 13px;
+  padding: 0;
+  border: 1.5px solid var(--stamp);
+  background: var(--surface);
+  color: var(--stamp);
+}
+/* The owner's piece at the lane's start, buildings or the mortgage mark at its end. */
+.owner-flag.owner-pin {
+  left: 1px;
+}
+.build-chip,
+.mortgage-badge {
+  right: 1px;
 }
 
 .centre {
@@ -667,5 +675,120 @@
   .side-left .lane,
   .side-right .lane {
     height: 14px;
+  }
+}
+
+/*
+ * Phone boards. Layout changes go in this query, not on .unnamed: names are measured on the
+ * first render, before a board is known to be named, so the two must lay out the same there.
+ * Every tile is the same here, whatever its side: the band on the inner edge, then the label
+ * (icon above it) and the lane on the outer side, so a label always has the tile's full width.
+ */
+@container board (max-width: 599px) {
+  .board {
+    --corner-col: 1.4fr;
+    --corner-row: 1.7fr;
+    gap: 1px;
+    padding: 2px;
+  }
+  .board-frame.framed {
+    padding: 3px;
+  }
+  .band {
+    flex-basis: 4px;
+  }
+  .side-left .body,
+  .side-right .body,
+  .body {
+    display: flex;
+    flex-direction: column;
+    padding: 1px 1px 0;
+  }
+  .side-top .body {
+    flex-direction: column-reverse;
+    padding: 0 1px 1px;
+  }
+  .side-left .label,
+  .side-right .label,
+  .label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 1px 0 0;
+  }
+  .side-left .label-text,
+  .side-right .label-text,
+  .label-text {
+    display: flex;
+  }
+  .tile .name-box {
+    min-height: 12px;
+  }
+  /* Side tiles are wide and short: an icon sits beside the label. */
+  .side-left .label,
+  .side-right .label {
+    flex-direction: row;
+    justify-content: center;
+    gap: 2px;
+  }
+  .side-left .label-text,
+  .side-right .label-text {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .side-left .name-box,
+  .side-right .name-box {
+    flex: none;
+  }
+  /* The label sizes its box here, so an overflow shows (and the layout check catches it). */
+  .tile .name-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile-label {
+    position: static;
+    letter-spacing: -0.04em;
+  }
+  .tile .price-row {
+    display: none;
+  }
+  .tile .tile-icon,
+  .side-left .tile-icon,
+  .side-right .tile-icon {
+    width: 10px;
+    height: 10px;
+    margin: 0;
+    stroke-width: 2.6;
+  }
+  .side-corner .tile-icon {
+    width: 12px;
+    height: 12px;
+  }
+  .lane,
+  .side-left .lane,
+  .side-right .lane {
+    flex: 0 0 14px;
+    height: auto;
+  }
+  /* Jail: a smaller cell, and the label across the tile's width under it. */
+  .cell {
+    width: 40%;
+    height: 40%;
+    top: 4%;
+    right: 4%;
+  }
+  .kind-jail .label {
+    justify-content: flex-end;
+  }
+  .kind-jail .label-text {
+    max-width: none;
+    padding-left: 0;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .kind-jail .name-box {
+    flex: 0 0 13px;
   }
 }

@@ -45,9 +45,13 @@ fails if the committed JSON is out of date. New community maps can be hand-writt
 All money values are whole numbers ≥ 0.
 
 Every tile may also have `shortName` (shown when the full name doesn't fit on a tile) and
-`label`: 1–5 characters, such as `LHR` or `N.STN`, that phone-sized boards show instead of
-names. Two lots (properties, transit, utilities) can't share a label; card and tax tiles may
-repeat theirs. Without a label the app makes one from the name.
+`label`: 1–5 characters, such as `LHR`, that phone-sized boards show instead of names. Two lots
+(properties, transit, utilities) can't share a label; card and tax tiles may repeat theirs.
+Without a label the app makes one from the name (its first word's first three letters).
+Phone boards show labels at 11 px, where a side or edge tile fits three capital letters, so the
+built-in maps give every lot a three-letter label (a maps test holds them to it); only corners
+are longer (`START`, `JAIL`, `ONSEN`), and Go To Jail has none: the app writes "GO TO JAIL".
+The layout check fails any label that is smaller than 11 px, clipped, wrapped or covered.
 
 ### Decks and card effects
 
