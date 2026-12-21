@@ -21,6 +21,7 @@ import {
   type ServerMessages,
   type Welcome,
 } from "@game/server/protocol";
+import { play } from "../app/sound";
 import { ERROR_CODES, errorText } from "../game/errors";
 import { OnlineGameStore } from "./game-store";
 import { guestSecret, setLastRoom } from "./identity";
@@ -270,6 +271,7 @@ export class OnlineSession {
     on("chat:history", (history: ChatMessage[]) => this.set({ chat: history }));
     on("chat:message", (m: ChatMessage) => {
       this.set({ chat: [...this.view.chat, m].slice(-CHAT_KEEP) });
+      if (m.guestId !== this.view.guestId) play("chat");
     });
     on("room:error", (e: RoomError) => this.notify(e.message));
     on("room:kicked", () => {

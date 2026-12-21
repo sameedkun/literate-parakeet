@@ -549,3 +549,18 @@
     height: min(calc(100dvh - 128px), calc((100vw - 8px) * 1.2));
   }
 }
+
+/* The mute button (SoundButton.tsx): as small as the way out, beside it. */
+.sound-button.button.small {
+  min-height: 32px;
+  min-width: 36px;
+  margin-block: -5px;
+  padding: 0 6px;
+}
+.sound-button svg {
+  width: 20px;
+  height: 20px;
+}
+.sound-button.off {
+  opacity: 0.75;
+}

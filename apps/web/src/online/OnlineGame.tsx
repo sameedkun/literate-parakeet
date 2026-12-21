@@ -117,6 +117,7 @@ export function OnlineGame({
 
   const online: OnlineGameProps = {
     store: game,
+    you,
     info: `Room ${room.code}, ${mapName} board, ${preset} rules${
       room.settings.tweaks !== "{}" ? " with changes" : ""
     }`,

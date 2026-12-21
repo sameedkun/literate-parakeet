@@ -542,3 +542,18 @@ a.button {
   flex: none;
   accent-color: var(--ink);
 }
+.settings-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.settings-volume input[type="range"] {
+  flex: 1;
+  max-width: 320px;
+  accent-color: var(--ink);
+}
+.settings-volume .num {
+  min-width: 3.5em;
+  text-align: right;
+}

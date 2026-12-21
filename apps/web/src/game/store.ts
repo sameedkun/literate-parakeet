@@ -2,6 +2,7 @@ import { estates, type ActionEnvelope, type GameSetup } from "@game/engine";
 import { decisionStep, stepsFor, type Speed, type Step } from "./animation";
 import { describeAction, describeEvent, type LogLine } from "./describe";
 import { applyEvent, cloneForDisplay } from "./display";
+import { momentOf, type Moment, type MomentKind } from "./moments";
 
 type State = estates.EstatesState;
 type Action = estates.EstatesAction;
@@ -52,6 +53,10 @@ export interface Snapshot {
   /** Tiles a token passed this move, oldest first (drawn as a fading trail). */
   trail: { id: number; tile: number; player: string }[];
   money: MoneyFx[];
+  /** The latest moments (buying, rent, jail…), newest last: screen/Moments.tsx plays them. */
+  moments: Moment[];
+  /** Moments with a smaller id were cut short (Skip animation, a jump): stop showing them. */
+  momentCut: number;
   highlightTile: number | null;
   highlightPlayer: string | null;
   paused: boolean;
@@ -154,8 +159,10 @@ export class GameStore {
   /** Each player's bot memory: a fold over the action log (I-014), never stored on its own. */
   private memories = new Map<string, estates.BotMemory>();
   private readonly log: ActionEnvelope<Action>[] = [];
-  private nextId = 1;
+  protected nextId = 1;
   private reducedMotion: boolean;
+  /** True while pump() plays a step as it happens: only then are moments shown and heard. */
+  private live = false;
 
   constructor(
     source: GameSource | GameParams,
@@ -220,7 +227,7 @@ export class GameStore {
   skip(): void {
     while (this.queue.length > 0) this.runStep(this.queue.shift() as Step);
     this.settle();
-    this.snap = { ...this.snap, awaitingContinue: false };
+    this.snap = { ...this.snap, awaitingContinue: false, momentCut: this.nextId++ };
     this.refreshHuman();
     this.emit();
     if (!this.snap.paused) this.schedule(0);
@@ -365,7 +372,7 @@ export class GameStore {
       this.settle();
     }
     // Nothing is animating after a jump: no money pop-ups or trails left over.
-    this.snap = { ...this.snap, money: [], trail: [], awaitingContinue: false };
+    this.snap = { ...this.snap, money: [], moments: [], trail: [], awaitingContinue: false };
     this.refreshHuman();
     this.emit();
   }
@@ -418,6 +425,8 @@ export class GameStore {
       decision: null,
       trail: [],
       money: [],
+      moments: [],
+      momentCut: 0,
       highlightTile: null,
       highlightPlayer: null,
       paused,
@@ -478,6 +487,7 @@ export class GameStore {
       card: null,
       decision: null,
       money: [],
+      moments: [],
       trail: [],
       highlightTile: null,
       highlightPlayer: null,
@@ -546,7 +556,10 @@ export class GameStore {
     while (budget-- > 0) {
       const step = this.queue.shift();
       if (step) {
+        // At Instant speed nothing animates: the moments are skipped too.
+        this.live = this.snap.speed !== "instant";
         this.runStep(step);
+        this.live = false;
         // A human's card stays up until they tap Continue; a bot's at the bot speed.
         if (step.kind === "event" && step.fx?.kind === "card" && this.isHuman(step.fx.player)) {
           this.snap = { ...this.snap, awaitingContinue: true };
@@ -637,6 +650,7 @@ export class GameStore {
       case "hop": {
         const p = d.players.find((x) => x.id === step.player);
         if (p) p.position = step.tile;
+        this.addMoment(patch, { kind: "step", player: step.player, tile: step.tile });
         patch.trail = [
           ...this.snap.trail,
           { id: this.nextId++, tile: step.tile, player: step.player },
@@ -668,6 +682,8 @@ export class GameStore {
           }
         }
         if (e.type === "moved" && e.via !== "forward") patch.trail = [];
+        const moment = momentOf(d, e);
+        if (moment) this.addMoment(patch, moment);
         applyEvent(d, e);
         const fx = step.fx;
         if (fx?.kind === "dice") {
@@ -686,6 +702,21 @@ export class GameStore {
       }
     }
     this.snap = { ...this.snap, ...patch, display: d };
+  }
+
+  /** Shows a moment on its own (development: the moments preview, for checking how they look). */
+  previewMoment(m: MomentKind): void {
+    const patch: Partial<Snapshot> = {};
+    this.live = true;
+    this.addMoment(patch, m);
+    this.live = false;
+    this.emit(patch);
+  }
+
+  /** Adds a moment to a step's patch (kept short: the screen only needs the latest few). */
+  private addMoment(patch: Partial<Snapshot>, m: MomentKind): void {
+    const list = patch.moments ?? this.snap.moments;
+    patch.moments = [...list, { ...m, id: this.nextId++, live: this.live }].slice(-12);
   }
 
   /** After an action's animation, the board shows exactly the engine's state. */

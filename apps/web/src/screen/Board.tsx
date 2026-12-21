@@ -270,6 +270,7 @@ function Tile({
       }
       onClick={() => onSelect(index)}
       aria-label={label}
+      data-tile={index}
     >
       {group && (
         <span className="band">
