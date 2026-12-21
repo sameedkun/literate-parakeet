@@ -5,7 +5,10 @@
  * minimum, if a board of tablet size or larger hides names, or if the page scrolls sideways.
  * Phone boards show short labels instead of names: a label fails if it is below LABEL_MIN px, if
  * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
- * jail cell, a piece or the lane's badges cover it.
+ * jail cell, a piece or the lane's badges cover it. On every board, each lot's colour band must
+ * be at least BAND_MIN px thick and stand out from its tile at 3 : 1, and on phones a piece,
+ * the owner's badge and the buildings or mortgage badge never overlap. A phone and a laptop
+ * size also run in dark mode, and every map also gets a late game (buildings, mortgages).
  * Saves a screenshot of every case.
  *
  *   pnpm --filter @game/web check:layout [outDir]
@@ -22,7 +25,7 @@ import { findPositions } from "./positions";
 const out = process.argv[2] ?? "layout-shots";
 mkdirSync(out, { recursive: true });
 /** Viewports: full screens, and browser windows shorter than the screen. */
-const VIEWPORTS: [number, number][] = [
+const VIEWPORTS: [number, number, ("light" | "dark")?][] = [
   [1920, 1080],
   [1920, 900],
   [1907, 905],
@@ -34,7 +37,11 @@ const VIEWPORTS: [number, number][] = [
   [768, 1024],
   [375, 812],
   [360, 780],
+  [1366, 768, "dark"],
+  [375, 812, "dark"],
 ];
+/** The thinnest a colour band's colour may be, in px. */
+const BAND_MIN = 6;
 /** The smallest tile label on any board (the user's minimum for phones). */
 const LABEL_MIN = 11;
 /** Boards at least this wide must show every name and price (narrower ones are phone boards). */
@@ -42,8 +49,8 @@ const NAMES_FROM = 600;
 
 const MAPS = ["classic", "pakistan", "japan"];
 const positions = findPositions(MAPS);
-if (positions.length !== MAPS.length * 3)
-  throw new Error(`expected ${MAPS.length * 3} positions, found ${positions.length}`);
+if (positions.length !== MAPS.length * 4)
+  throw new Error(`expected ${MAPS.length * 4} positions, found ${positions.length}`);
 
 const server = await createServer({
   root: fileURLToPath(new URL("..", import.meta.url)),
@@ -55,7 +62,7 @@ const base = server.resolvedUrls?.local[0] ?? "http://localhost:5199/";
 const browser = await chromium.launch({ channel: process.env.CI ? "chrome" : "msedge" });
 const problems: string[] = [];
 
-for (const [width, height] of VIEWPORTS) {
+for (const [width, height, theme = "light"] of VIEWPORTS) {
   const mobile = width < 600;
   const context = await browser.newContext({
     viewport: { width, height },
@@ -64,6 +71,11 @@ for (const [width, height] of VIEWPORTS) {
     hasTouch: mobile,
     reducedMotion: "reduce",
   });
+  await context.addInitScript((t) => {
+    const key = "estates.settings";
+    const saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
+    localStorage.setItem(key, JSON.stringify({ ...saved, theme: t }));
+  }, theme);
   for (const pos of positions) {
     const page = await context.newPage();
     await page.goto(
@@ -125,18 +137,56 @@ for (const [width, height] of VIEWPORTS) {
         if (size < ${LABEL_MIN}) issues.push(\`\${label}: label "\${text}" at \${size}px\`);
         const range = document.createRange();
         range.selectNodeContents(el);
+        // Across: the text itself. Up and down: the label's line box, which holds the ink of its
+        // capitals (the font's ascent and descent reach past it without drawing anything).
         const ink = range.getBoundingClientRect();
+        const line = el.getBoundingClientRect();
         const t = tile.getBoundingClientRect();
-        if (ink.left < t.left - 0.5 || ink.right > t.right + 0.5 || ink.top < t.top - 0.5 || ink.bottom > t.bottom + 0.5)
+        if (ink.left < t.left - 0.5 || ink.right > t.right + 0.5 || line.top < t.top - 0.5 || line.bottom > t.bottom + 0.5)
           issues.push(\`\${label}: label "\${text}" is clipped by its tile\`);
         if (el.scrollWidth > el.clientWidth + 1) issues.push(\`\${label}: label "\${text}" overflows its box\`);
         const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
         if (lines > (tile.classList.contains("side-corner") ? 2 : 1)) issues.push(\`\${label}: label "\${text}" wraps to \${lines} lines\`);
-        const box = el.getBoundingClientRect();
         for (const other of tile.querySelectorAll(".tile-icon, .cell, .lane .token-slot, .owner-flag, .build-chip, .mortgage-badge")) {
           const r = other.getBoundingClientRect();
-          if (r.width > 0 && overlap(r, box)) issues.push(\`\${label}: something covers label "\${text}"\`);
+          if (r.width > 0 && overlap(r, line)) issues.push(\`\${label}: something covers label "\${text}"\`);
         }
+      }
+      // Colour bands: thick enough, and standing out from the tile (owned or not) at 3 : 1.
+      const rgba = (css) => {
+        const n = (css.match(/[\\d.]+/g) ?? []).map(Number);
+        if (css.startsWith("color(")) return [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1];
+        return [n[0], n[1], n[2], n[3] ?? 1];
+      };
+      const over = (top, under) => top.slice(0, 3).map((v, i) => v * top[3] + under[i] * (1 - top[3])).concat(1);
+      const lum = (c) => {
+        const [r, g, b] = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      for (const tile of tiles) {
+        if (!tile.classList.contains("kind-property")) continue;
+        const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const band = tile.querySelector(".band");
+        if (!visible(band) || parseFloat(getComputedStyle(band).opacity) < 1) { issues.push(\`\${label}: no colour band\`); continue; }
+        const across = /side-(left|right)/.test(tile.className) ? band.clientWidth : band.clientHeight;
+        if (across < ${BAND_MIN}) issues.push(\`\${label}: colour band only \${across}px\`);
+        const tileBg = rgba(getComputedStyle(tile).backgroundColor);
+        const bodyBg = over(rgba(getComputedStyle(tile.querySelector(".body")).backgroundColor), tileBg);
+        const bandBg = over(rgba(getComputedStyle(band).backgroundColor), tileBg);
+        const r = Math.min(ratio(bandBg, tileBg), ratio(bandBg, bodyBg));
+        if (r < 3) issues.push(\`\${label}: colour band at \${r.toFixed(2)} : 1 against its tile\`);
+      }
+      // Phones: a piece, the owner's badge and the buildings or mortgage badge never overlap.
+      for (const tile of tiles) {
+        const label = tile.getAttribute("aria-label")?.split(",")[0] ?? "?";
+        const parts = [...tile.querySelectorAll(".lane .token-slot, .status .owner-flag, .status .build-chip, .status .mortgage-badge")]
+          .filter(visible)
+          .map((e) => ({ kind: e.classList.contains("token-slot") ? "piece" : e.className, r: e.getBoundingClientRect() }));
+        for (let i = 0; i < parts.length; i++)
+          for (let j = i + 1; j < parts.length; j++)
+            if (parts[i].kind !== parts[j].kind && overlap(parts[i].r, parts[j].r))
+              issues.push(\`\${label}: \${parts[i].kind} and \${parts[j].kind} overlap\`);
       }
       for (const card of document.querySelectorAll(".route-name")) {
         if (card.offsetParent && card.scrollWidth > card.clientWidth + 1) issues.push(\`route card "\${card.textContent}" overflows\`);
@@ -144,13 +194,18 @@ for (const [width, height] of VIEWPORTS) {
       if (document.documentElement.scrollWidth > window.innerWidth + 1) issues.push("the page scrolls sideways");
       return { issues, missing, boardWidth };
     })()`)) as { issues: string[]; missing: string[]; boardWidth: number };
-    const where = `${width}×${height} ${pos.map} ${pos.kind}`;
+    const where = `${width}×${height}${theme === "dark" ? " dark" : ""} ${pos.map} ${pos.kind}`;
     for (const issue of report.issues) problems.push(`${where}: ${issue}`);
     if (report.boardWidth >= NAMES_FROM && report.missing.length > 0)
       problems.push(
         `${where}: missing on a ${report.boardWidth}px board: ${report.missing.join(", ")}`,
       );
-    await page.screenshot({ path: join(out, `${width}x${height}-${pos.map}-${pos.kind}.png`) });
+    await page.screenshot({
+      path: join(
+        out,
+        `${width}x${height}${theme === "dark" ? "-dark" : ""}-${pos.map}-${pos.kind}.png`,
+      ),
+    });
     await page.close();
   }
   await context.close();
@@ -166,5 +221,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  "Every name, price and label shown and fitting, one name size per side, no piece covering text.",
+  "Every name, price and label shown and fitting, one name size per side, no piece covering text, every colour band bold and clear.",
 );

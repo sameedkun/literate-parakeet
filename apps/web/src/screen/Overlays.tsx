@@ -4,6 +4,7 @@ import { restartToUpdate, usePwa } from "../app/pwa";
 import { navigate } from "../app/router";
 import { setCurrentGame } from "../app/session";
 import { Undo2 } from "lucide-react";
+import { SoundSetting } from "./SoundButton";
 import { describeAction } from "../game/describe";
 import { errorText } from "../game/errors";
 import { money, tileName } from "../game/format";
@@ -231,17 +232,20 @@ export function GameMenu({
   onSaveAndExit,
   onHelp,
   speed,
+  watch,
 }: {
   snap: Snapshot;
   store: GameStore;
   onClose: () => void;
   /** Opens the help sheet (shortcuts, how to play). */
   onHelp: () => void;
-  /** Bot speed, for screens whose control row has no room for it (phones and tablets). */
+  /** Bot speed. */
   speed?: ReactNode;
+  /** Watching bots: the form for a new game. */
+  watch?: ReactNode;
   /** End now and show the standings ("Game ended early"). */
   onEndGame: () => void;
-  /** Null where the game can't be saved (storage blocked). */
+  /** Null where the game can't be saved (storage blocked, or watching). */
   onSaveAndExit: (() => void) | null;
 }) {
   const s = snap.committed;
@@ -249,70 +253,46 @@ export function GameMenu({
   const [ending, setEnding] = useState(false);
   const active = s.players.filter((p) => p.status === "active" && store.isHuman(p.id));
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        className="sheet menu"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="button primary" onClick={onClose}>
-          Resume
-        </button>
+    <MenuSheet onClose={onClose} primary="Resume">
+      <MenuSettings speed={s.result ? undefined : speed} name="game" />
+      {watch && (
+        <section className="menu-section">
+          <h3>New game</h3>
+          {watch}
+        </section>
+      )}
+      <section className="menu-section menu-buttons">
         <button type="button" className="button" onClick={onHelp}>
           Help and shortcuts
         </button>
-        {speed && !s.result && (
-          <section className="menu-speed">
-            <h3>Bot speed</h3>
-            {speed}
-          </section>
-        )}
         {onSaveAndExit && !s.result && (
           <button type="button" className="button" onClick={onSaveAndExit}>
             Save and exit
           </button>
         )}
-        {!s.result && active.length > 0 && (
-          <section>
-            <h3>Resign a player</h3>
-            {resigning ? (
-              <div className="menu-confirm">
-                <p>{resignNote(s.players.find((p) => p.id === resigning)?.name ?? "")}</p>
-                <button
-                  type="button"
-                  className="button danger"
-                  onClick={() => {
-                    store.act({ type: "resign" }, resigning);
-                    setResigning(null);
-                    onClose();
-                  }}
-                >
-                  Resign {s.players.find((p) => p.id === resigning)?.name}
-                </button>
-                <button type="button" className="button" onClick={() => setResigning(null)}>
-                  Keep playing
-                </button>
-              </div>
-            ) : (
-              <div className="menu-row">
-                {active.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="button"
-                    onClick={() => setResigning(p.id)}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-        <section>
-          {ending ? (
+      </section>
+      {!s.result && (
+        <section className="menu-section menu-danger">
+          <h3>{active.length > 0 ? "Resign or end the game" : "End the game"}</h3>
+          {resigning ? (
+            <div className="menu-confirm">
+              <p>{resignNote(s.players.find((p) => p.id === resigning)?.name ?? "")}</p>
+              <button
+                type="button"
+                className="button danger"
+                onClick={() => {
+                  store.act({ type: "resign" }, resigning);
+                  setResigning(null);
+                  onClose();
+                }}
+              >
+                Yes, resign {s.players.find((p) => p.id === resigning)?.name}
+              </button>
+              <button type="button" className="button" onClick={() => setResigning(null)}>
+                Keep playing
+              </button>
+            </div>
+          ) : ending ? (
             <div className="menu-confirm">
               <p>End this game now? You'll see the standings, and the saved game is deleted.</p>
               <button type="button" className="button danger" onClick={onEndGame}>
@@ -323,13 +303,75 @@ export function GameMenu({
               </button>
             </div>
           ) : (
-            <button type="button" className="button" onClick={() => setEnding(true)}>
-              End game
-            </button>
+            <div className="menu-buttons">
+              {active.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="button danger"
+                  onClick={() => setResigning(p.id)}
+                >
+                  Resign {p.name}
+                </button>
+              ))}
+              <button type="button" className="button danger" onClick={() => setEnding(true)}>
+                End game
+              </button>
+            </div>
           )}
         </section>
+      )}
+    </MenuSheet>
+  );
+}
+
+/**
+ * Every menu (local, watching, online) has the same shape: the way back to the game on top,
+ * settings in the middle, then other buttons, and actions that can't be undone at the bottom.
+ */
+export function MenuSheet({
+  onClose,
+  primary,
+  children,
+}: {
+  onClose: () => void;
+  primary: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div
+        className="sheet menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button type="button" className="button primary menu-primary" onClick={onClose}>
+          {primary}
+        </button>
+        {children}
       </div>
     </div>
+  );
+}
+
+/** The menus' settings: bot speed (local games) and sound. */
+export function MenuSettings({ speed, name }: { speed?: ReactNode; name: string }) {
+  return (
+    <section className="menu-section">
+      <h3>Settings</h3>
+      {speed && (
+        <div className="menu-setting">
+          <span>Bot speed</span>
+          {speed}
+        </div>
+      )}
+      <div className="menu-setting">
+        <span>Sound</span>
+        <SoundSetting name={name} />
+      </div>
+    </section>
   );
 }
 

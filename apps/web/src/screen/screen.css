@@ -610,21 +610,6 @@
     font-size: 14px;
     box-shadow: none;
   }
-  /* Watching bots: speed and a new game, in a sheet from the control row's Menu. */
-  .sheet-watch {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .sheet-watch h3 {
-    margin: 0 0 6px;
-  }
-  .sheet-watch .speed label {
-    flex: 1;
-  }
-  .menu-speed .speed label {
-    flex: 1;
-  }
 }
 
 /*

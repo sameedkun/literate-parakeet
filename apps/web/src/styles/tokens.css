@@ -63,7 +63,12 @@
   --stamp: #c0304a;
   --stamp-bg: rgb(255 255 255 / 0.85);
   /* How much of the owner's colour tints an owned tile (text on it stays AA). */
-  --owner-tint: 24%;
+  --owner-tint: 12%;
+  /* Phone house and hotel chips. */
+  --house: #1f7a3f;
+  --on-house: #ffffff;
+  --hotel: #c81e4a;
+  --on-hotel: #ffffff;
 
   /* Map overrides (see screen/theme.ts): accents, frame and centre art only. */
   --accent: #b9ecd2;
@@ -136,6 +141,10 @@
   --bars: rgb(238 237 255 / 0.7);
   --stamp: #ff8095;
   --stamp-bg: rgb(18 17 48 / 0.85);
+  --house: #4ade80;
+  --on-house: #10291a;
+  --hotel: #ff7a99;
+  --on-hotel: #2a0a14;
 
   /* Map defaults (screen/theme.ts overrides per map). */
   --accent: #1f5a43;

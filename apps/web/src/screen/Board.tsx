@@ -10,7 +10,7 @@ import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
 import { useColorMode } from "../app/theme-mode";
 import { useBoardZoom } from "./zoom";
-import { inkOn, mapTheme, mapThemeVars, playerColor, playerPiece } from "./theme";
+import { bandColor, inkOn, mapTheme, mapThemeVars, playerColor, playerPiece } from "./theme";
 import "./board.css";
 
 interface Props {
@@ -218,6 +218,7 @@ function Tile({
   selected: boolean;
   onSelect: (tile: number) => void;
 }) {
+  const mode = useColorMode();
   const map = state.config.map;
   const n = map.tiles.length;
   const tile = map.tiles[index];
@@ -285,7 +286,7 @@ function Tile({
         {
           gridRow: row,
           gridColumn: col,
-          "--group": group?.color ?? "transparent",
+          "--group": group ? bandColor(group.color, mode) : "transparent",
           ...(ownerColor ? { "--owner": ownerColor } : {}),
         } as CSSProperties
       }
@@ -354,27 +355,28 @@ function Tile({
             )}
           </span>
         </span>
+        {side !== "corner" && (
+          <span className="status">
+            {/* Phone boards: the owner's piece at one end, buildings or a mortgage badge at the
+                other; the lane below is for pieces only. */}
+            {compact && ownerFlag}
+            <span className="status-gap" />
+            {compact && ps && ps.buildings > 0 && (
+              <span
+                className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}
+                aria-hidden="true"
+              >
+                {ps.buildings === 5 ? "H" : ps.buildings}
+              </span>
+            )}
+            {compact && ps?.mortgaged && (
+              <span className="mortgage-badge" aria-hidden="true">
+                M
+              </span>
+            )}
+          </span>
+        )}
         <span className="lane" data-count={Math.min(shown.length + (extra ? 1 : 0), 4)}>
-          {/* Phone boards: the owner's piece at one end of the lane, buildings or a mortgage
-              mark at the other; pieces passing through stand over them. */}
-          {compact && ownerFlag}
-          {compact && ps && ps.buildings > 0 && (
-            <span className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}>
-              {ps.buildings === 5 ? (
-                <Hotel className="hotel" aria-hidden="true" />
-              ) : (
-                <>
-                  <House className="house" aria-hidden="true" />
-                  <span className="build-count num">{ps.buildings}</span>
-                </>
-              )}
-            </span>
-          )}
-          {compact && ps?.mortgaged && (
-            <span className="mortgage-badge" aria-hidden="true">
-              M
-            </span>
-          )}
           {shown.map(({ player, index: k }) => (
             <span key={player} className="token-slot" style={{ "--i": k } as CSSProperties}>
               <PieceIcon

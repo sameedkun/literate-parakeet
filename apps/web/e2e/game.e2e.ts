@@ -7,12 +7,12 @@ test("resigning in a two-player game: the confirmation, Game over and Rematch", 
   await newGame(page, { seed: "pt-r", twoPlayers: true });
   await playUntil(page, (names) => names.includes("Roll"));
   await page.getByRole("button", { name: "Menu", exact: true }).filter({ visible: true }).click();
-  await press(page, "Player 1");
+  await press(page, "Resign Player 1");
   const confirm = page.locator(".menu-confirm");
   await expect(confirm).toContainText(
     "Their buildings go back to the bank and their properties are auctioned.",
   );
-  await press(page, "Resign Player 1");
+  await press(page, "Yes, resign Player 1");
   await expect(log(page)).toContainText("Player 1 resigned.");
   await expect(log(page)).not.toContainText("Player 1 went bankrupt");
   await press(page, "See results");

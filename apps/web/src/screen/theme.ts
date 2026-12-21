@@ -38,6 +38,90 @@ function luminance(hex: string): number {
   return 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
 }
 
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
+
+function hex(rgb: readonly number[]): string {
+  return `#${rgb
+    .map((v) =>
+      Math.round(Math.min(255, Math.max(0, v)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function rgbOf(color: string): number[] {
+  return (color.match(/\w\w/g) ?? []).map((x) => parseInt(x, 16));
+}
+
+/** `color-mix(in srgb, a share, b)`. */
+function mix(a: string, b: string, share: number): string {
+  const [pa, pb] = [rgbOf(a), rgbOf(b)];
+  return hex(pa.map((v, i) => v * share + (pb[i] ?? 0) * (1 - share)));
+}
+
+/** The tile colour in each mode (--tile in tokens.css; a test keeps them equal). */
+export const TILE_COLORS = { light: "#ffffff", dark: "#2a2858" } as const;
+/** How much of the owner's colour tints an owned tile (--owner-tint; a test keeps them equal). */
+export const OWNER_TINT = 0.12;
+
+/**
+ * A group's colour as its tile band shows it: the map's colour, made just dark enough (light
+ * mode) or light enough (dark mode) to stand out from the tile at 3 : 1, owned or not, so the
+ * colour sets always read first. Hue and saturation stay the map's.
+ */
+const bandCache = new Map<string, string>();
+export function bandColor(color: string, mode: "light" | "dark"): string {
+  const key = `${mode}${color}`;
+  const cached = bandCache.get(key);
+  if (cached) return cached;
+  const out = computeBand(color, mode);
+  bandCache.set(key, out);
+  return out;
+}
+
+function computeBand(color: string, mode: "light" | "dark"): string {
+  const tiles = [
+    TILE_COLORS[mode],
+    ...PLAYER_COLORS.map((p) => mix(p, TILE_COLORS[mode], OWNER_TINT)),
+  ];
+  const [r, g, b] = rgbOf(color).map((v) => v / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h =
+    d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const fromHsl = (light: number) => {
+    const c = (1 - Math.abs(2 * light - 1)) * s;
+    const x = c * (1 - Math.abs((h % 2) - 1));
+    const m = light - c / 2;
+    const [r1, g1, b1] =
+      h < 1
+        ? [c, x, 0]
+        : h < 2
+          ? [x, c, 0]
+          : h < 3
+            ? [0, c, x]
+            : h < 4
+              ? [0, x, c]
+              : h < 5
+                ? [x, 0, c]
+                : [c, 0, x];
+    return hex([(r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255]);
+  };
+  let out = color;
+  for (let step = 0; step < 100 && tiles.some((t) => contrast(out, t) < 3); step++) {
+    l = Math.min(1, Math.max(0, l + (mode === "dark" ? 0.01 : -0.01)));
+    out = fromHsl(l);
+  }
+  return out;
+}
+
 /** Ink or white, whichever reads better on a colour (for pieces drawn on an owner badge). */
 export function inkOn(color: string): string {
   const l = luminance(color);
