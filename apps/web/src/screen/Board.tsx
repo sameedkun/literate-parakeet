@@ -278,6 +278,24 @@ function Tile({
       />
     </span>
   );
+  // Phone tiles, and the left and right columns of larger boards (where the band is too narrow
+  // for building icons): a chip with a house icon and the count, or an H for a hotel.
+  const sideColumn = side === "left" || side === "right";
+  const buildChip = ps && ps.buildings > 0 && (
+    <span
+      className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}
+      aria-hidden="true"
+    >
+      {ps.buildings === 5 ? (
+        "H"
+      ) : (
+        <>
+          <House className="house" viewBox="2 1.5 20 20" aria-hidden="true" />
+          <span className="build-count">{ps.buildings}</span>
+        </>
+      )}
+    </span>
+  );
   return (
     <button
       type="button"
@@ -296,7 +314,7 @@ function Tile({
     >
       {group && (
         <span className="band">
-          {!compact && ps && ps.buildings > 0 && (
+          {!compact && !sideColumn && ps && ps.buildings > 0 && (
             <span className="buildings">
               {ps.buildings === 5 ? (
                 <Hotel className="hotel" aria-hidden="true" />
@@ -351,6 +369,7 @@ function Tile({
                   price && <span className="tile-price num">{price}</span>
                 )}
                 {!compact && ownerFlag}
+                {!compact && sideColumn && buildChip}
               </span>
             )}
           </span>
@@ -361,21 +380,7 @@ function Tile({
                 other; the lane below is for pieces only. */}
             {compact && ownerFlag}
             <span className="status-gap" />
-            {compact && ps && ps.buildings > 0 && (
-              <span
-                className={`buildings build-chip${ps.buildings === 5 ? " hotel-chip" : ""}`}
-                aria-hidden="true"
-              >
-                {ps.buildings === 5 ? (
-                  "H"
-                ) : (
-                  <>
-                    <House className="house" viewBox="2 1.5 20 20" aria-hidden="true" />
-                    <span className="build-count">{ps.buildings}</span>
-                  </>
-                )}
-              </span>
-            )}
+            {compact && buildChip}
             {compact && ps?.mortgaged && (
               <span className="mortgage-badge" aria-hidden="true">
                 M

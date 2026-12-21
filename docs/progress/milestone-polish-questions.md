@@ -102,3 +102,6 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
 - **Thread 2, net worth on phone player chips:** removed rather than shortened (the user offered
   either). A compact "≈¥5.1k" still widens every chip and needs a second money format; worth is
   one tap away in "Who owns what" and stays on the desktop cards.
+- **Thread 2, price on built side-column lots:** on boards under 900 px a side-column lot with
+  buildings hides its purchase price so the owner badge and the house chip fit. Once built, the
+  price no longer matters for play; phones never show it, and the tile's details still do.

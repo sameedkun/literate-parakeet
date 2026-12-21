@@ -128,10 +128,12 @@
 }
 
 /* Phone strip */
+/* The row scrolls sideways, so it also clips anything above the chips: its top padding leaves
+   room for a chip's money bubble (a negative margin keeps the row where it was). */
 .player-strip {
   list-style: none;
-  margin: 0;
-  padding: 4px 12px 8px;
+  margin: -8px 0 0;
+  padding: 12px 12px 8px;
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -182,12 +184,29 @@
 .chip .deltas {
   right: auto;
   left: 40px;
-  top: -10px;
+  top: -4px;
 }
+/* A shorter rise than on the cards, so the bubble stays inside the row's top padding. */
 .chip .delta {
   left: 0;
   right: auto;
   font-size: var(--step--1);
+  line-height: 1.25;
+  animation-name: rise-chip;
+}
+@keyframes rise-chip {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 /* More players past an edge: that edge fades out, so the row reads as one that scrolls. */
 .player-strip.more-right {

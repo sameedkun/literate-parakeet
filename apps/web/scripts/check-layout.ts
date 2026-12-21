@@ -7,9 +7,9 @@
  * any of it is outside its tile, if it wraps (corners may take two lines), or if an icon, the
  * jail cell, a piece or the lane's badges cover it. On every board, each lot's colour band must
  * be at least BAND_MIN px thick and stand out from its tile at 3 : 1, and on phones a piece,
- * the owner's badge and the buildings or mortgage badge never overlap, a house chip shows the
- * house icon and the count (a hotel chip an H) without stretching, and at least one house chip on
- * a left or right column tile gets checked in each phone run. Player cards and chips never cut
+ * the owner's badge and the buildings or mortgage badge never overlap. A house chip (phones, and
+ * the left and right columns of larger boards) shows the house icon and the count (a hotel chip
+ * an H) without stretching, and every run checks at least one on a left or right column tile. Player cards and chips never cut
  * text off. A phone and a laptop
  * size also run in dark mode, and every map also gets a late game (buildings, mortgages).
  * Saves a screenshot of every case.
@@ -103,7 +103,9 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
         const hasPrice = /, (\\$|₨|¥)[0-9]/.test(tile.getAttribute("aria-label") ?? "");
         const price = tile.querySelector(".tile-price, .stamp");
         if (!visible(name) || !name.textContent.trim()) missing.push(label + " (name)");
-        if (hasPrice && !visible(price)) missing.push(label + " (price)");
+        // A side-column lot with buildings may drop its price on narrower boards, for the chip.
+        const chipInstead = visible(tile.querySelector(".price-row .build-chip")) && /side-(left|right)/.test(tile.className);
+        if (hasPrice && !visible(price) && !chipInstead) missing.push(label + " (price)");
         if (tile.classList.contains("name-overflow")) issues.push(\`\${label}: even the short name does not fit\`);
         if (!name) continue;
         const size = parseFloat(getComputedStyle(name).fontSize);
@@ -113,6 +115,13 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
         if (side && side !== "side-corner") (sizesBySide[side] ??= new Set()).add(size);
         const priceRow = tile.querySelector(".price-row");
         if (priceRow && priceRow.scrollWidth > priceRow.clientWidth + 1) issues.push(\`\${label}: price row overflows\`);
+        // A price row with a building chip stays inside its tile. (Rows with a mortgaged stamp or a
+        // long price already stick out a little on tablets: I-029.)
+        if (priceRow?.querySelector(".build-chip") && visible(priceRow)) {
+          const pr = priceRow.getBoundingClientRect();
+          const tr = tile.getBoundingClientRect();
+          if (pr.left < tr.left - 0.5 || pr.right > tr.right + 0.5) issues.push(\`\${label}: price row sticks out of the tile\`);
+        }
       }
       for (const [side, sizes] of Object.entries(sizesBySide)) {
         if (sizes.size > 1) issues.push(\`\${side}: names in \${sizes.size} sizes (\${[...sizes].join(", ")} px)\`);
@@ -192,10 +201,11 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
             if (parts[i].kind !== parts[j].kind && overlap(parts[i].r, parts[j].r))
               issues.push(\`\${label}: \${parts[i].kind} and \${parts[j].kind} overlap\`);
       }
-      // Phones: a house chip shows the house icon and the count, a hotel chip an H; neither
-      // stretches. Counts the side-column house chips checked, so a run without any fails.
+      // A house chip (phones, and the side columns of larger boards) shows the house icon and the
+      // count, a hotel chip an H; neither stretches. Counts the side-column house chips checked,
+      // so a run without any fails.
       let sideHouseChips = 0;
-      for (const chip of document.querySelectorAll(".board .status .build-chip")) {
+      for (const chip of document.querySelectorAll(".board .status .build-chip, .board .price-row .build-chip")) {
         if (!visible(chip)) continue;
         const tile = chip.closest(".tile");
         const label = tile?.getAttribute("aria-label")?.split(",")[0] ?? "?";
@@ -207,7 +217,7 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
         const t = range.getBoundingClientRect();
         const text = count?.textContent.trim() ?? "";
         const inside = (q) => q.width > 0 && q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5;
-        const tr = chip.closest(".status").getBoundingClientRect();
+        const tr = chip.closest(".status, .price-row").getBoundingClientRect();
         if (r.left < tr.left - 0.5 || r.right > tr.right + 0.5 || r.top < tr.top - 0.5 || r.bottom > tr.bottom + 0.5)
           issues.push(\`\${label}: building chip sticks out of its row\`);
         if (r.width > r.height * (hotel ? 1.5 : 2.4)) issues.push(\`\${label}: building chip stretched to \${Math.round(r.width)}px\`);
@@ -252,7 +262,7 @@ for (const [width, height, theme = "light"] of VIEWPORTS) {
     await page.close();
   }
   // The late games must put houses on the left or right column, so the side chips get checked.
-  if (mobile && sideHouseChips === 0)
+  if (sideHouseChips === 0)
     problems.push(`${width}×${height} ${theme}: no house chip on a side tile was checked`);
   await context.close();
 }
