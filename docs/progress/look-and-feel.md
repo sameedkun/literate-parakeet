@@ -120,3 +120,16 @@
   Player card and chip text must not be cut off or spill out of its card.
 - **Phone player cards:** the net worth line is gone from the chips (it was the one that showed
   cut off at the row's edge); net worth is on the desktop cards and in "Who owns what".
+
+## 2026-12-21 — PR 7: final play-test leftovers (I-030)
+
+- **Desktop and tablet side columns:** buildings were 8 px icons squeezed into the colour band.
+  They now use the phone chip (house icon and count, or "H"), in the price row beside the owner
+  badge. Top and bottom rows keep their band icons (the band is wide there). Boards under 900 px
+  have no room for price, owner and chip, so a built side lot drops its purchase price there.
+- **Phone player row:** the row clipped the top of a chip's money bubble (it scrolls sideways,
+  so it clips vertically too). It now has 12 px of top padding (a negative margin keeps it in
+  place) and the chip bubble rises less.
+- **Layout check:** the chip rule now covers the price-row chip, every viewport must check a
+  side-column chip, and a price row with a chip must stay inside its tile. Wider price rows
+  without a chip already stick out a little on tablets (I-029, logged, not changed here).

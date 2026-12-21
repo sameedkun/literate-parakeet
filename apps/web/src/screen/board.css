@@ -112,25 +112,11 @@
   gap: 1px;
   align-items: center;
 }
-.side-left .band .buildings,
-.side-right .band .buildings {
-  flex-direction: column;
-  width: 100%;
-  padding: 0 1px;
-}
-/* In the left and right columns, buildings are never wider than the band (a wider band would
-   squeeze the names). */
+/* The left and right columns show buildings as a chip in the price row (Board.tsx), so their
+   band never widens and squeezes the names. */
 .side-left .band,
 .side-right .band {
   min-width: 0;
-}
-.side-left .band .house,
-.side-left .band .hotel,
-.side-right .band .house,
-.side-right .band .hotel {
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 1;
 }
 .house {
   width: clamp(8px, 1.3cqmin, 15px);
@@ -553,8 +539,39 @@
   background: var(--house);
   color: var(--on-house);
 }
+/* Larger boards, left and right columns: the chip sits in the price row, as tall as the owner's
+   badge beside it. */
+.price-row:has(.build-chip) {
+  gap: 1.5px;
+}
+.price-row .build-chip {
+  gap: 1px;
+  height: clamp(14px, 1.6cqmin, 19px);
+  padding: 0 1.5px 0 1px;
+  border-radius: 4px;
+  font-size: clamp(10px, 1.1cqmin, 13px);
+}
+.price-row .build-chip.hotel-chip {
+  width: clamp(14px, 1.6cqmin, 19px);
+  padding: 0;
+}
+.price-row .build-chip .house {
+  width: 0.9em;
+  height: 0.9em;
+  color: inherit;
+  fill: none;
+  stroke-width: 3;
+}
+/* Narrower boards have no room for price, owner and chip in a side tile; a lot with buildings
+   is long since bought, so its price gives way (the tile's details still show it). */
+@container board (max-width: 899px) {
+  .side-left .price-row:has(.build-chip) .tile-price,
+  .side-right .price-row:has(.build-chip) .tile-price {
+    display: none;
+  }
+}
 /* Tight enough to sit beside the owner's badge on a 360 px phone's narrowest tiles. */
-.build-count {
+.status .build-count {
   letter-spacing: -0.5px;
 }
 /* The icon's view box is cropped to the house (Board.tsx), so it fills its 7 px. */
@@ -677,11 +694,6 @@
     width: 9px;
     border-radius: 2px;
     background: #ff6b81;
-  }
-  .side-left .band .hotel,
-  .side-right .band .hotel {
-    width: 5px;
-    height: 9px;
   }
   .band .house > *,
   .band .hotel > * {
