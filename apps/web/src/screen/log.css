@@ -9,7 +9,7 @@
 .turn-block {
   --who: var(--ink);
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   overflow: hidden;
 }

@@ -801,7 +801,12 @@ function RouteCards({ snap, onSelect }: { snap: Snapshot; onSelect: (tile: numbe
           <li
             key={i}
             className={`route-stop${i === start ? " here" : ""}`}
-            style={{ "--group": group?.color ?? "var(--corner)" } as CSSProperties}
+            style={
+              {
+                "--group": group?.color ?? "var(--corner)",
+                "--on-group": group ? inkOn(group.color) : "var(--ink)",
+              } as CSSProperties
+            }
           >
             <button type="button" onClick={() => onSelect(i)}>
               <span className="route-band">

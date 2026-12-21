@@ -11,6 +11,8 @@ export interface Settings {
   botSpeed: Speed;
   /** Single-key shortcuts (R roll, B buy…). Off for WCAG 2.1.4; Esc and Tab always work. */
   shortcuts: boolean;
+  /** Colour mode; "system" follows prefers-color-scheme (applied by app/theme-mode.ts). */
+  theme: "system" | "light" | "dark";
   /** "system" follows prefers-reduced-motion. */
   motion: "system" | "reduced";
   /** The install note on Home was dismissed. */
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   handover: "turnChanges",
   botSpeed: "normal",
   shortcuts: true,
+  theme: "system",
   motion: "system",
   installNudgeDismissed: false,
   visits: 0,
@@ -40,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   turnNotify: false,
 };
 
+/** index.html reads `theme` from this key before the app loads, so keep the two in step. */
 const KEY = "estates.settings";
 const listeners = new Set<() => void>();
 
@@ -64,6 +68,7 @@ export function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Setting
     handover: pick("handover", oneOf(["turnChanges", "everyChange", "never"])),
     botSpeed: pick("botSpeed", oneOf(["relaxed", "normal", "fast", "instant"])),
     shortcuts: pick("shortcuts", bool),
+    theme: pick("theme", oneOf(["system", "light", "dark"])),
     motion: pick("motion", oneOf(["system", "reduced"])),
     installNudgeDismissed: pick("installNudgeDismissed", bool),
     visits: pick("visits", (v) => typeof v === "number" && Number.isInteger(v) && v >= 0),
@@ -90,12 +95,11 @@ export function updateSettings(patch: Partial<Settings>): void {
   for (const l of listeners) l();
 }
 
+export function subscribeSettings(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function useSettings(): Settings {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => current,
-  );
+  return useSyncExternalStore(subscribeSettings, () => current);
 }

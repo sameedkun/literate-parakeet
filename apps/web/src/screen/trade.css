@@ -12,7 +12,7 @@
   }
   .sheet.trade {
     padding-bottom: 16px;
-    border-bottom: var(--outline) solid var(--ink);
+    border-bottom: var(--outline) solid var(--edge);
     border-radius: 20px;
     box-shadow: var(--shadow);
   }
@@ -40,7 +40,7 @@
   min-height: 44px;
   padding: 4px 12px 4px 6px;
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-left: 8px solid var(--who);
   border-radius: 999px;
   font-weight: 800;
@@ -83,7 +83,7 @@
   gap: 8px;
   padding: 8px 10px 10px;
   background: var(--surface);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
 }
 .trade-side h3 {
@@ -117,7 +117,7 @@
   cursor: pointer;
 }
 .trade-item:has(input:checked) {
-  border-color: var(--ink);
+  border-color: var(--edge);
   border-left-color: var(--group);
   background: var(--surface-current);
 }
@@ -161,7 +161,7 @@
   width: 6rem;
   min-height: 40px;
   padding: 0 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 10px;
   font: inherit;
   text-align: right;
@@ -169,7 +169,7 @@
 .icon-button.small {
   width: 40px;
   height: 40px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 50%;
   background: var(--surface);
   font-size: 1.2rem;
@@ -194,7 +194,7 @@
 }
 .trade-note {
   padding: 4px 10px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
   font-size: var(--step--1);
   font-weight: 800;
@@ -204,7 +204,7 @@
   background: var(--accent);
 }
 .trade-note.warn {
-  background: #ffe3e8;
+  background: var(--warn-bg);
 }
 .trade-note.good::before {
   content: "✓ ";
@@ -323,7 +323,7 @@
 }
 .trade-entry {
   padding: 8px 10px 10px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 12px;
   background: var(--surface);
 }
@@ -363,7 +363,7 @@
 .trade-outcome,
 .trade-counter-tag {
   padding: 1px 9px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 999px;
   font-size: var(--step--1);
   font-weight: 800;

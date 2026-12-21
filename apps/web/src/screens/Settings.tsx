@@ -33,6 +33,12 @@ const SPEED: Option<SettingsShape["botSpeed"]>[] = [
   { id: "instant", label: "Instant" },
 ];
 
+const THEME: Option<SettingsShape["theme"]>[] = [
+  { id: "system", label: "System" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
+
 const MOTION: Option<SettingsShape["motion"]>[] = [
   { id: "system", label: "Like this device", hint: "Follows the device's reduce-motion setting." },
   { id: "reduced", label: "Reduced", hint: "No travelling tokens or tumbling dice." },
@@ -54,6 +60,19 @@ export function Settings() {
         </button>
         <h1 className="setup-title">Settings</h1>
       </header>
+
+      <section className="setup-section" aria-labelledby="theme-h">
+        <h2 id="theme-h">Appearance</h2>
+        <p className="setup-note first">System follows this device's light or dark setting.</p>
+        <Choices
+          label="Appearance"
+          name="theme"
+          options={THEME}
+          value={settings.theme}
+          onChange={(theme) => updateSettings({ theme })}
+          inline
+        />
+      </section>
 
       <section className="setup-section" aria-labelledby="handover-h">
         <h2 id="handover-h">Handover screen</h2>
