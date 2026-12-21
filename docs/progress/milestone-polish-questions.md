@@ -51,3 +51,16 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
   zoom covers that.
 - **Thread 2, double-tap delay:** a tap on a tile opens its card after 300 ms (to tell it from a
   double tap). Only on touch, only for tiles.
+- **Thread 4, sounds are synthesized, not files:** Web Audio recipes instead of CC0 sample packs. No
+  downloads, works offline, nothing to license (docs/sounds.md). Trade-off: a little less "real"
+  than recorded foley.
+- **Thread 4, one sound setup:** PR 30's "Sound when it's your turn" toggle is folded into
+  Settings → Sound → Alerts (same chime). The old `turnSound` setting is dropped; anyone who had
+  turned it off gets the chime back once, and can turn Alerts off.
+- **Thread 4, button clicks are on by default** but very quiet; Settings → Sound → Button clicks
+  turns them off.
+- **Thread 4, no sounds or moments at Instant bot speed**, after Skip animation, or when a screen
+  catches up with the server: only what is played as it happens.
+- **Thread 4, local your-turn chime:** local games chime when the "Pass to …" screen appears or when
+  a person here must act after bots played; opening a game doesn't chime.
+- **Thread 4, haptics:** Android browsers only (iPhone Safari has no vibration API); on by default.

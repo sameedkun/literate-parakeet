@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Speed } from "../game/animation";
+import type { SoundCategory } from "./sound";
 import type { HandoverMode } from "../game/store";
 
 /**
@@ -21,10 +22,16 @@ export interface Settings {
   visits: number;
   /** A game has been started on this device (also earns the install note). */
   playedOnce: boolean;
+  /** Master volume, 0 to 1. */
+  soundVolume: number;
+  /** The mute button in the game screen. */
+  soundMuted: boolean;
+  /** Sound categories turned off (app/sound.ts). */
+  soundOff: SoundCategory[];
+  /** Short vibrations on phones that support them (your turn, rent paid, jail). */
+  haptics: boolean;
   /** Online: show quick reactions (others' floating emojis and the reaction buttons). */
   reactions: boolean;
-  /** Online: a chime when it becomes your turn (or an offer needs your answer). */
-  turnSound: boolean;
   /** Online: a browser notification for your turn while the tab is in the background. */
   turnNotify: boolean;
 }
@@ -38,10 +45,15 @@ export const DEFAULT_SETTINGS: Settings = {
   installNudgeDismissed: false,
   visits: 0,
   playedOnce: false,
+  soundVolume: 0.7,
+  soundMuted: false,
+  soundOff: [],
+  haptics: true,
   reactions: true,
-  turnSound: true,
   turnNotify: false,
 };
+
+const CATEGORIES: readonly SoundCategory[] = ["moves", "money", "events", "alerts", "chat", "ui"];
 
 /** index.html reads `theme` from this key before the app loads, so keep the two in step. */
 const KEY = "estates.settings";
@@ -73,8 +85,14 @@ export function sanitize(raw: Partial<Record<keyof Settings, unknown>>): Setting
     installNudgeDismissed: pick("installNudgeDismissed", bool),
     visits: pick("visits", (v) => typeof v === "number" && Number.isInteger(v) && v >= 0),
     playedOnce: pick("playedOnce", bool),
+    soundVolume: pick("soundVolume", (v) => typeof v === "number" && v >= 0 && v <= 1),
+    soundMuted: pick("soundMuted", bool),
+    soundOff: pick(
+      "soundOff",
+      (v) => Array.isArray(v) && v.every((c) => CATEGORIES.includes(c as SoundCategory)),
+    ),
+    haptics: pick("haptics", bool),
     reactions: pick("reactions", bool),
-    turnSound: pick("turnSound", bool),
     turnNotify: pick("turnNotify", bool),
   };
 }

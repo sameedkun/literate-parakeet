@@ -12,6 +12,7 @@ import { Autosaver, describeSave, saveRecord, saves, storageWorks } from "../app
 import { currentGame, setCurrentGame } from "../app/session";
 import { getSettings, updateSettings, useSettings } from "../app/settings";
 import type { Speed } from "../game/animation";
+import type { MomentKind } from "../game/moments";
 import { money } from "../game/format";
 import {
   GameStore,
@@ -27,11 +28,13 @@ import { Board } from "./Board";
 import { Inspector } from "./Inspector";
 import { Owners } from "./Owners";
 import { Log } from "./Log";
+import { Moments } from "./Moments";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
 import { OfferDialog } from "./OfferDialog";
 import { TradeFeed } from "./TradeFeed";
 import { TradeSheet } from "./TradeSheet";
 import { PlayerList, PlayerStrip } from "./Players";
+import { SoundButton } from "./SoundButton";
 import { Stage } from "./Stage";
 import { inkOn, playerColor, playerPiece, setTokens } from "./theme";
 import "./screen.css";
@@ -125,6 +128,8 @@ function createStore(source: GameSource, reducedMotion: boolean): GameStore {
  */
 export interface OnlineGame {
   store: GameStore;
+  /** The player on this device (null when watching). */
+  you: string | null;
   /** Top bar: what this game is (room code, board, rules). */
   info: string;
   /** Top bar: the way out of the room (asks first while the player is still in the game). */
@@ -282,6 +287,16 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     };
   }, [store, isOnline]);
   useEffect(() => store.setReducedMotion(reducedMotion), [store, reducedMotion]);
+  useEffect(() => {
+    // Development only: `window.wayplayMoment({ kind: "buy", player: "p1", tile: 1 })` shows a
+    // moment on demand, to check how each one looks and sounds.
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { wayplayMoment?: (m: MomentKind) => void };
+    w.wayplayMoment = (m) => store.previewMoment(m);
+    return () => {
+      delete w.wayplayMoment;
+    };
+  }, [store]);
   useEffect(() => {
     // Online games have one player per device: never a handover.
     if (!isOnline) store.setHandoverMode(settings.handover);
@@ -589,6 +604,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         <button type="button" className="button small topbar-exit" onClick={exit.onClick}>
           {exit.label}
         </button>
+        <SoundButton />
         <h1 className="wordmark">WayPlay</h1>
         <p className="topbar-info">
           {online
@@ -826,6 +842,13 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
         />
       )}
       {snap.handover && !snap.animating && <Handover snap={snap} store={store} />}
+      <Moments
+        snap={snap}
+        reducedMotion={reducedMotion}
+        mine={(id) => (online ? online.you === id : store.isHuman(id))}
+        localAlerts={!online}
+        onResults={() => setOverlay("results")}
+      />
       {online?.banner}
 
       <p className="visually-hidden" aria-live="polite">

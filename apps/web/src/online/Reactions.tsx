@@ -1,5 +1,6 @@
 import { REACTIONS, type ReactionEmoji } from "@game/server/protocol";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { play } from "../app/sound";
 import type { ReactionShown } from "./session";
 
 /** How long a reaction floats over the board. */
@@ -73,6 +74,7 @@ export function ReactionLayer({
       };
     });
     setFloating((f) => [...f, ...added]);
+    play("reaction");
     const last = fresh.at(-1);
     if (last) setSaid(`${nameOf(last.guestId)} reacted ${LABELS[last.emoji] ?? last.emoji}`);
     const ids = new Set(added.map((a) => a.id));

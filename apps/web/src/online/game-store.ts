@@ -211,6 +211,8 @@ export class OnlineGameStore extends GameStore {
       decision: null,
       trail: [],
       money: [],
+      moments: [],
+      momentCut: this.nextId++,
       highlightTile: null,
       highlightPlayer: null,
       animating: false,

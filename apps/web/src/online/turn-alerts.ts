@@ -1,6 +1,8 @@
 import type { estates } from "@game/engine";
 import { useEffect, useRef } from "react";
+import { buzz } from "../app/haptics";
 import { getSettings } from "../app/settings";
+import { play } from "../app/sound";
 import { playerName } from "../game/format";
 import type { Snapshot } from "../game/store";
 
@@ -9,37 +11,6 @@ import type { Snapshot } from "../game/store";
  * the background, and (if allowed in Settings and by the browser) a notification. The chime is
  * synthesized with Web Audio, so it needs no file and works offline.
  */
-
-let audio: AudioContext | null = null;
-
-/** Two quick rising notes. Silently does nothing where audio isn't allowed or available. */
-export function playChime(): void {
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    audio ??= new Ctx();
-    const ctx = audio;
-    if (ctx.state === "suspended") void ctx.resume();
-    const start = ctx.currentTime + 0.02;
-    [659.25, 987.77].forEach((freq, i) => {
-      const t = start + i * 0.13;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.34);
-    });
-  } catch {
-    // No audio: the title and notification still tell them.
-  }
-}
 
 let flashTimer: ReturnType<typeof setInterval> | null = null;
 let restoreTitle: string | null = null;
@@ -134,7 +105,9 @@ export function useTurnAlerts(snap: Snapshot, you: string | null, room: string):
     if (!key || key === last.current) return;
     last.current = key;
     const settings = getSettings();
-    if (settings.turnSound) playChime();
+    // The chime is the "alerts" sound (Settings → Sound), with a buzz on phones.
+    play(key.startsWith("trade:") ? "offer" : "turn");
+    buzz("turn");
     const away = document.visibilityState !== "visible" || !document.hasFocus();
     if (away) {
       flashTitle(text);
