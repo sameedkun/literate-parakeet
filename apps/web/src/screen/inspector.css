@@ -1,12 +1,12 @@
 .inspector {
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-small);
   overflow: hidden;
 }
 .inspector-head {
-  --line: var(--ink);
+  --line: var(--edge);
   padding: 12px 14px 10px;
   border-top: 10px solid var(--line);
 }

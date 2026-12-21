@@ -10,6 +10,18 @@
     />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Colour mode before the first paint (app/theme-mode.ts takes over once loaded).
+      try {
+        var t = (JSON.parse(localStorage.getItem("estates.settings") || "{}") || {}).theme;
+        if (t !== "light" && t !== "dark")
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        if (t === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#121130";
+        }
+      } catch (e) {}
+    </script>
     <title>Estates</title>
   </head>
   <body>

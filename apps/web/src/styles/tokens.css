@@ -26,6 +26,16 @@
   --corner: #e9e4ff;
   --centre: #e4f6ec;
   --line: #dcdcf0;
+  /* Text fields and drop-downs. */
+  --field: #ffffff;
+  /* Text on a colour group's band (deed cards): group colours are all mid to light. */
+  --on-group: #1d1b4c;
+  /* Outlines of panels, controls and tiles; hard shadows and sticker text edges. */
+  --edge: #1d1b4c;
+  --shadow-ink: #1d1b4c;
+  --board-gap: #1d1b4c;
+  /* Fill of sticker text (logo, wordmark). */
+  --sticker: #ffffff;
 
   /* The primary action, and only the primary action. */
   --primary: #ffd23f;
@@ -34,6 +44,24 @@
   /* Money in and out (text on white: 5.0:1 and 5.4:1). */
   --money-in: #127a4f;
   --money-out: #c0304a;
+
+  /* Notes and states (backgrounds for ink text). */
+  --warn-bg: #ffe3e8;
+  --danger-bg: #ffd5dd;
+  --ok-bg: #d8f5e6;
+  --note-bg: #fff1c7;
+  /* A solid alert chip (unread count, low clock): the same in both modes. */
+  --alert: #c0304a;
+  --on-alert: #ffffff;
+  --scrim: rgb(29 27 76 / 0.4);
+  --page-veil: rgb(211 236 251 / 0.97);
+  --soft-shadow: rgb(29 27 76 / 0.12);
+
+  /* Board details. */
+  --hatch: rgb(29 27 76 / 0.07);
+  --bars: rgb(29 27 76 / 0.75);
+  --stamp: #c0304a;
+  --stamp-bg: rgb(255 255 255 / 0.85);
 
   /* Map overrides (see screen/theme.ts): accents, frame and centre art only. */
   --accent: #b9ecd2;
@@ -51,21 +79,69 @@
   --step-3: 1.73rem;
 
   --outline: 3px;
-  --shadow: 4px 4px 0 var(--ink);
-  --shadow-small: 3px 3px 0 var(--ink);
+  --shadow: 4px 4px 0 var(--shadow-ink);
+  --shadow-small: 3px 3px 0 var(--shadow-ink);
   --radius-tile: 8px;
   --radius-board: 18px;
   --radius-panel: 16px;
   --gap: 14px;
   --focus: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink);
+  color-scheme: light;
 }
 
 @media (max-width: 999px) {
   :root {
     --outline: 2px;
-    --shadow: 3px 3px 0 var(--ink);
-    --shadow-small: 2px 2px 0 var(--ink);
+    --shadow: 3px 3px 0 var(--shadow-ink);
+    --shadow-small: 2px 2px 0 var(--shadow-ink);
   }
+}
+
+/*
+ * Dark mode: set by app/theme-mode.ts (Light / Dark / System) as data-theme on <html>.
+ * Same roles as above; text pairs meet WCAG AA (checked in theme-mode.test.ts).
+ */
+:root[data-theme="dark"] {
+  --ink: #eeedff;
+  --ink-soft: #b8b5ec;
+  --page: #121130;
+  --page-dot: rgb(255 255 255 / 0.05);
+  --surface: #24224f;
+  --surface-current: #2f3a6e;
+  --surface-quiet: #1c1a42;
+  --tile: #2a2858;
+  --corner: #36306b;
+  --centre: #1d3a36;
+  --line: #3b3874;
+  --field: #1a1840;
+  --edge: #7470bd;
+  --shadow-ink: #07061a;
+  --board-gap: #0b0a24;
+  --sticker: #ffffff;
+
+  --money-in: #4ade80;
+  --money-out: #ff8095;
+
+  --warn-bg: #5a2238;
+  --danger-bg: #6b2337;
+  --ok-bg: #1d4a3a;
+  --note-bg: #4f4119;
+  --scrim: rgb(5 4 20 / 0.6);
+  --page-veil: rgb(18 17 48 / 0.97);
+  --soft-shadow: rgb(0 0 0 / 0.4);
+
+  --hatch: rgb(255 255 255 / 0.07);
+  --bars: rgb(238 237 255 / 0.7);
+  --stamp: #ff8095;
+  --stamp-bg: rgb(18 17 48 / 0.85);
+
+  /* Map defaults (screen/theme.ts overrides per map). */
+  --accent: #1f5a43;
+  --art-back: #22463e;
+  --art-front: #2f6b58;
+  --art-window: #f5d76e;
+
+  color-scheme: dark;
 }
 
 *,
@@ -94,6 +170,16 @@ select,
 input {
   font: inherit;
   color: inherit;
+}
+
+select,
+textarea,
+input:not([type="checkbox"], [type="radio"], [type="range"]) {
+  background-color: var(--field);
+}
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
 }
 
 :focus-visible {

@@ -19,7 +19,7 @@
   align-items: center;
   padding: 9px 14px;
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-small);
 }
@@ -74,7 +74,7 @@
   align-items: center;
   gap: 6px;
   padding: 1px 10px 1px 7px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 999px;
   background: var(--surface);
   font-weight: 800;
@@ -85,7 +85,7 @@
   height: 0.65em;
   border-radius: 50%;
   background: var(--who);
-  box-shadow: 0 0 0 1.5px var(--ink);
+  box-shadow: 0 0 0 1.5px var(--edge);
 }
 
 /* Money moving: amounts rise beside the cash and fade. */
@@ -147,7 +147,7 @@
   gap: 7px;
   padding: 5px 12px 5px 6px;
   background: var(--surface);
-  border: var(--outline) solid var(--ink);
+  border: var(--outline) solid var(--edge);
   border-radius: 999px;
   box-shadow: var(--shadow-small);
   scroll-snap-align: center;

@@ -86,8 +86,10 @@ export interface MapTheme {
   frame: string | null;
   /** Truck-art rosettes beside the logo. */
   rosettes: boolean;
-  /** CSS variables: --accent (map name badge) and --art-* (centre art). */
+  /** CSS variables: --accent (map name badge), --centre and --art-* (centre art), light mode. */
   vars: Record<string, string>;
+  /** The same variables for dark mode (night versions: lit windows, deeper accents). */
+  darkVars: Record<string, string>;
 }
 
 const THEMES: Record<string, MapTheme> = {
@@ -100,6 +102,14 @@ const THEMES: Record<string, MapTheme> = {
       "--art-back": "#bfe9d4",
       "--art-front": "#93d9b6",
       "--art-window": "#ffffff",
+      "--centre": "#e4f6ec",
+    },
+    darkVars: {
+      "--centre": "#1d3a36",
+      "--accent": "#1f5a43",
+      "--art-back": "#22463e",
+      "--art-front": "#2f6b58",
+      "--art-window": "#f5d76e",
     },
   },
   pakistan: {
@@ -111,6 +121,14 @@ const THEMES: Record<string, MapTheme> = {
       "--art-back": "#f6c7d2",
       "--art-front": "#e98fa4",
       "--art-window": "#fff4f6",
+      "--centre": "#e4f6ec",
+    },
+    darkVars: {
+      "--centre": "#2b1e40",
+      "--accent": "#6b2a44",
+      "--art-back": "#4a2442",
+      "--art-front": "#8c3c5c",
+      "--art-window": "#ffd98a",
     },
   },
   japan: {
@@ -122,6 +140,14 @@ const THEMES: Record<string, MapTheme> = {
       "--art-back": "#b9cdea",
       "--art-front": "#e07a6a",
       "--art-window": "#ffffff",
+      "--centre": "#e4f6ec",
+    },
+    darkVars: {
+      "--centre": "#1a2442",
+      "--accent": "#6e2c36",
+      "--art-back": "#34507e",
+      "--art-front": "#b0503f",
+      "--art-window": "#e8eefc",
     },
   },
 };
@@ -129,3 +155,10 @@ const THEMES: Record<string, MapTheme> = {
 export function mapTheme(mapId: string): MapTheme {
   return THEMES[mapId] ?? (THEMES.classic as MapTheme);
 }
+
+/** A map's CSS variables for the colour mode in use. */
+export function mapThemeVars(theme: MapTheme, mode: "light" | "dark"): Record<string, string> {
+  return mode === "dark" ? theme.darkVars : theme.vars;
+}
+
+export const MAP_THEME_IDS = Object.keys(THEMES);
