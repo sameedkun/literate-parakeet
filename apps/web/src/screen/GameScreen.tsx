@@ -144,7 +144,7 @@ export interface OnlineGame {
   /** Chat messages not seen yet (shown on the Chat tab). */
   unread: number;
   onChatSeen: () => void;
-  menu: (close: () => void) => ReactNode;
+  menu: (close: () => void, openHelp: () => void) => ReactNode;
   results: ReactNode;
   /** Connection problems and refusals, over the screen. */
   banner: ReactNode;
@@ -841,7 +841,15 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           onLater={() => setOfferLater(incoming.id)}
         />
       )}
-      {overlay === "menu" && online && online.menu(() => setOverlay(null))}
+      {overlay === "menu" &&
+        online &&
+        online.menu(
+          () => setOverlay(null),
+          () => {
+            setOverlay(null);
+            setHelpOpen(true);
+          },
+        )}
       {overlay === "menu" && !online && (
         <GameMenu
           snap={snap}

@@ -161,13 +161,14 @@ export function OnlineGame({
     ),
     unread,
     onChatSeen: () => setSeenChat(lastChat),
-    menu: (close) => (
+    menu: (close, openHelp) => (
       <OnlineMenu
         session={session}
         view={view}
         room={room}
         game={game}
         onClose={close}
+        onHelp={openHelp}
         onLeave={() => {
           close();
           if (askBeforeLeaving) setLeaving(true);
@@ -284,6 +285,7 @@ function OnlineMenu({
   room,
   game,
   onClose,
+  onHelp,
   onLeave,
 }: {
   session: OnlineSession;
@@ -291,6 +293,7 @@ function OnlineMenu({
   room: RoomStateInfo;
   game: OnlineGameStore;
   onClose: () => void;
+  onHelp: () => void;
   onLeave: () => void;
 }) {
   const s = game.getSnapshot().committed;
@@ -310,6 +313,9 @@ function OnlineMenu({
       >
         <button type="button" className="button primary" onClick={onClose}>
           Back to the game
+        </button>
+        <button type="button" className="button" onClick={onHelp}>
+          Help and shortcuts
         </button>
         {others.length > 0 && (
           <section>
