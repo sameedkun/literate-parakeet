@@ -10,6 +10,8 @@ export interface SeatRecord {
   isBot: boolean;
   connection: Connection;
   kicked: boolean;
+  /** Piece and colour; missing in records saved before tokens could be picked. */
+  token?: number;
 }
 
 /** Everything needed to bring a running game back after a restart. */
@@ -23,6 +25,8 @@ export interface RoomRecord {
   game: HostRecord;
   mutes: Record<string, string[]>;
   bans: string[];
+  /** The room's game number; missing in older records (counts as 1). */
+  gameNo?: number;
 }
 
 export interface RoomStore {

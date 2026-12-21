@@ -85,16 +85,24 @@ export function OnlineGame({
   const [leaving, setLeaving] = useState(false);
   const over = !!snap.committed.result;
   const live = view.status === "joined" || view.status === "reconnecting";
+  const mine = snap.committed.players.find((p) => p.id === you);
+  // Only a player still in a running game has something to lose by leaving: ask them first.
+  const askBeforeLeaving = !over && mine?.status === "active";
+  const quit = () => {
+    setLeaveGuard(null);
+    void session.quit();
+    navigate("/online");
+  };
 
   // Browser Back asks first: leaving hands the seat to a bot.
   useEffect(() => {
-    if (over || !you) return;
+    if (!askBeforeLeaving) return;
     setLeaveGuard({
       path: window.location.pathname,
       onBlocked: () => setLeaving(true),
     });
     return () => setLeaveGuard(null);
-  }, [over, you]);
+  }, [askBeforeLeaving]);
 
   const players = snap.committed.players;
   const colorOf = (guestId: string) => {
@@ -112,6 +120,10 @@ export function OnlineGame({
     info: `Room ${room.code}, ${mapName} board, ${preset} rules${
       room.settings.tweaks !== "{}" ? " with changes" : ""
     }`,
+    exit: {
+      label: "Leave",
+      onClick: () => (askBeforeLeaving ? setLeaving(true) : onLeave()),
+    },
     badge: (id) => <SeatBadge room={room} playerId={id} offset={view.clockOffset} you={you} />,
     clock: you ? <MyClock room={room} you={you} offset={view.clockOffset} /> : null,
     chat: (
@@ -134,11 +146,12 @@ export function OnlineGame({
         onClose={close}
         onLeave={() => {
           close();
-          setLeaving(true);
+          if (askBeforeLeaving) setLeaving(true);
+          else onLeave();
         }}
       />
     ),
-    results: <OnlineResults game={game} />,
+    results: <OnlineResults session={session} view={view} room={room} game={game} />,
     banner: (
       <>
         {view.status === "reconnecting" && (
@@ -154,11 +167,13 @@ export function OnlineGame({
         )}
         {leaving && (
           <LeaveDialog
+            name={mine?.name ?? ""}
             onStay={() => setLeaving(false)}
             onLeave={() => {
               setLeaveGuard(null);
               onLeave();
             }}
+            onQuit={askBeforeLeaving ? quit : null}
           />
         )}
       </>
@@ -167,23 +182,62 @@ export function OnlineGame({
   return live || over ? <Game online={online} /> : null;
 }
 
-function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+/**
+ * Leaving a running game: "Leave game" hands the seat to a bot and the player can come back with
+ * the link while the game lasts; "Quit" resigns for good.
+ */
+function LeaveDialog({
+  name,
+  onStay,
+  onLeave,
+  onQuit,
+}: {
+  name: string;
+  onStay: () => void;
+  onLeave: () => void;
+  /** Null when there is nothing to resign (already out, or the game is over). */
+  onQuit: (() => void) | null;
+}) {
+  const [quitting, setQuitting] = useState(false);
   return (
     <div className="handover" role="dialog" aria-modal="true" aria-labelledby="leave-title">
-      <div className="handover-card">
-        <h2 id="leave-title">Leave the game?</h2>
-        <p>
-          A bot plays your seat from now on. You can come back with the room link while the game
-          lasts, and take over again.
-        </p>
-        <div className="menu-confirm">
-          <button type="button" className="button primary" autoFocus onClick={onStay}>
-            Keep playing
-          </button>
-          <button type="button" className="button danger" onClick={onLeave}>
-            Leave game
-          </button>
-        </div>
+      <div className="handover-card leave-card">
+        <h2 id="leave-title">{quitting ? "Quit the game?" : "Leave the game?"}</h2>
+        {quitting ? (
+          <>
+            <p>{resignNote(name || "You")}</p>
+            <div className="menu-confirm">
+              <button type="button" className="button primary" autoFocus onClick={onStay}>
+                Keep playing
+              </button>
+              <button type="button" className="button danger" onClick={onQuit ?? undefined}>
+                Quit for good
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="leave-options">
+              <button type="button" className="button primary" autoFocus onClick={onStay}>
+                Keep playing
+              </button>
+              <div className="leave-option">
+                <button type="button" className="button" onClick={onLeave}>
+                  Leave game
+                </button>
+                <p>A bot plays your seat. Come back with the room link to take over again.</p>
+              </div>
+              {onQuit && (
+                <div className="leave-option">
+                  <button type="button" className="button danger" onClick={() => setQuitting(true)}>
+                    Quit
+                  </button>
+                  <p>Resign: you're out, and your properties go back to the bank.</p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -206,13 +260,10 @@ function OnlineMenu({
   onLeave: () => void;
 }) {
   const s = game.getSnapshot().committed;
-  const you = game.player;
   const me = view.guestId;
   const isHost = !!me && room.hostId === me;
-  const [resigning, setResigning] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [kicking, setKicking] = useState<string | null>(null);
-  const mine = s.players.find((p) => p.id === you);
-  const canResign = !s.result && mine?.status === "active";
   const others = room.seats.filter((seat) => !seat.isBot && seat.guestId && seat.guestId !== me);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -286,36 +337,37 @@ function OnlineMenu({
             )}
           </section>
         )}
-        {canResign && mine && (
+        {isHost && !s.result && (
           <section>
-            {resigning ? (
+            <h3>Host</h3>
+            {ending ? (
               <div className="menu-confirm">
-                <p>{resignNote(mine.name)}</p>
+                <p>End the game now for everyone? Everyone sees the standings; the richest wins.</p>
                 <button
                   type="button"
                   className="button danger"
                   onClick={() => {
-                    game.act({ type: "resign" }, mine.id);
-                    setResigning(false);
+                    session.endForEveryone();
+                    setEnding(false);
                     onClose();
                   }}
                 >
-                  Resign
+                  End the game
                 </button>
-                <button type="button" className="button" onClick={() => setResigning(false)}>
+                <button type="button" className="button" onClick={() => setEnding(false)}>
                   Keep playing
                 </button>
               </div>
             ) : (
-              <button type="button" className="button" onClick={() => setResigning(true)}>
-                Resign
+              <button type="button" className="button" onClick={() => setEnding(true)}>
+                End the game for everyone
               </button>
             )}
           </section>
         )}
         <section>
           <button type="button" className="button" onClick={onLeave}>
-            Leave game
+            {s.result ? "Leave the room" : "Leave or quit"}
           </button>
         </section>
       </div>
@@ -327,8 +379,21 @@ function OnlineMenu({
  * Game over online: the winner, the standings and, once the server has sent them, the same stats
  * as a local game (rent, jail, top earner; I-021). Before that, net worth only.
  */
-function OnlineResults({ game }: { game: OnlineGameStore }) {
+function OnlineResults({
+  session,
+  view,
+  room,
+  game,
+}: {
+  session: OnlineSession;
+  view: SessionView;
+  room: RoomStateInfo;
+  game: OnlineGameStore;
+}) {
   const s = game.getSnapshot().committed;
+  const isHost = !!view.guestId && room.hostId === view.guestId;
+  const hostName = room.seats.find((x) => x.guestId === room.hostId)?.name;
+  const connected = view.status === "joined";
   const stats = game.finalStats;
   const worth = (id: string) => estates.netWorth(s, id);
   const winners = new Set(s.result?.winners ?? []);
@@ -364,7 +429,7 @@ function OnlineResults({ game }: { game: OnlineGameStore }) {
         <h2 id="over-title">
           {winner && winners.has(winner.id) ? `${winner.name} won` : "Game over"}
         </h2>
-        <p>{resultLine(s)}</p>
+        <p>{resultLine(s, room.endedBy)}</p>
         <table className="ranking">
           <thead>
             <tr>
@@ -411,9 +476,41 @@ function OnlineResults({ game }: { game: OnlineGameStore }) {
             Most rent: {tileName(s, stats.topEarner.tile)}, {money(s, stats.topEarner.rent)}.
           </p>
         )}
+        {isHost ? (
+          <div className="menu-row">
+            <button
+              type="button"
+              className="button primary big"
+              disabled={!connected}
+              onClick={() => session.rematch()}
+            >
+              Rematch
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={!connected}
+              onClick={() => session.backToLobby()}
+            >
+              Back to the lobby
+            </button>
+          </div>
+        ) : (
+          <p className="results-waiting" role="status">
+            {hostName
+              ? `Waiting for ${hostName} to start a rematch or go back to the lobby.`
+              : "Waiting for the host."}
+          </p>
+        )}
+        {isHost && (
+          <p className="menu-note">
+            Rematch starts a new game with everyone still here. The lobby lets you change the board,
+            rules and players first.
+          </p>
+        )}
         <div className="menu-row">
-          <button type="button" className="button primary big" onClick={() => navigate("/online")}>
-            Play online again
+          <button type="button" className="button" onClick={() => navigate("/online")}>
+            Leave the room
           </button>
           <button type="button" className="button" onClick={() => navigate("/")}>
             Home

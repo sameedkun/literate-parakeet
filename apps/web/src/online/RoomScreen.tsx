@@ -184,5 +184,15 @@ function Room({ code, name }: { code: string; name: string }) {
       </>
     );
   }
-  return <OnlineGame session={session} view={view} room={room} game={game} onLeave={leave} />;
+  // A rematch is a new game with its own store: a fresh game screen.
+  return (
+    <OnlineGame
+      key={`${game.gameNo}-${game.player ?? ""}`}
+      session={session}
+      view={view}
+      room={room}
+      game={game}
+      onLeave={leave}
+    />
+  );
 }

@@ -11,3 +11,8 @@ export function serverUrl(): string {
   if (import.meta.env.DEV) return `${protocol}//${hostname}:2567`;
   return `${origin}/ws`;
 }
+
+/** The server's `GET /info` (whether creating a room needs the invite key), over HTTP(S). */
+export function serverInfoUrl(): string {
+  return `${serverUrl().replace(/^ws/, "http").replace(/\/+$/, "")}/info`;
+}

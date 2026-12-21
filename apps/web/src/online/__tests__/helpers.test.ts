@@ -125,6 +125,18 @@ describe("room lobby", () => {
     ]);
   });
 
+  it("uses the piece each seat picked when the server sends one", () => {
+    const colors = seatColors([
+      seat({ seatId: "p1", connection: "online", token: 5 }),
+      seat({ seatId: "p2", token: -1 }),
+      seat({ seatId: "p3", connection: "bot", token: 0 }),
+    ]);
+    expect([...colors]).toEqual([
+      ["p1", 5],
+      ["p3", 0],
+    ]);
+  });
+
   it("describes a seat's connection", () => {
     expect(seatConnection(seat({ connection: "held", holdEndsAt: 42_000 }), 0)).toBe(
       "Reconnecting, 0:42",

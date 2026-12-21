@@ -1,22 +1,40 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+
+/**
+ * Where the app is served, for absolute URLs in link previews (og:image must be absolute).
+ * Production default; builds for another host set PUBLIC_ORIGIN (e.g. https://wayplay.example).
+ */
+const PUBLIC_ORIGIN = (process.env.PUBLIC_ORIGIN || "https://wayplay.party").replace(/\/+$/, "");
+
+function publicOrigin(): Plugin {
+  return {
+    name: "public-origin",
+    transformIndexHtml: (html) => html.replaceAll("__PUBLIC_ORIGIN__", PUBLIC_ORIGIN),
+  };
+}
+
+const DESCRIPTION =
+  "Board games with friends. Send a link and play online, or pass one phone around. Works offline against bots.";
 
 export default defineConfig({
   plugins: [
     react(),
+    publicOrigin(),
     // Installable offline app (proposal 0002 §6): the service worker precaches the whole app
     // (shell, JavaScript with the built-in maps, CSS, fonts, icons), so after the first visit it
     // runs with no network. A new version waits until the player restarts from Home.
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      includeAssets: ["icon.svg", "apple-touch-icon.png"],
+      includeAssets: ["icon.svg", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"],
       manifest: {
-        name: "Estates",
-        short_name: "Estates",
-        description: "A property-trading board game. Play on one device with friends or bots.",
+        id: "/",
+        name: "WayPlay",
+        short_name: "WayPlay",
+        description: DESCRIPTION,
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -30,6 +48,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // The link-preview image is for crawlers, not the app: don't download it for offline use.
+        globIgnores: ["og-image.png"],
         // Screens are client-side routes: any navigation gets the app shell.
         navigateFallback: "index.html",
         // The game server lives under /ws on the same host (online play): never the app shell.

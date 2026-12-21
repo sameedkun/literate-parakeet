@@ -213,3 +213,41 @@ export function autoplay(p: Player): () => void {
   }, 5);
   return () => clearInterval(timer);
 }
+
+/** Creates a room, fills it (people ready, then bots) and starts the game. */
+export async function startGame(
+  c: TestClients,
+  opts: {
+    humans: string[];
+    bots?: number;
+    tweaks?: object;
+    preset?: string;
+  },
+): Promise<Player[]> {
+  const seatCount = opts.humans.length + (opts.bots ?? 0);
+  const host = await c.create(opts.humans[0] ?? "Host", {
+    presetId: opts.preset ?? "classic",
+    seatCount,
+    tweaks: { randomizeTurnOrder: false, ...opts.tweaks },
+  });
+  const players = [host];
+  for (const name of opts.humans.slice(1)) {
+    const p = await c.join(host.room.roomId, name);
+    p.room.send("lobby:ready", { ready: true });
+    players.push(p);
+  }
+  await waitUntil(
+    () =>
+      host.state.seats.filter((s) => s.connection === "online" && (s.ready || s === host.mySeat()))
+        .length === players.length,
+    5000,
+    "everyone ready",
+  );
+  for (let i = 0; i < (opts.bots ?? 0); i++) {
+    host.room.send("lobby:bot", { seatId: `p${players.length + i + 1}`, add: true });
+  }
+  await waitUntil(() => host.state.seats.filter((s) => s.isBot).length === (opts.bots ?? 0));
+  host.room.send("lobby:start", {});
+  await Promise.all(players.map((p) => p.next("game:snapshot")));
+  return players;
+}
