@@ -3,11 +3,13 @@ import { Hotel, House, Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { tileCell, tileSide } from "../debug/geometry";
 import { fitGroup } from "../game/fit";
+import { tileLabel } from "../game/labels";
 import { money } from "../game/format";
 import { stackTokens } from "../game/stacking";
 import { PIECE_NAMES, PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
 import { useColorMode } from "../app/theme-mode";
+import { useBoardZoom } from "./zoom";
 import { inkOn, mapTheme, mapThemeVars, playerColor, playerPiece } from "./theme";
 import "./board.css";
 
@@ -136,45 +138,58 @@ export function Board({
   const mode = useColorMode();
   const boardRef = useRef<HTMLDivElement>(null);
   const texts = useTileText(boardRef, map.id);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  const { view, reset } = useBoardZoom(zoomRef);
+  const zoomed = view.scale > 1;
   return (
-    <div
-      className={`board-frame${theme.frame ? " framed" : ""}`}
-      style={
-        {
-          ...(theme.frame ? { "--frame": theme.frame } : {}),
-          ...mapThemeVars(theme, mode),
-        } as CSSProperties
-      }
-    >
+    <div ref={zoomRef} className={`board-zoom${zoomed ? " zoomed" : ""}`}>
       <div
-        ref={boardRef}
-        className="board"
-        style={{ gridTemplateColumns: columns, gridTemplateRows: rows }}
-        role="group"
-        aria-label={`${map.name} board`}
+        className={`board-frame${theme.frame ? " framed" : ""}`}
+        style={
+          {
+            ...(theme.frame ? { "--frame": theme.frame } : {}),
+            ...mapThemeVars(theme, mode),
+            ...(zoomed
+              ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }
+              : {}),
+          } as CSSProperties
+        }
       >
-        {map.tiles.map((tile, i) => (
-          <Tile
-            key={i}
-            state={state}
-            index={i}
-            text={texts ? (texts[i] ?? null) : null}
-            compact={texts === null}
-            currentPlayer={currentPlayer}
-            trail={trail}
-            highlight={highlightTile === i}
-            reachable={reachable.includes(i)}
-            selected={selectedTile === i}
-            onSelect={onSelectTile}
-          />
-        ))}
         <div
-          className="centre"
-          style={{ gridRow: `2 / ${side + 1}`, gridColumn: `2 / ${side + 1}` }}
+          ref={boardRef}
+          className="board"
+          style={{ gridTemplateColumns: columns, gridTemplateRows: rows }}
+          role="group"
+          aria-label={`${map.name} board`}
         >
-          {children}
+          {map.tiles.map((tile, i) => (
+            <Tile
+              key={i}
+              state={state}
+              index={i}
+              text={texts ? (texts[i] ?? null) : null}
+              compact={texts === null}
+              currentPlayer={currentPlayer}
+              trail={trail}
+              highlight={highlightTile === i}
+              reachable={reachable.includes(i)}
+              selected={selectedTile === i}
+              onSelect={onSelectTile}
+            />
+          ))}
+          <div
+            className="centre"
+            style={{ gridRow: `2 / ${side + 1}`, gridColumn: `2 / ${side + 1}` }}
+          >
+            {children}
+          </div>
         </div>
       </div>
+      {zoomed && (
+        <button type="button" className="button small zoom-reset" onClick={reset}>
+          Zoom out
+        </button>
+      )}
     </div>
   );
 }
@@ -227,7 +242,10 @@ function Tile({
         : null;
   const trailHere = trail.filter((t) => t.tile === index).at(-1);
   const named = (id: string) => state.players.find((p) => p.id === id)?.name ?? id;
+  const ownerColor = owner ? playerColor(state.players, owner.id) : null;
+  const shortLabel = tileLabel(tile);
   const classes = ["tile", `side-${side}`, `kind-${tile.kind}`, compact ? "unnamed" : "named"];
+  if (owner) classes.push("owned");
   if (text?.overflow) classes.push("name-overflow");
   if (ps?.mortgaged) classes.push("mortgaged");
   if (highlight) classes.push("highlight");
@@ -248,14 +266,11 @@ function Tile({
   ]
     .filter(Boolean)
     .join(", ");
-  const ownerFlag = owner && (
-    <span
-      className="owner-flag"
-      style={{ "--owner": playerColor(state.players, owner.id) } as CSSProperties}
-    >
+  const ownerFlag = owner && ownerColor && (
+    <span className={compact ? "owner-flag owner-pin" : "owner-flag"}>
       <PieceIcon
         piece={playerPiece(state.players, owner.id)}
-        color={inkOn(playerColor(state.players, owner.id))}
+        color={inkOn(ownerColor)}
         label=""
         decorative
       />
@@ -266,7 +281,12 @@ function Tile({
       type="button"
       className={classes.join(" ")}
       style={
-        { gridRow: row, gridColumn: col, "--group": group?.color ?? "transparent" } as CSSProperties
+        {
+          gridRow: row,
+          gridColumn: col,
+          "--group": group?.color ?? "transparent",
+          ...(ownerColor ? { "--owner": ownerColor } : {}),
+        } as CSSProperties
       }
       onClick={() => onSelect(index)}
       aria-label={label}
@@ -308,7 +328,16 @@ function Tile({
                   {text.short && tile.shortName ? tile.shortName : tile.name}
                 </span>
               ) : (
-                <span className="tile-name probe" aria-hidden="true" />
+                <>
+                  <span className="tile-name probe" aria-hidden="true" />
+                  <span
+                    className="tile-label"
+                    style={{ "--len": Math.max(2, [...shortLabel].length) } as CSSProperties}
+                    aria-hidden="true"
+                  >
+                    {shortLabel}
+                  </span>
+                </>
               )}
             </span>
             {(price || owner) && (
@@ -318,7 +347,7 @@ function Tile({
                 ) : (
                   price && <span className="tile-price num">{price}</span>
                 )}
-                {ownerFlag}
+                {!compact && ownerFlag}
               </span>
             )}
           </span>
@@ -341,6 +370,8 @@ function Tile({
           )}
         </span>
       </span>
+      {compact && ownerFlag}
+      {compact && ps?.mortgaged && <span className="mortgage-mark" aria-hidden="true" />}
       {tile.kind === "jail" && (
         <span className="cell">
           <Lock className="cell-icon" aria-hidden="true" />

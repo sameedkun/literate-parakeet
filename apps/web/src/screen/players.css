@@ -189,3 +189,20 @@
   right: auto;
   font-size: var(--step--1);
 }
+
+/* The whole card or chip opens "Who owns what" at that player. */
+.player-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.player:has(.player-open:hover),
+.chip:has(.player-open:hover) {
+  background: var(--surface-current);
+}

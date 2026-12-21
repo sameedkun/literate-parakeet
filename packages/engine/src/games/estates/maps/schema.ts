@@ -22,6 +22,8 @@ export interface PropertyTile {
   name: string;
   /** Shorter name the board shows when the full name does not fit on the tile. */
   shortName?: string;
+  /** Tiny label (1–5 characters, e.g. "LHR") for boards too small for names, such as phones. */
+  label?: string;
   group: string;
   price: number;
   /** Defaults to floor(price / 2). */
@@ -35,6 +37,8 @@ export interface TransitTile {
   name: string;
   /** Shorter name the board shows when the full name does not fit on the tile. */
   shortName?: string;
+  /** Tiny label (1–5 characters, e.g. "LHR") for boards too small for names, such as phones. */
+  label?: string;
   price: number;
   mortgage?: number;
   /** Rent by number of transit tiles owned (index 0 = owns one). */
@@ -47,6 +51,8 @@ export interface UtilityTile {
   name: string;
   /** Shorter name the board shows when the full name does not fit on the tile. */
   shortName?: string;
+  /** Tiny label (1–5 characters, e.g. "LHR") for boards too small for names, such as phones. */
+  label?: string;
   price: number;
   mortgage?: number;
   /** Dice multiplier by number of utilities owned (index 0 = owns one). */
@@ -56,15 +62,15 @@ export interface UtilityTile {
 export type BuyableTile = PropertyTile | TransitTile | UtilityTile;
 
 export type TileDef =
-  | { kind: "go"; name: string; shortName?: string }
+  | { kind: "go"; name: string; shortName?: string; label?: string }
   | PropertyTile
   | TransitTile
   | UtilityTile
-  | { kind: "tax"; name: string; shortName?: string; amount: number }
-  | { kind: "card"; name: string; shortName?: string; deck: string }
-  | { kind: "jail"; name: string; shortName?: string }
-  | { kind: "goToJail"; name: string; shortName?: string }
-  | { kind: "freeParking"; name: string; shortName?: string };
+  | { kind: "tax"; name: string; shortName?: string; label?: string; amount: number }
+  | { kind: "card"; name: string; shortName?: string; label?: string; deck: string }
+  | { kind: "jail"; name: string; shortName?: string; label?: string }
+  | { kind: "goToJail"; name: string; shortName?: string; label?: string }
+  | { kind: "freeParking"; name: string; shortName?: string; label?: string };
 
 export type CardEffect =
   | { kind: "moveTo"; tile: number; collectGo: boolean }
@@ -115,6 +121,10 @@ const money = z.number().int().nonnegative();
 const id = z.string().min(1);
 const name = z.string().min(1);
 const shortName = z.string().min(1).optional();
+const label = z
+  .string()
+  .regex(/^\S(?:[^\n]{0,3}\S)?$/u, "label must be 1–5 characters, no leading or trailing space")
+  .optional();
 
 const colorGroupSchema = z.strictObject({
   id,
@@ -129,6 +139,7 @@ const propertySchema = z.strictObject({
   id,
   name,
   shortName,
+  label,
   group: id,
   price: money,
   mortgage: money.optional(),
@@ -140,6 +151,7 @@ const transitSchema = z.strictObject({
   id,
   name,
   shortName,
+  label,
   price: money,
   mortgage: money.optional(),
   rent: z.array(money).min(1),
@@ -150,21 +162,22 @@ const utilitySchema = z.strictObject({
   id,
   name,
   shortName,
+  label,
   price: money,
   mortgage: money.optional(),
   diceMultiplier: z.array(z.number().int().positive()).min(1),
 });
 
 const tileSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("go"), name, shortName }),
+  z.strictObject({ kind: z.literal("go"), name, shortName, label }),
   propertySchema,
   transitSchema,
   utilitySchema,
-  z.strictObject({ kind: z.literal("tax"), name, shortName, amount: money }),
-  z.strictObject({ kind: z.literal("card"), name, shortName, deck: id }),
-  z.strictObject({ kind: z.literal("jail"), name, shortName }),
-  z.strictObject({ kind: z.literal("goToJail"), name, shortName }),
-  z.strictObject({ kind: z.literal("freeParking"), name, shortName }),
+  z.strictObject({ kind: z.literal("tax"), name, shortName, label, amount: money }),
+  z.strictObject({ kind: z.literal("card"), name, shortName, label, deck: id }),
+  z.strictObject({ kind: z.literal("jail"), name, shortName, label }),
+  z.strictObject({ kind: z.literal("goToJail"), name, shortName, label }),
+  z.strictObject({ kind: z.literal("freeParking"), name, shortName, label }),
 ]);
 
 const cardEffectSchema = z.discriminatedUnion("kind", [
@@ -243,12 +256,21 @@ export function validateMapSemantics(map: MapDefinition): MapError[] {
   }
 
   const tileIds = new Set<string>();
+  const labels = new Map<string, number>();
   const deckIds = new Set(map.decks.map((d) => d.id));
   const groupSizes = new Map<string, number>();
   map.tiles.forEach((t, i) => {
     if (t.kind === "property" || t.kind === "transit" || t.kind === "utility") {
       if (tileIds.has(t.id)) add(`tiles[${i}].id`, `duplicate tile id "${t.id}"`);
       tileIds.add(t.id);
+      // Labels stand in for names on small boards, so two lots can't share one.
+      if (t.label !== undefined) {
+        const key = t.label.toLowerCase();
+        const first = labels.get(key);
+        if (first !== undefined)
+          add(`tiles[${i}].label`, `label "${t.label}" is also tile ${first}'s`);
+        else labels.set(key, i);
+      }
       if (t.mortgage !== undefined && t.mortgage > t.price) {
         add(`tiles[${i}].mortgage`, "mortgage value cannot exceed price");
       }

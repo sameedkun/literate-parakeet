@@ -45,7 +45,24 @@ function Piece({ state, id }: { state: estates.EstatesState; id: string }) {
 type Badge = (playerId: string) => ReactNode;
 
 /** Desktop: one row per player in seat order. */
-export function PlayerList({ snap, badge }: { snap: Snapshot; badge?: Badge | undefined }) {
+/** A button over a player's card or chip that opens "Who owns what" at that player. */
+function OpenButton({ name, onOpen }: { name: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="player-open" onClick={onOpen}>
+      <span className="visually-hidden">{name}: who owns what</span>
+    </button>
+  );
+}
+
+export function PlayerList({
+  snap,
+  badge,
+  onOpen,
+}: {
+  snap: Snapshot;
+  badge?: Badge | undefined;
+  onOpen?: (playerId: string) => void;
+}) {
   const s = snap.display;
   const waiting = waitingOn(snap.committed, snap.animating);
   return (
@@ -78,6 +95,7 @@ export function PlayerList({ snap, badge }: { snap: Snapshot; badge?: Badge | un
             {status && <span className="status-pill player-status">{status}</span>}
             {badge?.(p.id)}
             <Deltas moneyFx={snap.money} player={p.id} state={s} />
+            {onOpen && <OpenButton name={p.name} onOpen={() => onOpen(p.id)} />}
           </li>
         );
       })}
@@ -90,10 +108,12 @@ export function PlayerStrip({
   snap,
   reducedMotion,
   badge,
+  onOpen,
 }: {
   snap: Snapshot;
   reducedMotion: boolean;
   badge?: Badge | undefined;
+  onOpen?: (playerId: string) => void;
 }) {
   const s = snap.display;
   const refs = useRef(new Map<string, HTMLLIElement>());
@@ -136,6 +156,7 @@ export function PlayerStrip({
               {badge?.(p.id)}
             </span>
             <Deltas moneyFx={snap.money} player={p.id} state={s} />
+            {onOpen && <OpenButton name={p.name} onOpen={() => onOpen(p.id)} />}
           </li>
         );
       })}

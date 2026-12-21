@@ -25,6 +25,7 @@ import { PieceIcon } from "./art/Pieces";
 import { TileIcon } from "./art/TileIcon";
 import { Board } from "./Board";
 import { Inspector } from "./Inspector";
+import { Owners } from "./Owners";
 import { Log } from "./Log";
 import { GameMenu, GameOver, Handover, LeaveGame, ManageSheet } from "./Overlays";
 import { TradeSheet } from "./TradeSheet";
@@ -229,7 +230,13 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
     !online && !!source && !("params" in source) && startAt() === null,
   );
   const [selected, setSelected] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | null>(null);
+  const [sheet, setSheet] = useState<"log" | "tile" | "chat" | "owners" | null>(null);
+  /** "Who owns what" opened from a player's card starts at that player. */
+  const [ownersFor, setOwnersFor] = useState<string | null>(null);
+  const openOwners = (playerId: string | null = null) => {
+    setOwnersFor(playerId);
+    setSheet("owners");
+  };
   const [sideTab, setSideTab] = useState<"log" | "chat">("log");
   const chatOpen = (sheet === "chat" && chatInSheet) || (sideTab === "chat" && !chatInSheet);
   const onChatSeen = online?.onChatSeen;
@@ -348,8 +355,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   }, [unsaved]);
 
   // Keyboard (proposal 0002 §8): Esc closes dialogs; R roll, B buy, A auction, E end turn,
-  // T trade, M manage, unless Settings turns single-key shortcuts off. The trade dialog handles
-  // its own Esc.
+  // T trade, M manage, O who owns what, unless Settings turns single-key shortcuts off. The trade
+  // dialog handles its own Esc.
   // Re-bound on every render (cheap), so the handler always sees the current game.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -362,6 +369,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key.toLowerCase() === "o" && !overlay && !sheet) {
+        e.preventDefault();
+        openOwners();
+        return;
+      }
       if (overlay || sheet || !snap.human || snap.animating || snap.handover) return;
       const legal = snap.human.legal;
       const has = (type: estates.LegalAction["type"]) => legal.some((l) => l.type === type);
@@ -403,6 +415,11 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
   const selectTile = (tile: number) => {
     setSelected(tile === selected ? null : tile);
     if (sheetLayout) setSheet("tile");
+  };
+  /** From "Who owns what": show that lot's card (a sheet on smaller screens, the side panel on large). */
+  const showTile = (tile: number) => {
+    setSelected(tile);
+    setSheet(sheetLayout ? "tile" : null);
   };
   const newWatch = (patch: Partial<GameParams>) => {
     if (!snap.params) return;
@@ -461,6 +478,12 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
           onClick={online ? () => setOverlay("menu") : openMenu}
         >
           Menu
+        </button>
+      )}
+      {/* Larger screens open it from a player's card (or O), keeping the side column short. */}
+      {where === "phone" && (
+        <button type="button" className="button" onClick={() => openOwners()}>
+          Who owns what
         </button>
       )}
       {withSpeed && !finished && speed(where)}
@@ -562,7 +585,7 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       </header>
 
       <aside className="rail-players">
-        <PlayerList snap={snap} badge={online?.badge} />
+        <PlayerList snap={snap} badge={online?.badge} onOpen={openOwners} />
         <p className="bank">
           {s.config.rules.freeParkingJackpot ? `Pot ${money(s, s.pot)}. ` : ""}Bank:{" "}
           {s.bank.houses ?? "unlimited"} houses, {s.bank.hotels ?? "unlimited"} hotels
@@ -571,7 +594,12 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
       </aside>
 
       <div className="strip">
-        <PlayerStrip snap={snap} reducedMotion={reducedMotion} badge={online?.badge} />
+        <PlayerStrip
+          snap={snap}
+          reducedMotion={reducedMotion}
+          badge={online?.badge}
+          onOpen={openOwners}
+        />
       </div>
 
       <main className="board-col">
@@ -691,7 +719,15 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
             className="sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={sheet === "log" ? "Log" : sheet === "chat" ? "Chat" : "Tile"}
+            aria-label={
+              sheet === "log"
+                ? "Log"
+                : sheet === "chat"
+                  ? "Chat"
+                  : sheet === "owners"
+                    ? "Who owns what"
+                    : "Tile"
+            }
             onClick={(e) => e.stopPropagation()}
           >
             <button type="button" className="button sheet-close" onClick={() => setSheet(null)}>
@@ -701,6 +737,8 @@ export function Game({ source, online }: { source?: GameSource; online?: OnlineG
               <Log turns={snap.turns} players={s.players} />
             ) : sheet === "chat" ? (
               <div className="sheet-chat">{online?.chat}</div>
+            ) : sheet === "owners" ? (
+              <Owners state={s} focusPlayer={ownersFor} onSelectTile={showTile} />
             ) : (
               <Inspector state={s} tile={focusTile} />
             )}
