@@ -12,21 +12,21 @@ Decisions made without asking (per the milestone brief). Newest last; each says 
 - **Thread 1, room link previews are the same for every room:** WhatsApp reads the HTML without running the
   app, so a per-room card ("Hana invites you to room K7QM2D") would need the server to render the
   page. Decided: one static card for now; revisit if wanted.
-- **Thread 1, quit = resign, then leave:** No "resign and keep watching" online; the old Resign menu item is
+- **Thread 1, quit = resign, then leave:** no "resign and keep watching" online; the old Resign menu item is
   folded into Quit. A player who quit can still open the link and watch their seat (bankrupt).
-- **Thread 1, rematch skips the ready check:** (everyone just played together) and keeps the settings; to
+- **Thread 1, rematch:** skips the ready check (everyone just played together) and keeps the settings; to
   change board or rules the host uses Back to the lobby.
-- **Thread 1, back to the lobby keeps:** connected players, players within their seat hold, and bots; players
+- **Thread 1, back to the lobby:** keeps connected players, players within their seat hold, and bots; players
   who left or were removed lose their seat (removed players stay banned).
-- **Thread 1, host ends the game:** with the engine's existing early end (`endByTimeLimit`, richest wins) and a
+- **Thread 1, host ends the game:** uses the engine's existing early end (`endByTimeLimit`, richest wins) and a
   room flag so the results say "The host ended the game". No engine change.
-- **Thread 1, pause with no person connected already existed:** (since the server PR); it now has real-client
+- **Thread 1, pause with no person connected:** already existed (since the server PR); it now has real-client
   tests for "all leave → no bot actions → room closes" and "all drop → paused through the bot
   takeover → a return resumes". Default close stays 30 minutes (`PAUSED_CLOSE_MINUTES`).
-- **Thread 1, a finished room closes once everyone has left:** (before: always 10 minutes).
-- **Thread 1, invite key field:**: shown only when the server says a key is required, or after a create was
+- **Thread 1, finished rooms:** close once everyone has left (before: always after 10 minutes).
+- **Thread 1, invite key field:** shown only when the server says a key is required, or after a create was
   refused for the key (older servers without `/info`). A saved key isn't sent when the field is
   hidden.
-- **Thread 1, icon:**: a tilted yellow tile with a white "W" in the ink-outline style of the logo; no badge dot
+- **Thread 1, icon:** a tilted yellow tile with a white "W" in the ink-outline style of the logo; no badge dot
   (it read as a notification). Favicon is the tile without the sky background.
-- **Thread 1, code names stay `estates`:** (packages, storage keys, room name) so nothing installed breaks.
+- **Thread 1, code names:** stay `estates` (packages, storage keys, room name) so nothing installed breaks.
