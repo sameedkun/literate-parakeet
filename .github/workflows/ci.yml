@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review: the release PR is a draft opened by GitHub Actions, whose own events don't
+    # start CI. Marking it ready does (docs/releasing.md).
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -17,8 +20,22 @@ jobs:
     name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+
+      # Squash merges use the PR title, and release-please turns it into the version and changelog.
+      # Reads the title live, so after fixing a title, "Re-run failed jobs" is enough.
+      - name: Conventional PR title
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .title)
+          .github/scripts/check-pr-title.sh "$title"
 
       # Reads the pnpm version from package.json "packageManager".
       - uses: pnpm/action-setup@v6

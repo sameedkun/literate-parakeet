@@ -1,5 +1,6 @@
 {
   "name": "board-game-platform",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.29.0",
