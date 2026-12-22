@@ -108,14 +108,20 @@ tag to build, starts the deploy, and waits until the site reports the new versio
 
    Use an `https` address, reachable from the internet: the key is sent to it from GitHub.
 
-   If the Dokploy panel is behind a **Cloudflare Access** login (as on wayplay.party), GitHub also
-   needs a service token to get through:
+   If the Dokploy panel is behind a **Cloudflare Access** login (as for wayplay.party), GitHub gets
+   through with a service token. Don't use a **Bypass** policy for the API: then only the API key would
+   protect it, and whoever has the key can change which code runs on the server.
    1. Cloudflare **Zero Trust**, **Access controls**, **Service credentials**, **Service Tokens**, **Create
-      Service Token**. Copy the Client ID and Client Secret (the secret is shown once). Deploys stop
-      when the token expires.
-   2. In the Access application that protects Dokploy, add a policy with action **Service Auth** that
-      includes this service token. Keep the login policy.
-   3. Add the GitHub secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
+      Service Token**, for example `github-deploy`. Copy the Client ID and Client Secret (the secret is
+      shown once). Deploys stop when the token expires.
+   2. In the Access application that covers the whole Dokploy hostname, add a policy with action
+      **Service Auth** and an **Include** rule **Service Token** = `github-deploy`. Keep the login policy.
+   3. Add the GitHub secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Without Cloudflare
+      Access, leave both out.
+
+   The workflow calls `/api/compose.one` (reads the source type), `/api/compose.update` (sets the
+   release tag) and `/api/compose.deploy`. If one is refused, the log says whether Cloudflare Access or
+   Dokploy refused it.
 
 5. **GitHub, release PRs:** **Settings**, **Actions**, **General**, **Workflow permissions**, tick
    **Allow GitHub Actions to create and approve pull requests**.

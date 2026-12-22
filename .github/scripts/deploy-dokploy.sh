@@ -20,6 +20,17 @@ DOKPLOY_COMPOSE_ID=$(tr -d '[:space:]' <<< "$DOKPLOY_COMPOSE_ID")
 # Optional: a Cloudflare Access service token, when the Dokploy panel is behind an Access login.
 access_id=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_ID:-}")
 access_secret=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_SECRET:-}")
+# Cloudflare offers both as whole headers ("CF-Access-Client-Id: ..."); keep only the value.
+access_id=${access_id##*:}
+access_secret=${access_secret##*:}
+if [ -n "$access_id$access_secret" ]; then
+  if ! [[ $access_id =~ ^[0-9a-f]+\.access$ ]]; then
+    echo "::warning::CF_ACCESS_CLIENT_ID doesn't look like a Client ID (letters and digits ending in .access)."
+  fi
+  if ! [[ $access_secret =~ ^([0-9a-f]{64}|cfast_[0-9A-Za-z]{48})$ ]]; then
+    echo "::warning::CF_ACCESS_CLIENT_SECRET doesn't look like a Client Secret (cfast_ and 48 letters or digits, or 64 letters and digits on older tokens)."
+  fi
+fi
 if ! [[ $DOKPLOY_URL =~ ^https?://[^/]+ ]]; then
   echo "::error::DOKPLOY_URL must start with https:// (or http://)."
   exit 1
@@ -50,23 +61,37 @@ redirect_kind() {
   esac
 }
 
-# check_status <endpoint> <status>: explains a failed call without naming the server.
-check_status() {
-  case $2 in
-    2??) echo "Dokploy $1: OK" ;;
-    000) echo "::error::Could not reach Dokploy for $1. Check DOKPLOY_URL."; return 1 ;;
-    3??) echo "::error::$1 was redirected (HTTP $2) $(redirect_kind "$1")"; return 1 ;;
-    401 | 403) echo "::error::Dokploy refused $1 (HTTP $2). Check DOKPLOY_API_KEY, and that nothing in front of Dokploy blocks GitHub."; return 1 ;;
-    *) echo "::error::Dokploy $1 failed (HTTP $2). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
-  esac
+# Who refused a call, from its reply. Prints only fixed words and Dokploy's error code.
+refused_by() {
+  local code
+  code=$(jq -r '.code // .data.code // .error.data.code // empty' 2> /dev/null < "$reply_file" | grep -xE '[A-Z_]{1,40}') || true
+  if [ -n "$code" ]; then
+    echo "Dokploy itself refused it ($code): check that DOKPLOY_API_KEY's user may do this."
+  elif grep -qi 'cloudflare access' "$reply_file"; then
+    echo "Cloudflare Access refused the service token: check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Service Auth policy."
+  elif grep -qi 'cloudflare' "$reply_file"; then
+    echo "Cloudflare blocked it, but not with an Access page: check its security events and bot settings."
+  else
+    echo "Check DOKPLOY_API_KEY, and what is in front of Dokploy."
+  fi
 }
 
-# dokploy <endpoint> <json>
+reply_file=$(mktemp)
+trap 'rm -f "$reply_file"' EXIT
+
+# dokploy <endpoint> <curl arguments>: leaves the reply in $reply_file, and explains a failure without
+# naming the server.
 dokploy() {
-  local status
-  status=$(dokploy_curl -o /dev/null -w '%{http_code}' \
-    -H 'Content-Type: application/json' --data "$2" "$api/$1") || true
-  check_status "$1" "$status"
+  local endpoint=$1 status
+  shift
+  status=$(dokploy_curl -o "$reply_file" -w '%{http_code}' "$@" "$api/$endpoint") || true
+  case $status in
+    2??) echo "Dokploy $endpoint: OK" ;;
+    000) echo "::error::Could not reach Dokploy for $endpoint. Check DOKPLOY_URL."; return 1 ;;
+    3??) echo "::error::$endpoint was redirected (HTTP $status) $(redirect_kind "$endpoint")"; return 1 ;;
+    401 | 403) echo "::error::$endpoint was refused (HTTP $status). $(refused_by)"; return 1 ;;
+    *) echo "::error::Dokploy $endpoint failed (HTTP $status). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
+  esac
 }
 
 # "<version> <commit>" reported by a path of the site, or "unavailable".
@@ -78,20 +103,19 @@ reported() {
 # Dokploy clones with `git clone --branch <ref>`, which takes a tag. Pinning the ref means a later
 # commit on main can never slip into this deploy, and an older tag really deploys the older code.
 # The reply also holds the service's environment, so only the source type is ever kept from it.
-reply=$(dokploy_curl -w '\n%{http_code}' -G --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID" \
-  "$api/compose.one") || true
-check_status compose.one "${reply##*$'\n'}"
-source_type=$(jq -r '.sourceType // empty' 2> /dev/null <<< "${reply%$'\n'*}") || true
-unset reply
+dokploy compose.one -G --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID"
+source_type=$(jq -r '.sourceType // empty' 2> /dev/null < "$reply_file") || true
+: > "$reply_file"
 case $source_type in
   git) ref_field=customGitBranch ;;
   github) ref_field=branch ;;
   "") echo "::error::DOKPLOY_URL answered, but not with a compose service. Check that it is the address of the Dokploy panel."; exit 1 ;;
   *) echo "::error::The Dokploy service must use a Git or GitHub source to deploy a tag."; exit 1 ;;
 esac
-dokploy compose.update "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg field "$ref_field" --arg tag "$TAG" \
+json="Content-Type: application/json"
+dokploy compose.update -H "$json" --data "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg field "$ref_field" --arg tag "$TAG" \
   '{composeId: $id, ($field): $tag}')"
-dokploy compose.deploy "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "Release $TAG" \
+dokploy compose.deploy -H "$json" --data "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "Release $TAG" \
   '{composeId: $id, title: $title}')"
 
 want="$VERSION $COMMIT"

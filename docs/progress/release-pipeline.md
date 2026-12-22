@@ -18,6 +18,5 @@
   doesn't run it for PRs opened with the built-in token. No personal token or GitHub App is needed.
 - The first changelog starts after PR 43. Earlier commits don't follow the title convention.
 - The compose default of `TRUSTED_PROXY_HOPS` stays 2 (no Cloudflare proxy); production sets 3.
-
-**Not verified here:** the deploy script ran against a local stand-in for Dokploy and the site. The
-real Dokploy API, the release PR and the first deploy can only be checked once the secrets exist.
+- The Dokploy panel is behind Cloudflare Access, and GitHub passes it with a service token. An Access
+  bypass was tried and dropped, because it would leave only the API key protecting `compose.update`.
