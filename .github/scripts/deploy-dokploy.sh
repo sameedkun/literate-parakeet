@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Asks Dokploy to deploy the compose service, which always builds the head of main, and waits until
-# the site reports the expected version and commit. This repository is public: never print the Dokploy URL, key or replies.
+# Points the Dokploy compose service at a release tag, deploys it, and waits until the site reports
+# that version and commit. This repository is public: never print the Dokploy URL, key or replies.
 set -euo pipefail
 
 for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_COMPOSE_ID; do
@@ -9,7 +9,7 @@ for name in DOKPLOY_URL DOKPLOY_API_KEY DOKPLOY_COMPOSE_ID; do
     exit 1
   fi
 done
-: "${SITE_URL:?}" "${VERSION:?}" "${COMMIT:?}"
+: "${SITE_URL:?}" "${TAG:?}" "${VERSION:?}" "${COMMIT:?}"
 timeout_seconds=${DEPLOY_TIMEOUT_SECONDS:-600}
 interval_seconds=${DEPLOY_INTERVAL_SECONDS:-10}
 
@@ -42,7 +42,7 @@ redirect_kind() {
   local target
   target=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 30 "$api/$1" 2> /dev/null) || true
   case $target in
-    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. Add the path /api/$1 to the Access bypass, or use a service token (docs/deploy-checklist.md)." ;;
+    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. Check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Service Auth policy (docs/deploy-checklist.md)." ;;
     "https://${api#http://}"*) echo "to https. Start DOKPLOY_URL with https://." ;;
     "${api%/api}"/* | /*) echo "to another page of the same site. Check that DOKPLOY_URL is the Dokploy panel." ;;
     "") echo "only when called with the key. Check DOKPLOY_API_KEY." ;;
@@ -50,14 +50,36 @@ redirect_kind() {
   esac
 }
 
-# check_status <endpoint> <status>: explains a failed call without naming the server.
-check_status() {
-  case $2 in
-    2??) echo "Dokploy $1: OK" ;;
-    000) echo "::error::Could not reach Dokploy for $1. Check DOKPLOY_URL."; return 1 ;;
-    3??) echo "::error::$1 was redirected (HTTP $2) $(redirect_kind "$1")"; return 1 ;;
-    401 | 403) echo "::error::Dokploy refused $1 (HTTP $2). Check DOKPLOY_API_KEY, and that nothing in front of Dokploy blocks GitHub."; return 1 ;;
-    *) echo "::error::Dokploy $1 failed (HTTP $2). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
+# Who refused a call, from its reply. Prints only fixed words and Dokploy's error code.
+refused_by() {
+  local code
+  code=$(jq -r '.code // .data.code // .error.data.code // empty' 2> /dev/null < "$reply_file" | grep -xE '[A-Z_]{1,40}') || true
+  if [ -n "$code" ]; then
+    echo "Dokploy itself refused it ($code): check that DOKPLOY_API_KEY's user may do this."
+  elif grep -qi 'cloudflare access' "$reply_file"; then
+    echo "Cloudflare Access refused the service token: check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Service Auth policy."
+  elif grep -qi 'cloudflare' "$reply_file"; then
+    echo "Cloudflare blocked it, but not with an Access page: check its security events and bot settings."
+  else
+    echo "Check DOKPLOY_API_KEY, and what is in front of Dokploy."
+  fi
+}
+
+reply_file=$(mktemp)
+trap 'rm -f "$reply_file"' EXIT
+
+# dokploy <endpoint> <curl arguments>: leaves the reply in $reply_file, and explains a failure without
+# naming the server.
+dokploy() {
+  local endpoint=$1 status
+  shift
+  status=$(dokploy_curl -o "$reply_file" -w '%{http_code}' "$@" "$api/$endpoint") || true
+  case $status in
+    2??) echo "Dokploy $endpoint: OK" ;;
+    000) echo "::error::Could not reach Dokploy for $endpoint. Check DOKPLOY_URL."; return 1 ;;
+    3??) echo "::error::$endpoint was redirected (HTTP $status) $(redirect_kind "$endpoint")"; return 1 ;;
+    401 | 403) echo "::error::$endpoint was refused (HTTP $status). $(refused_by)"; return 1 ;;
+    *) echo "::error::Dokploy $endpoint failed (HTTP $status). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
   esac
 }
 
@@ -67,12 +89,23 @@ reported() {
     jq -er 'select(.version and .commit) | "\(.version) \(.commit)"' 2> /dev/null || echo unavailable
 }
 
-# compose.deploy is the only call: Cloudflare Access lets nothing else through, so a leaked API key
-# can't change what runs on the server (docs/deploy-checklist.md).
-body=$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "v$VERSION ($COMMIT)" '{composeId: $id, title: $title}')
-status=$(dokploy_curl -o /dev/null -w '%{http_code}' \
-  -H 'Content-Type: application/json' --data "$body" "$api/compose.deploy") || true
-check_status compose.deploy "$status"
+# Dokploy clones with `git clone --branch <ref>`, which takes a tag. Pinning the ref means a later
+# commit on main can never slip into this deploy, and an older tag really deploys the older code.
+# The reply also holds the service's environment, so only the source type is ever kept from it.
+dokploy compose.one -G --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID"
+source_type=$(jq -r '.sourceType // empty' 2> /dev/null < "$reply_file") || true
+: > "$reply_file"
+case $source_type in
+  git) ref_field=customGitBranch ;;
+  github) ref_field=branch ;;
+  "") echo "::error::DOKPLOY_URL answered, but not with a compose service. Check that it is the address of the Dokploy panel."; exit 1 ;;
+  *) echo "::error::The Dokploy service must use a Git or GitHub source to deploy a tag."; exit 1 ;;
+esac
+json="Content-Type: application/json"
+dokploy compose.update -H "$json" --data "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg field "$ref_field" --arg tag "$TAG" \
+  '{composeId: $id, ($field): $tag}')"
+dokploy compose.deploy -H "$json" --data "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg title "Release $TAG" \
+  '{composeId: $id, title: $title}')"
 
 want="$VERSION $COMMIT"
 echo "Waiting for $SITE_URL to report: $want"
@@ -82,11 +115,11 @@ while :; do
   web=$(reported /version.json)
   echo "server: $server | web: $web"
   if [ "$server" = "$want" ] && [ "$web" = "$want" ]; then
-    echo "$SITE_URL reports v$VERSION ($COMMIT)." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    echo "Deployed $TAG ($COMMIT)." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
     exit 0
   fi
   ((SECONDS < deadline)) || break
   sleep "$interval_seconds"
 done
-echo "::error::$SITE_URL did not report $want within $((timeout_seconds / 60)) minutes (server: $server, web: $web). Another commit means main moved during the deploy; otherwise see the Deployments log in Dokploy."
+echo "::error::$SITE_URL did not report $want within $((timeout_seconds / 60)) minutes (server: $server, web: $web). See the Deployments log in Dokploy."
 exit 1

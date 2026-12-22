@@ -1,9 +1,8 @@
 name: Deploy production
 
-# Deploys main to https://wayplay.party through the Dokploy API, then waits until the site reports
-# main's version and commit. Runs for every release, and only if main is still at that release. Run
-# by hand, it deploys the current main. It can't deploy an older version; rollback and setup:
-# docs/deploy-checklist.md.
+# Deploys one published release to https://wayplay.party through the Dokploy API, then waits until
+# the site reports that version and commit. Runs for every release; run it by hand to deploy again
+# or to roll back to an older tag. Setup and rollback: docs/deploy-checklist.md.
 on:
   # Called by release.yml for releases made by release-please.
   workflow_call:
@@ -26,6 +25,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy, e.g. v0.5.0 (empty = the latest release)
+        default: ""
 
 permissions:
   contents: read
@@ -41,32 +44,31 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
-      # Dokploy builds whatever main is, so work out what that is, and stop if it isn't the release.
-      - name: Check what main is
-        id: main
+      - name: Resolve the release
+        id: release
         env:
-          # Empty when run by hand.
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
-          git fetch --tags origin main
-          commit=$(git rev-parse origin/main)
-          version=$(git show origin/main:package.json | jq -r .version)
-          released=$(git rev-parse -q --verify "refs/tags/v$version^{commit}" || true)
-          if [ -n "$TAG" ]; then
-            if [ "$TAG" != "v$version" ] || [ "$commit" != "$released" ]; then
-              echo "::error::main moved past $TAG (it is at ${commit:0:7}, version $version), so nothing was deployed. Run this workflow by hand to deploy main, or make a new release."
-              exit 1
-            fi
-          elif [ -z "$released" ]; then
-            echo "::warning::Deploying main at ${commit:0:7}: version $version has no release tag."
-          elif [ "$commit" != "$released" ]; then
-            echo "::warning::Deploying main at ${commit:0:7}, not the v$version release commit (${released:0:7}). Commits since the release:"
-            git log --format='%h %s' "$released..$commit"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::The tag must look like v0.5.0."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --silent \
+            || { echo "::error::There is no published release $TAG."; exit 1; }
+          git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          commit=$(git rev-parse "$TAG^{commit}")
+          version=$(git show "$TAG:package.json" | jq -r .version)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json at $TAG says $version, so the deploy could not be verified."
+            exit 1
           fi
           {
+            echo "tag=$TAG"
             echo "version=$version"
             echo "commit=${commit:0:7}"
           } >> "$GITHUB_OUTPUT"
@@ -79,6 +81,7 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           SITE_URL: https://wayplay.party
-          VERSION: ${{ steps.main.outputs.version }}
-          COMMIT: ${{ steps.main.outputs.commit }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMIT: ${{ steps.release.outputs.commit }}
         run: .github/scripts/deploy-dokploy.sh
