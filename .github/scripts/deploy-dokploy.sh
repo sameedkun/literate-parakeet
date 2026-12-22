@@ -20,6 +20,17 @@ DOKPLOY_COMPOSE_ID=$(tr -d '[:space:]' <<< "$DOKPLOY_COMPOSE_ID")
 # Optional: a Cloudflare Access service token, when the Dokploy panel is behind an Access login.
 access_id=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_ID:-}")
 access_secret=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_SECRET:-}")
+# Cloudflare offers both as whole headers ("CF-Access-Client-Id: ..."); keep only the value.
+access_id=${access_id##*:}
+access_secret=${access_secret##*:}
+if [ -n "$access_id$access_secret" ]; then
+  if ! [[ $access_id =~ ^[0-9a-f]+\.access$ ]]; then
+    echo "::warning::CF_ACCESS_CLIENT_ID doesn't look like a Client ID (letters and digits ending in .access)."
+  fi
+  if ! [[ $access_secret =~ ^[0-9a-f]{64}$ ]]; then
+    echo "::warning::CF_ACCESS_CLIENT_SECRET doesn't look like a Client Secret (64 letters and digits)."
+  fi
+fi
 if ! [[ $DOKPLOY_URL =~ ^https?://[^/]+ ]]; then
   echo "::error::DOKPLOY_URL must start with https:// (or http://)."
   exit 1
