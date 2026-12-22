@@ -480,6 +480,30 @@
   top: 12px;
   background: var(--note-bg);
 }
+.update-prompt {
+  z-index: 59; /* under dialogs */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+}
+.update-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* One row on phones, so it covers the top bar and not the players' cash. */
+@media (max-width: 599px) {
+  .update-prompt {
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: calc(100vw - 24px);
+    padding: 6px 10px;
+    font-size: var(--step--1);
+    line-height: 1.2;
+  }
+}
 .notice {
   bottom: calc(24px + env(safe-area-inset-bottom));
   background: var(--surface);

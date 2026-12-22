@@ -4,8 +4,11 @@ import { navigate } from "../app/router";
 import { updateSettings, useSettings, type Settings as SettingsShape } from "../app/settings";
 import { askNotifications, notificationsSupported } from "../online/turn-alerts";
 import { hapticsSupported } from "../app/haptics";
+import { BUILD_INFO, VERSION_LABEL } from "../app/version";
+import { markNewsSeen, minorOf, NOTES } from "../app/whats-new";
 import { play, SOUND_CATEGORIES, unlockAudio, useAudioState } from "../app/sound";
 import { IosInstallHelp } from "./InstallHelp";
+import { WhatsNew } from "./WhatsNew";
 import "./screens.css";
 
 interface Option<T> {
@@ -51,6 +54,7 @@ export function Settings() {
   const settings = useSettings();
   const pwa = usePwa();
   const [iosHelp, setIosHelp] = useState(false);
+  const [news, setNews] = useState(false);
   const audio = useAudioState();
   const [notifyBlocked, setNotifyBlocked] = useState(
     () => notificationsSupported() && Notification.permission === "denied",
@@ -311,6 +315,24 @@ export function Settings() {
           </p>
         )}
       </section>
+
+      <section className="setup-section" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <p className="setup-note first">{VERSION_LABEL}</p>
+        {NOTES[minorOf(BUILD_INFO.version)] && (
+          <button type="button" className="button" onClick={() => setNews(true)}>
+            What's new in v{minorOf(BUILD_INFO.version)}
+          </button>
+        )}
+      </section>
+      {news && (
+        <WhatsNew
+          onClose={() => {
+            setNews(false);
+            markNewsSeen();
+          }}
+        />
+      )}
       {iosHelp && <IosInstallHelp onClose={() => setIosHelp(false)} />}
     </main>
   );

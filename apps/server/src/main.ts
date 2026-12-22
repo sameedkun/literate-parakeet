@@ -1,6 +1,8 @@
+import { BUILD_INFO } from "./build-info";
 import { configFromEnv, createKeyWarning } from "./config";
 import { startServer } from "./server";
 
+console.log(`WayPlay server v${BUILD_INFO.version} (${BUILD_INFO.commit})`);
 const config = configFromEnv();
 const keyWarning = createKeyWarning(config.createKey);
 if (keyWarning) console.warn(`Warning: ${keyWarning}`);

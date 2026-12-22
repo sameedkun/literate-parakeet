@@ -5,6 +5,7 @@
  */
 import { matchMaker } from "@colyseus/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { readBuildInfo } from "../../../scripts/build-info";
 import type { GameHost } from "../src/host/GameHost";
 import type { RoomStateInfo, ServerInfo } from "../src/protocol";
 import type { RunningServer } from "../src/server";
@@ -259,6 +260,13 @@ describe("room lifecycle", () => {
     const snap = await bob.latest("game:snapshot");
     expect(snap.tokens).toEqual({ p1: 0, p2: 5, p3: 1 });
     expect(snap.view.players.find((p) => p.id === "p2")?.name).toBe("Bobby");
+  });
+
+  it("GET /health reports the version and commit", async () => {
+    srv = await boot();
+    const res = await fetch(`http://localhost:${srv.port}/health`);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(await res.json()).toEqual({ ok: true, ...readBuildInfo() });
   });
 
   it("GET /info says whether creating a room needs the invite key", async () => {

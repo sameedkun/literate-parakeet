@@ -28,7 +28,7 @@ export default defineConfig({
     {
       name: "desktop",
       use: { viewport: { width: 1920, height: 900 } },
-      testIgnore: ["phone.e2e.ts", "offline.e2e.ts"],
+      testIgnore: ["phone.e2e.ts", "offline.e2e.ts", "update.e2e.ts"],
     },
     {
       name: "phone",
@@ -40,6 +40,12 @@ export default defineConfig({
       name: "offline",
       use: { viewport: { width: 1920, height: 900 }, baseURL: "http://localhost:5199/" },
       testMatch: "offline.e2e.ts",
+    },
+    {
+      // Moving an open app to a new version: builds and serves its own two versions.
+      name: "update",
+      use: { viewport: { width: 1920, height: 900 } },
+      testMatch: "update.e2e.ts",
     },
   ],
   webServer: [

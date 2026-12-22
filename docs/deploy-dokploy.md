@@ -31,7 +31,7 @@ the `game-data` volume (`/data`), so games survive restarts and deploys.
    Dokploy's Traefik forwards WebSocket upgrades by default; no extra labels are needed.
 3. **Environment**: set `CREATE_KEY` (see below). Everything else is optional; the full list is in
    [Environment variables](#environment-variables).
-4. Deploy. Check `https://<host>/ws/health` returns `{"ok":true}`.
+4. Deploy. Check `https://<host>/ws/health` returns `{"ok":true,"version":"…","commit":"…"}`.
 5. Optional: turn on auto-deploy on push to `main` (webhook), and add the volume `game-data` to
    Dokploy's backups if you want saved games backed up.
 

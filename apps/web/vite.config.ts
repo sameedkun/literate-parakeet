@@ -2,6 +2,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { readBuildInfo } from "../../scripts/build-info.ts";
 
 /**
  * Where the app is served, for absolute URLs in link previews (og:image must be absolute).
@@ -16,13 +17,34 @@ function publicOrigin(): Plugin {
   };
 }
 
+const BUILD_INFO = readBuildInfo();
+
+/**
+ * /version.json: which version this host serves right now. It is never precached, so an open app
+ * can ask whether a reload would bring in a newer one (src/app/version.ts).
+ */
+function versionFile(): Plugin {
+  return {
+    name: "version-file",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify(BUILD_INFO),
+      });
+    },
+  };
+}
+
 const DESCRIPTION =
   "Board games with friends. Send a link and play online, or pass one phone around. Works offline against bots.";
 
 export default defineConfig({
+  define: { __BUILD_INFO__: JSON.stringify(BUILD_INFO) },
   plugins: [
     react(),
     publicOrigin(),
+    versionFile(),
     // Installable offline app (proposal 0002 §6): the service worker precaches the whole app
     // (shell, JavaScript with the built-in maps, CSS, fonts, icons), so after the first visit it
     // runs with no network. A new version waits until the player restarts from Home.

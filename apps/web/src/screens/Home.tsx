@@ -6,11 +6,14 @@ import { describeSave, downloadSave, saves, type SavedGameInfo } from "../app/sa
 import { describeLastGame, loadLastGame, startGame } from "../app/last-game";
 import { setCurrentGame } from "../app/session";
 import { getSettings, updateSettings, useSettings } from "../app/settings";
+import { VERSION_LABEL } from "../app/version";
+import { markNewsSeen, useUnseenNews } from "../app/whats-new";
 import { Rosette, Skyline } from "../screen/art/Art";
 import { PieceIcon } from "../screen/art/Pieces";
 import { PIECES, PLAYER_COLORS } from "../screen/theme";
 import "../screen/overlays.css";
 import { IosInstallHelp } from "./InstallHelp";
+import { WhatsNew } from "./WhatsNew";
 import "./screens.css";
 
 /** Counts this page load as one visit to Home (for the install note), once. */
@@ -65,6 +68,7 @@ export function Home() {
   const pwa = usePwa();
   const settings = useSettings();
   const [iosHelp, setIosHelp] = useState(false);
+  const news = useUnseenNews();
   useEffect(countVisit, []);
   const install = () => (pwa.install === "ios" ? setIosHelp(true) : void promptInstall());
   // The one-time install note (proposal 0002 §6): earned by starting a game or coming back.
@@ -197,8 +201,10 @@ export function Home() {
             .join(" and ")}
           <Rosette className="home-rosette" />
         </p>
+        <p className="home-version">{VERSION_LABEL}</p>
         <Skyline className="home-art" />
       </div>
+      {news && <WhatsNew onClose={markNewsSeen} />}
       {iosHelp && <IosInstallHelp onClose={() => setIosHelp(false)} />}
     </main>
   );

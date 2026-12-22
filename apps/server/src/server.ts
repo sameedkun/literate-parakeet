@@ -1,5 +1,6 @@
 import { type AuthContext, type Client, LobbyRoom, matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
+import { BUILD_INFO } from "./build-info";
 import type { ServerConfig } from "./config";
 import { guardHttp } from "./http-guard";
 import { Limits } from "./limits";
@@ -47,7 +48,10 @@ export async function startServer(
     gracefullyShutdown: opts.exitOnShutdown ?? true,
     express: (app) => {
       app.get("/health", (_req: unknown, res: JsonResponse) => {
-        res.json({ ok: true });
+        // The web app compares this version with its own (any origin: the dev client's port differs).
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ ok: true, ...BUILD_INFO });
       });
       // What the client needs before joining: whether "Create a room" asks for the invite key.
       // Public information, so any origin may read it (the dev client runs on another port).

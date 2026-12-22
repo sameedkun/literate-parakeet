@@ -4,6 +4,8 @@ RUN npm install -g pnpm@12.29.0
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @game/web...
+# Optional: without it the build reads the commit from .git/HEAD (scripts/build-info.ts).
+ARG GIT_COMMIT
 RUN pnpm --filter @game/web build
 
 FROM nginx:1-alpine

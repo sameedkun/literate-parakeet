@@ -24,6 +24,7 @@ import {
   type Welcome,
 } from "@game/server/protocol";
 import { play } from "../app/sound";
+import { checkServerVersion } from "../app/version";
 import { ERROR_CODES, errorText } from "../game/errors";
 import { OnlineGameStore } from "./game-store";
 import { guestSecret, setLastRoom } from "./identity";
@@ -222,6 +223,7 @@ export class OnlineSession {
       this.attach(room);
     } catch (e) {
       if (this.disposed) return;
+      void checkServerVersion();
       const rejoining = this.view.status === "reconnecting";
       if (rejoining && !refused(e)) return this.scheduleRejoin();
       this.set({
@@ -262,6 +264,7 @@ export class OnlineSession {
     this.rejoinAttempt = 0;
     setLastRoom({ code: room.roomId, at: Date.now() });
     this.set({ status: "joined", failure: null, code: room.roomId });
+    void checkServerVersion(); // a rejoin is often a deploy that restarted the server
 
     room.onStateChange((state) => {
       const info = state.toJSON() as RoomStateInfo;

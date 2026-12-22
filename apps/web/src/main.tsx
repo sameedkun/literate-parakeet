@@ -1,4 +1,5 @@
 import "./app/pwa";
+import "./app/whats-new"; // before anything writes to localStorage
 import "./app/theme-mode";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
