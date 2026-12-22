@@ -108,14 +108,27 @@ tag to build, starts the deploy, and waits until the site reports the new versio
 
    Use an `https` address, reachable from the internet: the key is sent to it from GitHub.
 
-   If the Dokploy panel is behind a **Cloudflare Access** login (as on wayplay.party), GitHub also
-   needs a service token to get through:
-   1. Cloudflare **Zero Trust**, **Access controls**, **Service credentials**, **Service Tokens**, **Create
-      Service Token**. Copy the Client ID and Client Secret (the secret is shown once). Deploys stop
-      when the token expires.
-   2. In the Access application that protects Dokploy, add a policy with action **Service Auth** that
-      includes this service token. Keep the login policy.
-   3. Add the GitHub secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
+   If the Dokploy panel is behind a **Cloudflare Access** login (as for wayplay.party), GitHub's
+   calls must get past it. In Cloudflare **Zero Trust**, **Access controls**, **Applications**, add a
+   separate application for these paths of the panel's hostname, with one policy: action **Bypass**,
+   include **Everyone**. The panel itself keeps its login.
+
+   | Path                                     | Why                                                   |
+   | ---------------------------------------- | ----------------------------------------------------- |
+   | `dokploy.example.com/api/compose.one`    | reads whether the service uses a Git or GitHub source |
+   | `dokploy.example.com/api/compose.update` | points the service at the release tag                 |
+   | `dokploy.example.com/api/compose.deploy` | starts the deploy                                     |
+
+   On these paths only the Dokploy API key protects the server: anyone can call them, and whoever
+   has the key can read the service's environment, change it and deploy. So keep Dokploy up to date,
+   don't bypass all of `/api`, and replace the key if it may have leaked. The deploy webhook paths
+   (`/api/deploy`, `/api/deploy/*`) are not used by releases.
+
+   **Alternative, a service token instead of the bypass** (GitHub alone gets through): create one under
+   **Access controls**, **Service credentials**, **Service Tokens**; add a policy with action **Service
+   Auth** that includes it to the application protecting Dokploy; and add its Client ID and Client
+   Secret as the GitHub secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Without these two
+   secrets the workflow simply doesn't send a token. Deploys stop when the token expires.
 
 5. **GitHub, release PRs:** **Settings**, **Actions**, **General**, **Workflow permissions**, tick
    **Allow GitHub Actions to create and approve pull requests**.

@@ -42,7 +42,7 @@ redirect_kind() {
   local target
   target=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 30 "$api/$1" 2> /dev/null) || true
   case $target in
-    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. Check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Service Auth policy (docs/deploy-checklist.md)." ;;
+    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. Add the path /api/$1 to the Access bypass, or use a service token (docs/deploy-checklist.md)." ;;
     "https://${api#http://}"*) echo "to https. Start DOKPLOY_URL with https://." ;;
     "${api%/api}"/* | /*) echo "to another page of the same site. Check that DOKPLOY_URL is the Dokploy panel." ;;
     "") echo "only when called with the key. Check DOKPLOY_API_KEY." ;;
