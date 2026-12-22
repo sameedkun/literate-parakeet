@@ -99,8 +99,7 @@ Claude may merge its own PRs when CI is green:
 - **PR titles are conventional commits** (`feat: ...`, `fix: ...`, `docs: ...`; CI checks them): they
   become the version bump and the changelog. **Merging doesn't deploy; only a release does.** Merge the
   release PR at the end of a batch of work, at most about once a day unless urgent, then tell the
-  user the version and main changes. **Merge nothing between a release PR and the end of its deploy**
-  (Dokploy builds `main`). Steps: `docs/releasing.md`.
+  user the version and main changes. Steps: `docs/releasing.md`.
 - **Squash-merge** with a clear title and a description listing what changed and what was tested.
   Queue it with `gh pr merge <n> --squash --auto` (auto-merge is on for the repo): it merges by
   itself once the required checks pass, and never on a failing check.

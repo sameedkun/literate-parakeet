@@ -86,9 +86,8 @@ a redeploy; it does not affect running games.
 
 ## 4. Deploy
 
-Only a published release deploys (`docs/releasing.md`). GitHub Actions asks Dokploy to
-deploy, and waits until the site reports the new version. Dokploy always builds the head of `main`, so
-leave the service's branch set to `main`.
+Only a published release deploys (`docs/releasing.md`). GitHub Actions tells Dokploy which release
+tag to build, starts the deploy, and waits until the site reports the new version.
 
 ### Set up once
 
@@ -109,22 +108,20 @@ leave the service's branch set to `main`.
 
    Use an `https` address, reachable from the internet: the key is sent to it from GitHub.
 
-   If the Dokploy panel is behind a **Cloudflare Access** login (as for wayplay.party), GitHub's
-   deploy call must get past it. In Cloudflare **Zero Trust**, **Access controls**, **Applications**, add
-   a separate application for the path `dokploy.example.com/api/compose.deploy` only, with one policy:
-   action **Bypass**, include **Everyone**. The panel and the rest of the API keep their login. (The
-   bypass may also hold Dokploy's webhook paths, `/api/deploy` and `/api/deploy/*`; releases don't use
-   them.)
+   If the Dokploy panel is behind a **Cloudflare Access** login (as for wayplay.party), GitHub gets
+   through with a service token. Don't use a **Bypass** policy for the API: then only the API key would
+   protect it, and whoever has the key can change which code runs on the server.
+   1. Cloudflare **Zero Trust**, **Access controls**, **Service credentials**, **Service Tokens**, **Create
+      Service Token**, for example `github-deploy`. Copy the Client ID and Client Secret (the secret is
+      shown once). Deploys stop when the token expires.
+   2. In the Access application that covers the whole Dokploy hostname, add a policy with action
+      **Service Auth** and an **Include** rule **Service Token** = `github-deploy`. Keep the login policy.
+   3. Add the GitHub secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Without Cloudflare
+      Access, leave both out.
 
-   **Don't add other API paths.** On a bypassed path only the API key protects the server. With
-   `compose.deploy` alone, a leaked key can only deploy existing services again (the call also has a
-   `freshVolumes` option, so keep a backup of saved games); with `compose.update` it could change which
-   code runs on the server. Replace the key if it may have leaked.
-
-   Optional alternative to the bypass, a service token: create one under **Access controls**, **Service
-   credentials**, **Service Tokens**; add a policy with action **Service Auth** that includes it to the
-   application protecting Dokploy; and add its Client ID and Client Secret as the GitHub secrets
-   `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Without those secrets no token is sent.
+   The workflow calls `/api/compose.one` (reads the source type), `/api/compose.update` (sets the
+   release tag) and `/api/compose.deploy`. If one is refused, the log says whether Cloudflare Access or
+   Dokploy refused it.
 
 5. **GitHub, release PRs:** **Settings**, **Actions**, **General**, **Workflow permissions**, tick
    **Allow GitHub Actions to create and approve pull requests**.
@@ -134,20 +131,16 @@ leave the service's branch set to `main`.
 
 ### Each release
 
-Merging the release PR deploys it. **Merge nothing else until that deploy has finished**, because
-Dokploy builds `main`, not the release tag. If `main` has already moved past the release, the workflow
-stops before deploying; if it moves during the deploy, the workflow fails.
-
-The first build takes several minutes. The workflow fails if `/ws/health` and `/version.json` don't
-both report the expected version and commit within 10 minutes; if the commit shown is not simply a
-newer one, the reason is in Dokploy, the service, **Deployments**. Every deploy restarts the server;
-games are saved and players reconnect automatically (about a minute).
+Merging the release PR deploys it. The first build takes several minutes. The workflow fails if
+`/ws/health` and `/version.json` don't both report the new version and commit within 10 minutes; the
+reason is then in Dokploy, the service, **Deployments**. Every deploy restarts the server; games are
+saved and players reconnect automatically (about a minute).
 
 ### By hand (emergencies)
 
-GitHub, **Actions**, **Deploy production**, **Run workflow**, branch `main`. It deploys the current `main`
-and waits for its version and commit. If `main` is past the last release, the run says so and lists
-the extra commits. It can't deploy an older version.
+GitHub, **Actions**, **Deploy production**, **Run workflow**, branch `main`. Leave the tag empty for the
+latest release, or enter one such as `v0.5.0`. Only published releases can be deployed, so an urgent
+fix still goes through a PR and a release. **Deploy** in Dokploy rebuilds the last deployed tag.
 
 ## 5. Verify
 
@@ -175,11 +168,13 @@ If `/ws/health` fails or the page loads but online play says it cannot connect, 
 
 The code and data are separate, so rolling back never deletes games.
 
-- **Bad release:** revert the change on `main` and release that.
-  1. `git revert <bad commit>` on a branch, and a PR titled `fix: ...` or `revert: ...`. Merge it when
-     CI is green.
-  2. Merge the release PR that release-please opens (a patch version, such as 0.5.1), as in
-     `docs/releasing.md`. That deploys the reverted code. Allow for two CI runs and the build.
+- **Go back to an older release:** GitHub, **Actions**, **Deploy production**, **Run workflow**, enter
+  the older tag (for example `v0.5.0`). It builds that tag's code and passes only when the site
+  reports that version and commit. The oldest release this works for is `v0.5.0`.
+- **Then fix `main`:** the next release contains everything on `main`, so revert or fix the bad change
+  through a PR (`fix: ...` or `revert: ...`) before releasing again.
+- **If GitHub Actions is down:** Dokploy, the service, **General**, set the branch to the older tag, save,
+  **Deploy**.
 - **Emergency stop:** Dokploy, the service, **Stop**. The volume stays.
 - Saved games written by a newer version may not load in an older one. If a rollback crosses a
   change to saved games, restore a backup (below) taken before the bad deploy.
