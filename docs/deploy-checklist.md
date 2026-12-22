@@ -22,13 +22,14 @@ about 20 minutes. Nothing here needs a Cloudflare API token (that is only for we
    certificate directly. After step 6 passes you may switch it to **Proxied (orange)**; then set
    **SSL/TLS, Overview** to **Full (strict)**. WebSockets work through Cloudflare, and the server pings
    every 5 s, well inside its idle limit. If anything misbehaves after proxying, go back to grey.
+   **wayplay.party runs Proxied with Full (strict)**, so its `TRUSTED_PROXY_HOPS` is `3` (step 3).
 4. Make sure the server's firewall allows inbound 80 and 443.
 
 ## 2. Dokploy: create the service
 
 1. **Projects**, create or open a project, **Create Service**, **Compose**.
 2. Name `wayplay`. Compose type **Docker Compose**.
-3. **Source**: GitHub, repository `literate-parakeet`, branch `main`, compose path
+3. **Source**: GitHub, repository `sameedkun/wayplay`, branch `main`, compose path
    `./docker-compose.yml`. Save.
 4. **Domains** tab, **Add domain**:
    - Host `wayplay.party`
@@ -45,8 +46,11 @@ about 20 minutes. Nothing here needs a Cloudflare API token (that is only for we
 
 ```
 CREATE_KEY=<generated, see below>
-TRUSTED_PROXY_HOPS=2
+TRUSTED_PROXY_HOPS=3
 ```
+
+`TRUSTED_PROXY_HOPS` is **3** with the Cloudflare proxy on (Cloudflare + Traefik + nginx, as on
+wayplay.party) and **2** with DNS only. Change it whenever you switch the proxy on or off.
 
 Generate the key on any machine. Use **letters and numbers only**: `.env` and compose files
 mangle `#` (comment), spaces, quotes and `$` (variables), and the server warns at start if the key
@@ -82,30 +86,53 @@ a redeploy; it does not affect running games.
 
 ## 4. Deploy
 
-1. Click **Deploy**. The first build takes several minutes (two Docker images). Watch the **Deployments**
-   log until it says it finished.
-2. Optional, later: auto-deploy on pushes to `main`. Leave it off for the first night if you prefer
-   deploying by hand. Every deploy restarts the server; games are saved and players reconnect
-   automatically (about a minute).
-   - **Source type GitHub** (the Dokploy GitHub app is connected): in the service, turn on the
-     **Auto Deploy** toggle. Nothing else to do.
-   - **Source type Git** (a plain repository URL, as on wayplay.party): Dokploy cannot subscribe to
-     pushes itself, so add the webhook by hand:
-     1. In Dokploy, open the service, **Deployments** tab, and copy the **Webhook URL**
-        (it contains a secret token; treat it like a password).
-     2. On GitHub, the repository, **Settings**, **Webhooks**, **Add webhook**. Payload URL = the
-        Dokploy URL, Content type `application/json`, secret empty, event **Just the push event**,
-        Active. Save.
-     3. GitHub's **Recent Deliveries** tab should show a green `200` for the ping. Dokploy only
-        deploys the branch set in **Source** (`main`), so pushes to other branches do nothing.
-     4. Test: merge a small change to `main`; a new entry appears under **Deployments**.
+Only a published release deploys (`docs/releasing.md`). GitHub Actions tells Dokploy which release
+tag to build, starts the deploy, and waits until the site reports the new version.
+
+### Set up once
+
+1. **Dokploy, Auto Deploy off:** the compose service, **General** tab, turn off **Auto Deploy**. If the
+   repository has an old Dokploy webhook (GitHub, **Settings**, **Webhooks**), delete it.
+2. **Dokploy API key:** **Settings**, **Profile** (`/dashboard/settings/profile`), section
+   **API/CLI Keys**, **Generate New Key**. Copy it at once. If it has an expiry date, deploys stop
+   working on that day.
+3. **Compose ID:** open the compose service in Dokploy. The address ends in
+   `/services/compose/<compose ID>`; leave out anything after a further `/` or `?`.
+4. **GitHub secrets:** **Settings**, **Secrets and variables**, **Actions**, **New repository secret**:
+
+   | Secret               | Value                                                            |
+   | -------------------- | ---------------------------------------------------------------- |
+   | `DOKPLOY_URL`        | Address of the Dokploy panel, e.g. `https://dokploy.example.com` |
+   | `DOKPLOY_API_KEY`    | The key from step 2                                              |
+   | `DOKPLOY_COMPOSE_ID` | The ID from step 3                                               |
+
+   Use an `https` address, reachable from the internet: the key is sent to it from GitHub.
+
+5. **GitHub, release PRs:** **Settings**, **Actions**, **General**, **Workflow permissions**, tick
+   **Allow GitHub Actions to create and approve pull requests**.
+6. **GitHub, squash titles:** **Settings**, **General**, **Pull Requests**, **Allow squash merging**,
+   default commit message **Pull request title and commit details**. Otherwise a PR with one commit
+   is merged under the commit's title, and the changelog misses it.
+
+### Each release
+
+Merging the release PR deploys it. The first build takes several minutes. The workflow fails if
+`/ws/health` and `/version.json` don't both report the new version and commit within 10 minutes; the
+reason is then in Dokploy, the service, **Deployments**. Every deploy restarts the server; games are
+saved and players reconnect automatically (about a minute).
+
+### By hand (emergencies)
+
+GitHub, **Actions**, **Deploy production**, **Run workflow**, branch `main`. Leave the tag empty for the
+latest release, or enter one such as `v0.5.0`. Only published releases can be deployed, so an urgent
+fix still goes through a PR and a release. **Deploy** in Dokploy rebuilds the last deployed tag.
 
 ## 5. Verify
 
 Run these from any terminal (use your hostname):
 
 ```
-curl -fsS https://wayplay.party/ws/health          # {"ok":true}
+curl -fsS https://wayplay.party/ws/health          # {"ok":true,"version":"0.5.0","commit":"abc1234"}
 curl -fsSI https://wayplay.party/ | head -1        # HTTP/2 200
 curl -fsS https://wayplay.party/ | grep -c 'id="root"'   # 1
 ```
@@ -126,11 +153,13 @@ If `/ws/health` fails or the page loads but online play says it cannot connect, 
 
 The code and data are separate, so rolling back never deletes games.
 
-- **Bad deploy, previous version still fine:** Dokploy, the service, **Deployments** tab, pick the
-  last good deployment, **Rollback** (or redeploy). If the Rollback button is not available for
-  compose services in your Dokploy version, change the branch/commit in **Source** to the last good
-  commit and deploy.
-- **Via GitHub:** `git revert <bad commit>` through a PR (main is protected), merge, Dokploy redeploys.
+- **Go back to an older release:** GitHub, **Actions**, **Deploy production**, **Run workflow**, enter
+  the older tag (for example `v0.5.0`). It builds that tag's code and passes only when the site
+  reports that version and commit. The oldest release this works for is `v0.5.0`.
+- **Then fix `main`:** the next release contains everything on `main`, so revert or fix the bad change
+  through a PR (`fix: ...` or `revert: ...`) before releasing again.
+- **If GitHub Actions is down:** Dokploy, the service, **General**, set the branch to the older tag, save,
+  **Deploy**.
 - **Emergency stop:** Dokploy, the service, **Stop**. The volume stays.
 - Saved games written by a newer version may not load in an older one. If a rollback crosses a
   change to saved games, restore a backup (below) taken before the bad deploy.

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "c5012494c264248516e3cd76343e9332dd80218f",
+  "initial-version": "0.5.0",
+  "bump-minor-pre-major": true,
+  "draft-pull-request": true,
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "changelog-sections": [
+        { "type": "feat", "section": "New" },
+        { "type": "fix", "section": "Fixed" },
+        { "type": "perf", "section": "Faster" },
+        { "type": "revert", "section": "Reverted" }
+      ]
+    }
+  }
+}

@@ -90,5 +90,6 @@ docs/             Roadmap, progress log, architecture, decisions, game rules, ma
 ## Docs
 
 - [Roadmap](docs/roadmap.md) · [Progress](docs/progress.md) · [Issues](docs/issues.md)
+- [Releasing](docs/releasing.md) · [Deploy checklist](docs/deploy-checklist.md)
 - [Architecture](docs/architecture.md) · [Decisions](docs/decisions/)
 - [Rules](docs/game/rules.md) · [Maps](docs/game/maps.md)
