@@ -45,6 +45,10 @@ jobs:
           done
           echo
           curl -fsS http://127.0.0.1:8080/ws/health | grep '"ok":true'
+          # Both images know the commit they were built from (read from .git in the build context).
+          commit="\"commit\":\"$(git rev-parse HEAD | cut -c1-7)\""
+          curl -fsS http://127.0.0.1:8080/ws/health | grep "$commit"
+          curl -fsS http://127.0.0.1:8080/version.json | grep "$commit"
           curl -fsS http://127.0.0.1:8080/ | grep -i '<div id="root"'
           # An unknown client route must fall back to the app shell.
           curl -fsS http://127.0.0.1:8080/room/ABC123 | grep -i '<div id="root"'

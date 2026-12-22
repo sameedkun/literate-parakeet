@@ -1,7 +1,11 @@
 **/node_modules
 **/dist
 **/dev-dist
-.git
+# Only what names the commit (scripts/build-info.ts); never .git/config, which can hold a token.
+.git/*
+!.git/HEAD
+!.git/packed-refs
+!.git/refs
 .github
 .claude
 docs

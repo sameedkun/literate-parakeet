@@ -173,6 +173,19 @@
   margin: 0;
   font-weight: 700;
 }
+.whats-new {
+  gap: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.whats-new ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.2em;
+  text-align: left;
+  font-weight: 700;
+}
 .ranking {
   width: 100%;
   border-collapse: collapse;

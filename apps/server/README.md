@@ -10,7 +10,8 @@ design: [`docs/proposals/0004-online-protocol.md`](../../docs/proposals/0004-onl
 | `pnpm --filter @game/server start` | Run the bundle (needs this package's npm deps) |
 | `pnpm vitest run --project server` | Unit and integration tests (real clients)      |
 
-`GET /health` answers `{ "ok": true }`. Clients connect with `@colyseus/sdk`; shared message types
+`GET /health` answers `{ "ok": true, "version": "0.5.0", "commit": "abc1234" }`; the web app compares
+the version with its own and offers a reload when they differ. Clients connect with `@colyseus/sdk`; shared message types
 and the JSON Patch helper are in `@game/server/protocol`.
 
 ## Environment

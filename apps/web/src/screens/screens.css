@@ -140,6 +140,14 @@ a.button {
   font-weight: 800;
   color: var(--ink-soft);
 }
+.home-version {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
 .home-rosette {
   width: 26px;
   height: 26px;

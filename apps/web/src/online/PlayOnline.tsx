@@ -2,6 +2,7 @@ import { CODE_LENGTH, type RoomListing, type ServerInfo } from "@game/server/pro
 import { estates } from "@game/engine";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { navigate } from "../app/router";
+import { checkServerVersion } from "../app/version";
 import {
   cleanName,
   lastRoom,
@@ -61,6 +62,9 @@ const presetName = (id: string) => estates.getPreset(id)?.name ?? id;
 export function PlayOnline() {
   const online = useOnline();
   const list = useRoomList(online);
+  useEffect(() => {
+    if (online) void checkServerVersion();
+  }, [online]);
   const [name, setName] = useState(savedName);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);

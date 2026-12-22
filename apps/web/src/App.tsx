@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { usePath } from "./app/router";
 import { pageTitle } from "./app/title";
+import { UpdatePrompt } from "./online/UpdatePrompt";
 import "./screens/screens.css";
 
 const Home = lazy(() => import("./screens/Home").then((m) => ({ default: m.Home })));
@@ -44,6 +45,7 @@ export function App() {
   return (
     <ErrorBoundary key={path}>
       <Suspense fallback={null}>{page}</Suspense>
+      {(path === "/online" || room) && <UpdatePrompt />}
     </ErrorBoundary>
   );
 }

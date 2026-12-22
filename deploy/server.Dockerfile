@@ -4,6 +4,8 @@ RUN npm install -g pnpm@12.29.0
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @game/server...
+# Optional: without it the build reads the commit from .git/HEAD (scripts/build-info.ts).
+ARG GIT_COMMIT
 RUN pnpm --filter @game/server build
 # Only the server's npm dependencies plus the bundle (the engine is bundled in).
 RUN pnpm --filter @game/server --prod deploy --legacy /out \

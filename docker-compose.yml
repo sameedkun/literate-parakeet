@@ -5,6 +5,8 @@ services:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     restart: unless-stopped
     depends_on:
       - server
@@ -15,6 +17,8 @@ services:
     build:
       context: .
       dockerfile: deploy/server.Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     restart: unless-stopped
     environment:
       DATA_DIR: /data
