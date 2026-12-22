@@ -1,0 +1,81 @@
+name: Deploy production
+
+# Deploys one published release to https://wayplay.party through the Dokploy API, then waits until
+# the site reports that version and commit. Runs for every release; run it by hand to deploy again
+# or to roll back to an older tag. Setup and rollback: docs/deploy-checklist.md.
+on:
+  # Called by release.yml for releases made by release-please.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      DOKPLOY_URL:
+        required: true
+      DOKPLOY_API_KEY:
+        required: true
+      DOKPLOY_COMPOSE_ID:
+        required: true
+  # A release published by hand on GitHub.
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy, e.g. v0.5.0 (empty = the latest release)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to wayplay.party
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deploy at a time; never stop one halfway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::The tag must look like v0.5.0."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --silent \
+            || { echo "::error::There is no published release $TAG."; exit 1; }
+          git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          commit=$(git rev-parse "$TAG^{commit}")
+          version=$(git show "$TAG:package.json" | jq -r .version)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json at $TAG says $version, so the deploy could not be verified."
+            exit 1
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "commit=${commit:0:7}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Deploy and wait for the new version
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          SITE_URL: https://wayplay.party
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: .github/scripts/deploy-dokploy.sh

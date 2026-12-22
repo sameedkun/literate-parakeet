@@ -31,9 +31,9 @@ the `game-data` volume (`/data`), so games survive restarts and deploys.
    Dokploy's Traefik forwards WebSocket upgrades by default; no extra labels are needed.
 3. **Environment**: set `CREATE_KEY` (see below). Everything else is optional; the full list is in
    [Environment variables](#environment-variables).
-4. Deploy. Check `https://<host>/ws/health` returns `{"ok":true}`.
-5. Optional: turn on auto-deploy on push to `main` (webhook), and add the volume `game-data` to
-   Dokploy's backups if you want saved games backed up.
+4. Deploy. Check `https://<host>/ws/health` returns `"ok":true`.
+5. Leave **Auto Deploy** off: GitHub Actions deploys each release (`docs/deploy-checklist.md`, step 4).
+6. Optional: add the volume `game-data` to Dokploy's backups if you want saved games backed up.
 
 The server stops cleanly on `SIGTERM` (20 s grace) and saves running games; on boot it restores them
 paused until a player rejoins.
@@ -67,8 +67,8 @@ What the server enforces (`docs/proposals/0005-server-protection.md`):
   `TRUSTED_PROXY_HOPS` to the number of proxies in front of the server that append to
   `X-Forwarded-For`; entries a client forges in front of those are ignored, and `X-Real-IP` /
   `X-Client-IP` from clients are never trusted. Dokploy (Traefik) + the `web` nginx = **2** (the
-  compose default). With Cloudflare's proxy (orange cloud) in front as well, use **3**. With 0,
-  only the socket address is used.
+  compose default). With Cloudflare's proxy (orange cloud) in front as well, use **3**, which is
+  what wayplay.party runs with. With 0, only the socket address is used.
 
 ## Environment variables
 
