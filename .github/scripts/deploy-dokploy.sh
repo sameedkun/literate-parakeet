@@ -13,25 +13,38 @@ done
 timeout_seconds=${DEPLOY_TIMEOUT_SECONDS:-600}
 interval_seconds=${DEPLOY_INTERVAL_SECONDS:-10}
 
-api=${DOKPLOY_URL%/}
-api=${api%/api}/api
+# Tolerate how these get pasted: stray spaces or line breaks, and an address copied with its path.
+DOKPLOY_URL=$(tr -d '[:space:]' <<< "$DOKPLOY_URL")
+DOKPLOY_API_KEY=$(tr -d '[:space:]' <<< "$DOKPLOY_API_KEY")
+DOKPLOY_COMPOSE_ID=$(tr -d '[:space:]' <<< "$DOKPLOY_COMPOSE_ID")
+if ! [[ $DOKPLOY_URL =~ ^https?://[^/]+ ]]; then
+  echo "::error::DOKPLOY_URL must start with https:// (or http://)."
+  exit 1
+fi
+api=${BASH_REMATCH[0]}/api
 
 # curl with the API key, which stays out of the process list. Errors are dropped: they name the server.
 dokploy_curl() {
   printf 'header = "x-api-key: %s"\n' "$DOKPLOY_API_KEY" | curl -s --max-time 60 -K - "$@" 2> /dev/null
 }
 
-# dokploy <endpoint> <json>. Reports only the status code.
+# check_status <endpoint> <status>: explains a failed call without naming the server.
+check_status() {
+  case $2 in
+    2??) echo "Dokploy $1: OK" ;;
+    000) echo "::error::Could not reach Dokploy for $1. Check DOKPLOY_URL."; return 1 ;;
+    3??) echo "::error::Dokploy redirected $1 (HTTP $2). DOKPLOY_URL may need https, or a login page is in front of Dokploy."; return 1 ;;
+    401 | 403) echo "::error::Dokploy refused $1 (HTTP $2). Check DOKPLOY_API_KEY, and that nothing in front of Dokploy blocks GitHub."; return 1 ;;
+    *) echo "::error::Dokploy $1 failed (HTTP $2). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
+  esac
+}
+
+# dokploy <endpoint> <json>
 dokploy() {
   local status
   status=$(dokploy_curl -o /dev/null -w '%{http_code}' \
     -H 'Content-Type: application/json' --data "$2" "$api/$1") || true
-  case $status in
-    2??) echo "Dokploy $1: OK" ;;
-    000) echo "::error::Could not reach Dokploy for $1. Check DOKPLOY_URL."; return 1 ;;
-    401 | 403) echo "::error::Dokploy refused $1 (HTTP $status). Check DOKPLOY_API_KEY."; return 1 ;;
-    *) echo "::error::Dokploy $1 failed (HTTP $status). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
-  esac
+  check_status "$1" "$status"
 }
 
 # "<version> <commit>" reported by a path of the site, or "unavailable".
@@ -43,12 +56,15 @@ reported() {
 # Dokploy clones with `git clone --branch <ref>`, which takes a tag. Pinning the ref means a later
 # commit on main can never slip into this deploy, and an older tag really deploys the older code.
 # The reply also holds the service's environment, so only the source type is ever kept from it.
-source_type=$(dokploy_curl -f -G --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID" "$api/compose.one" |
-  jq -r '.sourceType // empty' 2> /dev/null) || true
+reply=$(dokploy_curl -w '\n%{http_code}' -G --data-urlencode "composeId=$DOKPLOY_COMPOSE_ID" \
+  "$api/compose.one") || true
+check_status compose.one "${reply##*$'\n'}"
+source_type=$(jq -r '.sourceType // empty' 2> /dev/null <<< "${reply%$'\n'*}") || true
+unset reply
 case $source_type in
   git) ref_field=customGitBranch ;;
   github) ref_field=branch ;;
-  "") echo "::error::Could not read the compose service from Dokploy. Check the three DOKPLOY_* secrets."; exit 1 ;;
+  "") echo "::error::DOKPLOY_URL answered, but not with a compose service. Check that it is the address of the Dokploy panel."; exit 1 ;;
   *) echo "::error::The Dokploy service must use a Git or GitHub source to deploy a tag."; exit 1 ;;
 esac
 dokploy compose.update "$(jq -nc --arg id "$DOKPLOY_COMPOSE_ID" --arg field "$ref_field" --arg tag "$TAG" \
