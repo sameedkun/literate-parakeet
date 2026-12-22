@@ -27,8 +27,8 @@ if [ -n "$access_id$access_secret" ]; then
   if ! [[ $access_id =~ ^[0-9a-f]+\.access$ ]]; then
     echo "::warning::CF_ACCESS_CLIENT_ID doesn't look like a Client ID (letters and digits ending in .access)."
   fi
-  if ! [[ $access_secret =~ ^[0-9a-f]{64}$ ]]; then
-    echo "::warning::CF_ACCESS_CLIENT_SECRET doesn't look like a Client Secret (64 letters and digits)."
+  if ! [[ $access_secret =~ ^([0-9a-f]{64}|cfast_[0-9A-Za-z]{48})$ ]]; then
+    echo "::warning::CF_ACCESS_CLIENT_SECRET doesn't look like a Client Secret (cfast_ and 48 letters or digits, or 64 letters and digits on older tokens)."
   fi
 fi
 if ! [[ $DOKPLOY_URL =~ ^https?://[^/]+ ]]; then
