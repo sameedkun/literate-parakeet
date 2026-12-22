@@ -6,9 +6,8 @@
 
 - Versioned releases with release-please, starting at v0.5.0: `.github/workflows/release.yml`,
   `release-please-config.json`, `.release-please-manifest.json`. How to: `docs/releasing.md`.
-- `.github/workflows/deploy-production.yml` and `.github/scripts/deploy-dokploy.sh`: deploy a release
-  tag through the Dokploy API and wait for the site to report its version and commit. Also run by
-  hand, for emergencies and rollbacks.
+- `.github/workflows/deploy-production.yml` and `.github/scripts/deploy-dokploy.sh`: ask Dokploy to
+  deploy `main` and wait for the site to report its version and commit. Also run by hand.
 - Conventional PR title check, as a step of the required CI job.
 - Repository rename to `sameedkun/wayplay`, and `TRUSTED_PROXY_HOPS=3` for wayplay.party, in the docs.
 
@@ -18,6 +17,5 @@
   doesn't run it for PRs opened with the built-in token. No personal token or GitHub App is needed.
 - The first changelog starts after PR 43. Earlier commits don't follow the title convention.
 - The compose default of `TRUSTED_PROXY_HOPS` stays 2 (no Cloudflare proxy); production sets 3.
-
-**Not verified here:** the deploy script ran against a local stand-in for Dokploy and the site. The
-real Dokploy API, the release PR and the first deploy can only be checked once the secrets exist.
+- Dokploy builds `main`, not the release tag, so only `compose.deploy` is open through Cloudflare
+  Access. Rollback is a revert plus a patch release.
