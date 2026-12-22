@@ -28,12 +28,25 @@ dokploy_curl() {
   printf 'header = "x-api-key: %s"\n' "$DOKPLOY_API_KEY" | curl -s --max-time 60 -K - "$@" 2> /dev/null
 }
 
+# Where a redirected call was sent, in words: the target itself would name the server. No key is sent.
+redirect_kind() {
+  local target
+  target=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 30 "$api/$1" 2> /dev/null) || true
+  case $target in
+    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. GitHub needs a way past it (docs/deploy-checklist.md)." ;;
+    "https://${api#http://}"*) echo "to https. Start DOKPLOY_URL with https://." ;;
+    "${api%/api}"/* | /*) echo "to another page of the same site. Check that DOKPLOY_URL is the Dokploy panel." ;;
+    "") echo "only when called with the key. Check DOKPLOY_API_KEY." ;;
+    *) echo "to another site, probably a login page in front of Dokploy." ;;
+  esac
+}
+
 # check_status <endpoint> <status>: explains a failed call without naming the server.
 check_status() {
   case $2 in
     2??) echo "Dokploy $1: OK" ;;
     000) echo "::error::Could not reach Dokploy for $1. Check DOKPLOY_URL."; return 1 ;;
-    3??) echo "::error::Dokploy redirected $1 (HTTP $2). DOKPLOY_URL may need https, or a login page is in front of Dokploy."; return 1 ;;
+    3??) echo "::error::$1 was redirected (HTTP $2) $(redirect_kind "$1")"; return 1 ;;
     401 | 403) echo "::error::Dokploy refused $1 (HTTP $2). Check DOKPLOY_API_KEY, and that nothing in front of Dokploy blocks GitHub."; return 1 ;;
     *) echo "::error::Dokploy $1 failed (HTTP $2). Check DOKPLOY_URL and DOKPLOY_COMPOSE_ID."; return 1 ;;
   esac
