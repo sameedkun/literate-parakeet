@@ -17,15 +17,24 @@ interval_seconds=${DEPLOY_INTERVAL_SECONDS:-10}
 DOKPLOY_URL=$(tr -d '[:space:]' <<< "$DOKPLOY_URL")
 DOKPLOY_API_KEY=$(tr -d '[:space:]' <<< "$DOKPLOY_API_KEY")
 DOKPLOY_COMPOSE_ID=$(tr -d '[:space:]' <<< "$DOKPLOY_COMPOSE_ID")
+# Optional: a Cloudflare Access service token, when the Dokploy panel is behind an Access login.
+access_id=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_ID:-}")
+access_secret=$(tr -d '[:space:]' <<< "${CF_ACCESS_CLIENT_SECRET:-}")
 if ! [[ $DOKPLOY_URL =~ ^https?://[^/]+ ]]; then
   echo "::error::DOKPLOY_URL must start with https:// (or http://)."
   exit 1
 fi
 api=${BASH_REMATCH[0]}/api
 
-# curl with the API key, which stays out of the process list. Errors are dropped: they name the server.
+# curl with the credentials, kept out of the process list. Errors are dropped: they name the server.
 dokploy_curl() {
-  printf 'header = "x-api-key: %s"\n' "$DOKPLOY_API_KEY" | curl -s --max-time 60 -K - "$@" 2> /dev/null
+  {
+    printf 'header = "x-api-key: %s"\n' "$DOKPLOY_API_KEY"
+    if [ -n "$access_id" ] && [ -n "$access_secret" ]; then
+      printf 'header = "CF-Access-Client-Id: %s"\n' "$access_id"
+      printf 'header = "CF-Access-Client-Secret: %s"\n' "$access_secret"
+    fi
+  } | curl -s --max-time 60 -K - "$@" 2> /dev/null
 }
 
 # Where a redirected call was sent, in words: the target itself would name the server. No key is sent.
@@ -33,7 +42,7 @@ redirect_kind() {
   local target
   target=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 30 "$api/$1" 2> /dev/null) || true
   case $target in
-    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. GitHub needs a way past it (docs/deploy-checklist.md)." ;;
+    https://*.cloudflareaccess.com/*) echo "to a Cloudflare Access login. Check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Service Auth policy (docs/deploy-checklist.md)." ;;
     "https://${api#http://}"*) echo "to https. Start DOKPLOY_URL with https://." ;;
     "${api%/api}"/* | /*) echo "to another page of the same site. Check that DOKPLOY_URL is the Dokploy panel." ;;
     "") echo "only when called with the key. Check DOKPLOY_API_KEY." ;;
